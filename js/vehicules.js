@@ -294,7 +294,7 @@ const TSPECS={
 };
 const vehicles=[],trailers=[];
 // Réservoirs : l = litres, use = litres brûlés par 100 m parcourus (en avant ou en reculant). Pas de réservoir pour la chaloupe (à rames).
-const TANK={vtt:{l:10,use:0.4/6},pickup:{l:70,use:0.9},skid:{l:90,use:1.2},abat:{l:150,use:2.0},moto:{l:7,use:0.25/6}};
+const TANK={vtt:{l:10,use:0.4/6},pickup:{l:70,use:0.9/2},skid:{l:90,use:1.2},abat:{l:150,use:2.0},moto:{l:7,use:0.25/6}};
 function makeVehicle(type,x,z,th,id){
   const spec=SPECS[type],m=spec.build();scene.add(m.g);markDynamic(m.g);
   const tk=TANK[type];
