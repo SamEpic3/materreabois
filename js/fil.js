@@ -23,15 +23,21 @@ KINDS.poteau={name:'Poteau électrique',art:'le',price:POLE_PRICE,icon:'🪵',di
   desc:`Un poteau de ${POLE_H} m pour tirer le fil électrique, jusqu'à ${WIRE_MAX} m entre deux prises. À placer sur une de tes terres.`};
 KIND_IDS.push('poteau');
 
-// Position de la prise d'une construction (là où le fil s'accroche)
-function socketPos(b){
-  const y=H(b.x,b.z),up=b.k==='poteau'?POLE_H-0.3:b.k==='eolienne'?2.2:0.7;
-  return new T.Vector3(b.x,y+up,b.z);
-}
-const buildById=id=>S.builds.find(b=>b.id===id);
+// Prises : position locale [x,hauteur,z] du connecteur de chaque type de construction
+const SOCK={poteau:[0,POLE_H-0.3,0],eolienne:[0.24,POLE_H-0.3,0],solaire:[1.0,1.2,-0.58],cabane:[0,POLE_H-0.3,0]};
+function socketPos(b){const q=SOCK[b.k]||[0,1,0],p=lw(b,q[0],q[2]);return new T.Vector3(p.x,H(b.x,b.z)+q[1],p.z);}
+// Le mât de la cabane (projet du camp) : une prise sans construction, rangée à côté du mur de droite
+const MAST={lx:CAB_W/2+1.1,lz:-1.4};
+function cabNode(){return S.camp&&S.camp.mat?{id:'cabane',k:'cabane',x:CABIN.x+MAST.lx,z:CABIN.z+MAST.lz,rot:0,_o:true}:null;}
+const buildById=id=>id==='cabane'?cabNode():S.builds.find(b=>b.id===id);
 const spoolById=id=>S.spools.find(s=>s.id===id);
 const wireLen=(a,b)=>socketPos(a).distanceTo(socketPos(b));
-function nearSocket(){let best=null,bd=1e9;S.builds.forEach(b=>{if(!b._o||!SOCK_KINDS.includes(b.k))return;const d=Math.hypot(P.x-b.x,P.z-b.z);if(d<KINDS[b.k].nearR+0.4&&d<bd){bd=d;best=b;}});return best;}
+function nearSocket(){
+  let best=null,bd=1e9;
+  const list=S.builds.filter(b=>b._o&&SOCK_KINDS.includes(b.k)),cn=cabNode();if(cn)list.push(cn);
+  list.forEach(b=>{const d=Math.hypot(P.x-b.x,P.z-b.z),r=b.k==='cabane'?5.5:KINDS[b.k].nearR+0.4;if(d<r&&d<bd){bd=d;best=b;}});
+  return best;
+}
 
 /* ----- Dévidoir : bobine de bois couchée sur un support en A, arbre qui la traverse ----- */
 const SP_R=0.52;
@@ -84,10 +90,11 @@ function wireCurve(pa,pb,n){
   for(let i=0;i<=n;i++){const t=i/n,p=pa.clone().lerp(pb,t);p.y-=sag*4*t*(1-t);pts.push(p);}
   return pts;
 }
-function updateWires(){
+function updateWires(dt){
   for(let i=S.wires.length-1;i>=0;i--){
     const w=S.wires[i],a=buildById(w.a),b=buildById(w.b);
-    if(!a||!b||!a._o||!b._o){if(w._m)scene.remove(w._m);S.wires.splice(i,1);continue;}
+    if(!a||!b||!a._o||!b._o){if(w._m){scene.remove(w._m);w._m.geometry.dispose();w._m=null;w._sig='';}w._miss=(w._miss||0)+dt;if(w._miss>8)S.wires.splice(i,1);continue;}
+    w._miss=0;
     const pa=socketPos(a),pb=socketPos(b),sig=`${pa.x.toFixed(2)},${pa.y.toFixed(2)},${pa.z.toFixed(2)},${pb.x.toFixed(2)},${pb.y.toFixed(2)},${pb.z.toFixed(2)}`;
     if(w._sig!==sig){
       if(w._m){scene.remove(w._m);w._m.geometry.dispose();}
@@ -188,7 +195,7 @@ function unplugWires(b){
     if(h){if(m.parent!==h.g){h.g.add(m);}m.position.set(0,h.y,0);m.rotation.set(0,0,0);s._sig='';}
     else{if(m.parent!==scene)scene.add(m);const sig=s.x.toFixed(2)+s.z.toFixed(2)+s.rot.toFixed(2);if(s._sig!==sig){m.position.set(s.x,H(s.x,s.z),s.z);m.rotation.set(0,s.rot,0);s._sig=sig;}}
   });
-  updateWires();updateHeld();
+  updateWires(dt);updateHeld();
 };}
 
 /* ----- Magasin général : le dévidoir, rayon Quincaillerie ----- */

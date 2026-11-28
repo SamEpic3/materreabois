@@ -16,6 +16,7 @@ function makeEolienneModel(){
   st.add(new T.Mesh(mergeGeos([new T.CylinderGeometry(0.15,0.27,9,10).translate(0,4.5,0),new T.CylinderGeometry(0.55,0.6,0.25,12).translate(0,0.12,0)]),white));
   st.add(new T.Mesh(mergeGeos([new T.BoxGeometry(0.5,0.52,1.35).translate(0,9.12,-0.05),new T.BoxGeometry(0.1,0.1,1.3).translate(0,9.12,-1.3)]),grey));
   st.add(new T.Mesh(new T.BoxGeometry(0.05,0.8,0.9).translate(0,9.35,-1.8),white));   // dérive
+  const con=new T.Mesh(new T.BoxGeometry(0.16,0.16,0.16),new T.MeshPhongMaterial({color:0x2b2f33,shininess:30,flatShading:true}));con.position.set(0.24,POLE_H-0.3,0);g.add(con);   // connecteur du fil
   g.add(st);
   // Rotor : moyeu et trois pales effilées, qui tournent autour de l'axe z
   const rotor=new T.Group();rotor.position.set(0,9.12,0.78);
@@ -44,6 +45,7 @@ function makeSolaireModel(){
   // Pattes (plus hautes à l'arrière) et patins au sol
   const legs=[];[-1,1].forEach(s=>{legs.push(new T.BoxGeometry(0.07,0.58,0.07).translate(s*1.0,0.29,0.5),new T.BoxGeometry(0.07,1.32,0.07).translate(s*1.0,0.66,-0.5),new T.BoxGeometry(0.08,0.05,1.3).translate(s*1.0,0.025,0));});
   g.add(new T.Mesh(mergeGeos(legs),frame));
+  const con=new T.Mesh(new T.BoxGeometry(0.14,0.14,0.14),new T.MeshPhongMaterial({color:0x2b2f33,shininess:30,flatShading:true}));con.position.set(1.0,1.2,-0.58);g.add(con);   // connecteur du fil, sur le coin arrière
   g.userData.cells=cells;
   return g;
 }

@@ -113,7 +113,7 @@ const COLS=[
    set:(id,d)=>{const c=contOf(id);if(!c)return;c.load.forEach(m=>c.cargo.remove(m));c.load.length=0;(c.pails||[]).forEach(p=>c.cargo.remove(p.mesh));if(c.pails)c.pails.length=0;fillCont(c,d);},
    del:()=>{},get:id=>contOf(id)},
   {c:'bu',items:()=>S.builds.map(b=>[b.id,b]),
-   key:b=>`${b.k},${rd(b.x,50)},${rd(b.z,50)},${rd(b.rot,50)}|${b.fuel!==undefined?Math.round(b.fuel/15):''},${b.sap!==undefined?rd(b.sap,2):''},${b.syrup!==undefined?rd(b.syrup,20):''},${b.logs?b.logs.length+':'+Math.round(b.logs.reduce((s,c)=>s+(c.hu??45),0)/8):''},${b.lit!==undefined?Math.round(b.lit/30):''}|${b.on?1:0}${b.open?1:0}${b.tank===undefined?'':b.tank===null?'n':Math.round(b.tank*20)}|${b.fish?b.fish.map(f=>f?f.k+Math.floor(f.c/10):'-').join(','):''}`,
+   key:b=>`${b.k},${rd(b.x,50)},${rd(b.z,50)},${rd(b.rot,50)}|${b.fuel!==undefined?Math.round(b.fuel/15):''},${b.sap!==undefined?rd(b.sap,2):''},${b.syrup!==undefined?rd(b.syrup,20):''},${b.logs?b.logs.length+':'+Math.round(b.logs.reduce((s,c)=>s+(c.hu??45),0)/8):''},${b.lit!==undefined?Math.round(b.lit/30):''}|${b.on?1:0}${b.open?1:0}${b.tank===undefined?'':b.tank===null?'n':Math.round(b.tank*20)}|${b.kwh!==undefined?rd(b.kwh,5):''}|${b.fish?b.fish.map(f=>f?f.k+Math.floor(f.c/10):'-').join(','):''}`,
    ser:b=>{const o={};for(const k in b){if(k==='_o')continue;o[k]=k==='logs'?b.logs.map(cOf):b[k];}return o;},
    set:(id,d)=>{const b=S.builds.find(b=>b.id===id);
      if(!b){const st=Object.assign({},d);delete st.k;delete st.x;delete st.z;delete st.rot;addBuild(d.k,{x:d.x,z:d.z,rot:d.rot},st);return;}
@@ -124,7 +124,7 @@ const COLS=[
    get:id=>S.builds.find(b=>b.id===id)},
   {c:'ca',items:()=>[['camp',S.camp]],key:()=>JSON.stringify(S.camp)+'|'+Math.round(stove.fuel/15),
    ser:()=>({camp:Object.assign({},S.camp),stove:stove.fuel}),
-   set:(id,d)=>{Object.keys(d.camp||{}).forEach(u=>{if(d.camp[u])buildUpgrade(u);});stove.fuel=d.stove||0;},
+   set:(id,d)=>{Object.keys(d.camp||{}).forEach(u=>{if(d.camp[u])buildUpgrade(u);});if(d.camp&&d.camp.eclMode)S.camp.eclMode=d.camp.eclMode;stove.fuel=d.stove||0;},
    del:()=>{},get:()=>S.camp},
   // Inventaire de chacun (personnel) : gardé sur le serveur pour le retrouver en revenant
   {c:'iv',items:()=>{const a=[[ME.id,{inv:INV,hot:S.hot}]];for(const id in S.others)if(S.others[id].inv)a.push([id,{inv:S.others[id].inv,hot:S.others[id].hot||0}]);return a;},

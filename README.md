@@ -115,3 +115,4 @@ Essai en local : `cd server && npm install && PORT=8090 node serveur.js`, puis o
 
 ## Électricité
 - Catalogue : éolienne, panneau solaire, poteau (sur ses terres). Dévidoir de fil au magasin général (Quincaillerie) : on le charge sur le pick-up ou une remorque, on prend le bout, on déroule et on branche sur une prise (`js/electricite.js`, `js/fil.js`).
+- Courant (`js/courant.js`) : accumulateur au catalogue, projets du camp « Mât électrique » et « Éclairage extérieur » (réglage fermé/ouvert/auto dans le menu). Les réseaux de fils produisent, stockent (kWh, 60 s = 1 h) et alimentent la cabane.
