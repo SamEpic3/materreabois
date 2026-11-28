@@ -38,8 +38,7 @@ function makeLamps(spots,y){
 // Mât électrique sur le faîte : tuyau, platine, deux jambes de force, traverse, connecteur
 function makeMast(x,z,baseY,topY){
   const g=new T.Group(),steel=cabMat('mast',()=>new T.MeshPhongMaterial({color:0x9aa0a4,shininess:50,flatShading:true})),dark=cabMat('lampdark',()=>null),h=topY-baseY;
-  g.add(new T.Mesh(mergeGeos([new T.CylinderGeometry(0.05,0.06,h,8).translate(0,h/2,0),new T.BoxGeometry(0.5,0.05,0.5).translate(0,0.03,0),
-    new T.BoxGeometry(0.04,1.0,0.04).rotateX(0.55).translate(0,0.5,0.28),new T.BoxGeometry(0.04,1.0,0.04).rotateX(-0.55).translate(0,0.5,-0.28),new T.BoxGeometry(0.9,0.05,0.05).translate(0,h+0.2,0)]),steel));
+  g.add(new T.Mesh(mergeGeos([new T.CylinderGeometry(0.05,0.06,h,8).translate(0,h/2,0),new T.BoxGeometry(0.5,0.05,0.5).translate(0,0.03,0)]),steel));
   const con=new T.Mesh(new T.BoxGeometry(0.16,0.16,0.16),dark);con.position.set(0,h,0);g.add(con);g.position.set(x,baseY,z);return g;
 }
 function openingsX(W,doorX,step){const xs=[];for(let x=-W/2+1.3;x<=W/2-1.3+0.01;x+=step)if(Math.abs(x-doorX)>1.5)xs.push(x);return xs;}
@@ -52,8 +51,12 @@ function buildGableCabin(s){
   if(log)g.add(new T.Mesh(logWalls(W,D,H,0.17),WALL_LOG()));
   else{const pm=plankMat(s.wc[0],s.wc[1],6);g.add(new T.Mesh(mergeGeos([new T.BoxGeometry(W+0.36,H,0.36).translate(0,H/2,f),new T.BoxGeometry(W+0.36,H,0.36).translate(0,H/2,-f),new T.BoxGeometry(0.36,H,D).translate(W/2,H/2,0),new T.BoxGeometry(0.36,H,D).translate(-W/2,H/2,0)]),pm));}
   // Pignons en planches et toit (le toit, les pignons et les cheminées disparaissent quand on entre)
-  const rise=D/2*Math.tan(p)-0.12,over=0.6,L=D/2/Math.cos(p)+over,ry=H-0.2+L/2*Math.sin(p),ridge=H-0.2+L*Math.sin(p)+0.1;
-  rg.add(new T.Mesh(mergeGeos([gable(W,D+0.2,H+0.1,rise,W/2),gable(W,D+0.2,H+0.1,rise,-W/2),new T.BoxGeometry(0.28,0.4,D+0.2).translate(W/2,H-0.02,0),new T.BoxGeometry(0.28,0.4,D+0.2).translate(-W/2,H-0.02,0)]),plankMat('#7a5232','#4d3220',Math.round(W*1.2))));
+  const over=0.6,L=D/2/Math.cos(p)+over,ry=H-0.2+L/2*Math.sin(p),ridge=H-0.2+L*Math.sin(p)+0.1;
+  // Pignons : leur bord du haut suit le dessous du toit (pas de jour entre le pignon et les tuiles)
+  const up=z=>H-0.2+L*Math.sin(p)-0.05*Math.tan(p)-Math.abs(z)*Math.tan(p)-0.09/Math.cos(p),zb=D/2+0.1,yb=H-0.08,ye=Math.max(yb,up(zb)+0.07),gs=new T.Shape();
+  gs.moveTo(-zb,yb);gs.lineTo(zb,yb);gs.lineTo(zb,ye);gs.lineTo(0,up(0)+0.07);gs.lineTo(-zb,ye);gs.lineTo(-zb,yb);
+  const gg=sideExtrude(gs,0.14,0);
+  rg.add(new T.Mesh(mergeGeos([gg.clone().translate(W/2,0,0),gg.clone().translate(-W/2,0,0),new T.BoxGeometry(0.28,0.4,D+0.2).translate(W/2,H-0.02,0),new T.BoxGeometry(0.28,0.4,D+0.2).translate(-W/2,H-0.02,0)]),plankMat('#7a5232','#4d3220',Math.round(W*1.2))));
   roofTex(rg,W,D,ry,roofMat(s.roof),p,over);
   // Porte, fenêtres
   const dg=doorGeo(1.1,2.2,doorX,f+0.19);g.add(new T.Mesh(dg.door,mat(0x6a4426)),new T.Mesh(dg.frame,mat(0x4d3220)),new T.Mesh(dg.knob,mat(0x2a2a2a)));
@@ -90,15 +93,17 @@ function buildGableCabin(s){
 function buildAFrame(s){
   const W=s.W,D=s.D,a=1.05,hw=W/2+0.15,Hr=hw*Math.tan(a),g=new T.Group(),rg=new T.Group(),cols=[],f=D/2;
   g.add(new T.Mesh(new T.BoxGeometry(W+0.5,1.2,D+0.5).translate(0,-0.45,0),stoneBase()));
-  const sh=new T.Shape();sh.moveTo(-W/2,0);sh.lineTo(W/2,0);sh.lineTo(0,Hr-0.2);sh.lineTo(-W/2,0);
-  const gt=new T.ShapeGeometry(sh);const wallM=plankMat('#9a7a55','#5e4632',5);
-  [1,-1].forEach(sd=>{const m=new T.Mesh(gt,wallM);m.position.set(0,0,sd*f);if(sd<0)m.rotation.y=Math.PI;g.add(m);});
+  // Pignon : le haut suit le dessous des pans de toit
+  const yu=x=>Hr+0.06-Math.abs(x)*Math.tan(a)-0.09/Math.cos(a),xb=W/2+0.12,sh=new T.Shape();
+  sh.moveTo(-xb,0);sh.lineTo(xb,0);sh.lineTo(xb,Math.max(0,yu(xb)+0.06));sh.lineTo(0,yu(0)+0.06);sh.lineTo(-xb,Math.max(0,yu(xb)+0.06));sh.lineTo(-xb,0);
+  const gt=new T.ShapeGeometry(sh);const wallM=cabMat('aWall',()=>{const m=texMat(sidingTex('#9a7a55','#5e4632',true),5,1);m.side=T.DoubleSide;return m;});
+  [1,-1].forEach(sd=>{const m=new T.Mesh(gt,wallM);m.position.set(0,0,sd*f);g.add(m);});
   const Lr=hw/Math.cos(a)+0.2,rm=roofMat(s.roof);
   [1,-1].forEach(sd=>{const sl=new T.Mesh(new T.BoxGeometry(Lr,0.18,D+0.6),rm);sl.position.set(sd*hw/2,Hr/2+0.06,0);sl.rotation.z=-sd*a;rg.add(sl);});
   rg.add(new T.Mesh(new T.BoxGeometry(0.3,0.16,D+0.7).translate(0,Hr+0.04,0),mat(0x2b2623)));
   // Porte au pied de la façade, grande fenêtre dans le pignon
   const dg=doorGeo(1.1,2.2,0,f+0.06);g.add(new T.Mesh(dg.door,mat(0x6a4426)),new T.Mesh(dg.frame,mat(0x4d3220)),new T.Mesh(dg.knob,mat(0x2a2a2a)));
-  const wf=[],wg=[];[[-1.35,3.1,1.1,1.5],[1.35,3.1,1.1,1.5],[0,3.5,1.2,1.2]].forEach(([x,y,w,h])=>{const ww=windowGeo(w,h,x,y,f+0.07,0);wf.push(ww.frame);wg.push(ww.glass);});
+  const wf=[],wg=[];[[-1.4,1.75,0.8,1.1],[1.4,1.75,0.8,1.1],[0,3.15,1.7,1.0],[0,4.4,0.6,0.8]].forEach(([x,y,w,h])=>{const ww=windowGeo(w,h,x,y,f+0.07,0);wf.push(ww.frame);wg.push(ww.glass);});
   const wb=windowGeo(1.4,1.0,0,2.0,-f-0.07,Math.PI);wf.push(wb.frame);wg.push(wb.glass);
   g.add(new T.Mesh(mergeGeos(wf),mat(0xe8e0cc)),new T.Mesh(mergeGeos(wg),CABIN_WIN));
   // Terrasse devant
@@ -123,13 +128,13 @@ function makeCabFloor(b,hw,hd){
 }
 function createCabin(k){return (b,o)=>{
   const s=CAB_TYPES[k],m=cabBuild(k,s);
-  bakeStatic(m.g);o.add(m.g);o.rg=m.rg;o.glass=m.lamps.glass;o.glows=m.lamps.glows;o.lk=0;o.type=k;
+  bakeStatic(m.g);o.add(m.g);o.roof=m.rg;o.glass=m.lamps.glass;o.glows=m.lamps.glows;o.lk=0;o.type=k;
   const [hw,hd]=m.wallsRect,fl=makeCabFloor(b,hw,hd);scene.add(fl);o.meshes.push(fl);
   // Murs : des petits cercles tout le tour, sauf devant la porte
   const put=(x,z)=>{const c=lw(b,x,z);o.col(c.x,c.z,0.42);};
-  if(m.aFrame){for(let z=-hd;z<=hd+0.01;z+=0.6){put(m.inW,z);put(-m.inW,z);}for(let x=-m.inW;x<=m.inW+0.01;x+=0.6){put(x,-hd);if(Math.abs(x-m.doorX)>0.8)put(x,hd);}}
-  else{for(let x=-hw;x<=hw+0.01;x+=0.6){put(x,-hd);if(Math.abs(x-m.doorX)>0.8)put(x,hd);}for(let z=-hd+0.6;z<hd-0.01;z+=0.6){put(-hw,z);put(hw,z);}}
-  m.cols.forEach(([x,z,r])=>{const c=lw(b,x,z);o.col(c.x,c.z,r);});
+  if(m.aFrame){for(let z=-hd;z<=hd+0.01;z+=0.6){put(m.inW,z);put(-m.inW,z);}for(let x=-m.inW;x<=m.inW+0.01;x+=0.6){put(x,-hd);put(x,hd);}}
+  else{for(let x=-hw;x<=hw+0.01;x+=0.6){put(x,-hd);put(x,hd);}for(let z=-hd+0.6;z<hd-0.01;z+=0.6){put(-hw,z);put(hw,z);}}
+  m.cols.forEach(([x,z,r])=>{if(Math.abs(x-m.doorX)<0.55)return;const c=lw(b,x,z);o.col(c.x,c.z,r);});
 };}
 // Zones de pose : des cercles qui couvrent le rectangle
 function footOf(s){const r=1.7,out=[],hw=s.W/2-r*0.7,hd=s.D/2-r*0.7,nx=Math.max(1,Math.ceil(2*hw/2.4)),nz=Math.max(1,Math.ceil(2*hd/2.4));
@@ -138,7 +143,7 @@ function footOf(s){const r=1.7,out=[],hw=s.W/2-r*0.7,hd=s.D/2-r*0.7,nx=Math.max(
 Object.keys(CAB_TYPES).forEach(k=>{const s=CAB_TYPES[k],m=cabBuild(k,s);
   SOCK[k]=[m.mx,m.top,0];SOCK_KINDS.push(k);
   KINDS[k]={name:s.name,art:s.art,price:s.price,icon:s.icon,dist:Math.max(s.W,s.D)/2+3,foot:footOf(s),model:()=>cabModel(k),create:createCabin(k),init:()=>({mode:'auto'}),near:b=>b,nearR:Math.max(s.W,s.D)/2+2,
-    rect:[s.W/2,s.D/2],cabinKw:s.kw,desc:s.desc+` Mât électrique et lanternes (${fmtK(s.kw)} kW) compris. Pose-la sur un terrain presque plat.`};
+    rect:[s.W/2,s.D/2],doorX:m.doorX,camH:s.walls==='a'?2.9:s.H,camW:s.walls==='a'?s.W/2-0.9:s.W/2,cabinKw:s.kw,desc:s.desc+` Mât électrique et lanternes (${fmtK(s.kw)} kW) compris. Pose-la sur un terrain presque plat.`};
   KIND_IDS.push(k);m.g.traverse(o=>{if(o.geometry)o.geometry.dispose();});});
 
 // Terrain presque plat : les quatre coins à moins de 0,7 m du centre
@@ -157,7 +162,6 @@ const insideCab=b=>{const c=Math.cos(b.rot||0),s=Math.sin(b.rot||0),dx=P.x-b.x,d
   _uc(dt);
   let best=null,bd=1e9;
   cabins().forEach(b=>{const o=b._o;
-    if(o.rg)o.rg.visible=!(S.mode==='foot'&&insideCab(b));
     const t=cabLit(b)?1:0;o.lk+=(t-o.lk)*Math.min(1,dt*3);
     o.glass.color.setRGB(0.42+0.58*o.lk,0.39+0.55*o.lk,0.31+0.3*o.lk);o.glows.forEach(sp=>{sp.material.opacity=0.9*o.lk;});
     if(o.lk>0.05){const d=Math.hypot(P.x-b.x,P.z-b.z);if(d<bd){bd=d;best=b;}}

@@ -66,9 +66,7 @@ function buildMat(){
   // Mât sur le faîte du toit : tuyau d'acier, platine, deux jambes de force, petite traverse et connecteur
   const x=CABIN.x+MAST.lx,z=CABIN.z+MAST.lz,g=new T.Group(),steel=new T.MeshPhongMaterial({color:0x9aa0a4,shininess:50,flatShading:true}),dark=new T.MeshPhongMaterial({color:0x23272b,shininess:20,flatShading:true});
   const top=MAST_TOP-6.0,base=6.0-0.1;
-  g.add(new T.Mesh(mergeGeos([new T.CylinderGeometry(0.05,0.06,top+0.1,8).translate(0,base+(top+0.1)/2,0),new T.BoxGeometry(0.5,0.05,0.5).translate(0,base+0.03,0),
-    new T.BoxGeometry(0.04,1.0,0.04).rotateX(0.55).translate(0,base+0.5,0.28),new T.BoxGeometry(0.04,1.0,0.04).rotateX(-0.55).translate(0,base+0.5,-0.28),
-    new T.BoxGeometry(0.9,0.05,0.05).translate(0,MAST_TOP+0.2,0)]),steel));
+  g.add(new T.Mesh(mergeGeos([new T.CylinderGeometry(0.05,0.06,top+0.1,8).translate(0,base+(top+0.1)/2,0),new T.BoxGeometry(0.5,0.05,0.5).translate(0,base+0.03,0)]),steel));
   const con=new T.Mesh(new T.BoxGeometry(0.16,0.16,0.16),dark);con.position.set(0,MAST_TOP,0);g.add(con);
   g.position.set(x,CAMP_H,z);shadows(g);scene.add(g);camp3d.mat=true;
 }

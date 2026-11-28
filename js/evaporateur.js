@@ -82,22 +82,24 @@ KIND_IDS.push('evapo');
 
 /* ----- Entrer et sortir (comme au camp) : on peut entrer avec une bûche ou un seau ----- */
 S.inShack=null;
-const shackOut=b=>lw(b,0,SUC_D/2+1.1),shackIn=b=>lw(b,0,SUC_D/2-1.0);
+const isShack=b=>b.k==='evapo'||!!(KINDS[b.k]&&KINDS[b.k].cabinKw);   // cabane à sucre ou cabane préfabriquée : on y entre par la porte
+const shackDims=b=>b.k==='evapo'?{hw:SUC_W/2,hd:SUC_D/2,x:0,H:SUC_H,cw:SUC_W/2}:{hw:KINDS[b.k].rect[0],hd:KINDS[b.k].rect[1],x:KINDS[b.k].doorX||0,H:KINDS[b.k].camH,cw:KINDS[b.k].camW};
+const shackOut=b=>{const d=shackDims(b);return lw(b,d.x,d.hd+(b.k==='evapo'?1.1:1.5));},shackIn=b=>{const d=shackDims(b);return lw(b,d.x,d.hd-1.0);};
 function shackLocal(b,x,z){const dx=x-b.x,dz=z-b.z,c=Math.cos(b.rot||0),s=Math.sin(b.rot||0);return {x:c*dx-s*dz,z:s*dx+c*dz};}
 function nearShackDoor(){if(S.mode!=='foot'||S.inside)return null;let best=null,bd=1.7;
-  S.builds.forEach(b=>{if(b.k!=='evapo'||!b._o)return;const p=shackOut(b),d=Math.hypot(P.x-p.x,P.z-p.z);if(d<bd){bd=d;best=b;}});return best;}
+  S.builds.forEach(b=>{if(!isShack(b)||!b._o)return;const p=shackOut(b),d=Math.hypot(P.x-p.x,P.z-p.z);if(d<bd){bd=d;best=b;}});return best;}
 function enterShack(b){fadeThrough(()=>{S.inShack=b;const p=shackIn(b);P.x=p.x;P.z=p.z;P.rot=(b.rot||0)+Math.PI;P.target=null;marker.visible=false;if(camMode!=='iso')camYaw=camYawT=(b.rot||0)+Math.PI;refreshShack();});}
 function exitShack(){const b=S.inShack;fadeThrough(()=>{S.inShack=null;if(b&&S.builds.includes(b)){const p=shackOut(b);P.x=p.x;P.z=p.z;P.rot=b.rot||0;if(camMode!=='iso')camYaw=camYawT=b.rot||0;}P.target=null;marker.visible=false;refreshShack();});}
-function refreshShack(){S.builds.forEach(b=>{if(b.k==='evapo'&&b._o&&b._o.roof)b._o.roof.visible=!(S.inShack===b&&camMode==='iso');});}
+function refreshShack(){S.builds.forEach(b=>{if(isShack(b)&&b._o&&b._o.roof)b._o.roof.visible=!(S.inShack===b&&camMode==='iso');});}
 // La caméra reste dans la cabane à sucre
-function shackCamClamp(x,y,z){const b=S.inShack;if(!b)return null;const l=shackLocal(b,x,z),lx=clamp(l.x,-SUC_W/2+0.35,SUC_W/2-0.35),lz=clamp(l.z,-SUC_D/2+0.35,SUC_D/2-0.35),w=lw(b,lx,lz);
-  return {x:w.x,y:Math.min(y,H(b.x,b.z)+SUC_H-0.25),z:w.z};}
+function shackCamClamp(x,y,z){const b=S.inShack;if(!b)return null;const d=shackDims(b),l=shackLocal(b,x,z),lx=clamp(l.x,-d.cw+0.35,d.cw-0.35),lz=clamp(l.z,-d.hd+0.35,d.hd-0.35),w=lw(b,lx,lz);
+  return {x:w.x,y:Math.min(y,H(b.x,b.z)+d.H-0.25),z:w.z};}
 {const _ctx=context;context=function(){const r=_ctx();
   if(S.mode!=='foot')return r;
   if(S.inShack){const b=S.inShack;if(!S.builds.includes(b)){S.inShack=null;return r;}const p=shackIn(b);
     if(Math.hypot(P.x-p.x,P.z-p.z)<1.4){r.enter='Sortir';r.exitShack=true;}
     if(camMode==='iso'===(b._o&&b._o.roof&&b._o.roof.visible))refreshShack();return r;}
   // Partie rechargée alors qu'on était dedans : on se retrouve « dedans » (pas coincé derrière la porte fermée)
-  for(const s of S.builds){if(s.k!=='evapo'||!s._o||S.inside)continue;const l=shackLocal(s,P.x,P.z);if(Math.abs(l.x)<SUC_W/2-0.1&&Math.abs(l.z)<SUC_D/2-0.1){S.inShack=s;refreshShack();return r;}}
-  const b=nearShackDoor();if(b){r.enter='Entrer dans la cabane à sucre';r.enterShack=b;r.enterVeh=r.enterSeat=r.enterCrane=r.enterPass=null;r.enterCabin=false;}
+  for(const s of S.builds){if(!isShack(s)||!s._o||S.inside)continue;const l=shackLocal(s,P.x,P.z),d=shackDims(s);if(Math.abs(l.x)<d.hw-0.1&&Math.abs(l.z)<d.hd-0.1){S.inShack=s;refreshShack();return r;}}
+  const b=nearShackDoor();if(b){r.enter=b.k==='evapo'?'Entrer dans la cabane à sucre':'Entrer dans la cabane';r.enterShack=b;r.enterVeh=r.enterSeat=r.enterCrane=r.enterPass=null;r.enterCabin=false;}
   return r;};}
