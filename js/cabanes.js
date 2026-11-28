@@ -1,0 +1,197 @@
+/* Cabanes préfabriquées : cinq modèles à placer librement (catalogue, sur ses terres, angle libre).
+   Chacune a un plancher qui suit le terrain, une porte (on peut entrer : le toit disparaît quand on est dedans),
+   un mât électrique sur le faîte et des lanternes extérieures (fermé / ouvert / auto, comme la cabane du camp). */
+const CAB_TYPES={
+  cabinette:{name:'Petite cabane',art:'la',icon:'🛖',price:2500,W:4.6,D:3.8,H:2.5,pitch:0.38,walls:'plank',wc:['#8a5a3c','#5a3a26'],roof:'tin',porch:0,chim:false,kw:0.25,
+    desc:'Une petite cabane en planches avec un toit de tôle : un abri simple pour la nuit ou pour ranger le matériel.'},
+  chalet:{name:'Chalet en rondins',art:'le',icon:'🏡',price:6500,W:6.8,D:5.6,H:2.9,pitch:0.5,walls:'log',roof:'red',porch:2.0,chim:true,kw:0.5,
+    desc:'Un chalet en rondins avec une galerie couverte à l\'avant et une cheminée de pierres.'},
+  cabane_a:{name:'Chalet en A',art:'le',icon:'⛺',price:8500,W:6.4,D:8.0,H:0,pitch:0,walls:'a',roof:'dark',porch:1.6,chim:false,kw:0.6,
+    desc:'Un chalet en A : un grand toit en pente jusqu\'au sol, une grande fenêtre en façade et une petite terrasse.'},
+  grande:{name:'Grande cabane en rondins',art:'la',icon:'🏠',price:15000,W:10.4,D:7.8,H:3.3,pitch:0.5,walls:'log',roof:'green',porch:2.4,chim:true,kw:0.9,gableP:true,
+    desc:'Une grande cabane en rondins avec une galerie sur toute la façade, un toit vert et une grosse cheminée.'},
+  pavillon:{name:'Pavillon de chasse',art:'le',icon:'🏰',price:28000,W:15,D:9.6,H:3.7,pitch:0.46,walls:'log',roof:'dark',porch:3.0,chim:true,chim2:true,kw:1.4,gableP:true,
+    desc:'Un immense pavillon en rondins : grande galerie, deux cheminées, assez de place pour toute la gang.'}
+};
+const CAB_MATS={};
+function cabMat(key,mk){return CAB_MATS[key]||(CAB_MATS[key]=mk());}
+const roofMat=r=>cabMat('roof'+r,()=>r==='tin'?texMat(sidingTex('#8396a0','#566872',true),14,1):r==='red'?texMat(shingleTex('#5a2a22','#3e1c17'),16,6):r==='green'?texMat(shingleTex('#35553f','#223829'),16,6):texMat(shingleTex('#3d312b','#261e1a'),16,6));
+const plankMat=(c0,c1,rx)=>cabMat('plank'+c0+rx,()=>texMat(sidingTex(c0,c1,true),rx,1));
+const woodMat=()=>cabMat('wood',()=>mat(0x6e5236));
+const deckMat=()=>cabMat('deck',()=>texMat(sidingTex('#9a7a55','#5e4632',true),1,1));
+const stoneBase=()=>cabMat('base',()=>mat(0x7b7870));
+const WALL_LOG=()=>[CABIN_LOG,RING_M,RING_M];
+
+// Lanternes extérieures : [x,z,orientation] (0 = vers +z). Chaque cabane a son propre verre pour s'allumer seule.
+function makeLamps(spots,y){
+  const dark=cabMat('lampdark',()=>new T.MeshPhongMaterial({color:0x23272b,shininess:20,flatShading:true})),glass=new T.MeshBasicMaterial({color:0x6a6450}),g=new T.Group(),glows=[];
+  spots.forEach(([px,pz,rot])=>{
+    const lamp=new T.Group();
+    lamp.add(new T.Mesh(mergeGeos([new T.BoxGeometry(0.06,0.06,0.2).translate(0,0.18,0.1),new T.ConeGeometry(0.15,0.1,8).translate(0,0.33,0.2),new T.CylinderGeometry(0.1,0.1,0.04,8).translate(0,-0.03,0.2)]),dark));
+    lamp.add(new T.Mesh(new T.CylinderGeometry(0.1,0.1,0.22,8).translate(0,0.15,0.2),glass));
+    lamp.position.set(px,y,pz);lamp.rotation.y=rot;g.add(lamp);
+    const sp=new T.Sprite(new T.SpriteMaterial({map:GLOW_TEX,blending:T.AdditiveBlending,depthWrite:false,transparent:true,opacity:0}));
+    sp.scale.setScalar(2.2);sp.position.set(px+Math.sin(rot)*0.45,y+0.15,pz+Math.cos(rot)*0.45);g.add(sp);glows.push(sp);
+  });
+  return {g,glass,glows};
+}
+// Mât électrique sur le faîte : tuyau, platine, deux jambes de force, traverse, connecteur
+function makeMast(x,z,baseY,topY){
+  const g=new T.Group(),steel=cabMat('mast',()=>new T.MeshPhongMaterial({color:0x9aa0a4,shininess:50,flatShading:true})),dark=cabMat('lampdark',()=>null),h=topY-baseY;
+  g.add(new T.Mesh(mergeGeos([new T.CylinderGeometry(0.05,0.06,h,8).translate(0,h/2,0),new T.BoxGeometry(0.5,0.05,0.5).translate(0,0.03,0),
+    new T.BoxGeometry(0.04,1.0,0.04).rotateX(0.55).translate(0,0.5,0.28),new T.BoxGeometry(0.04,1.0,0.04).rotateX(-0.55).translate(0,0.5,-0.28),new T.BoxGeometry(0.9,0.05,0.05).translate(0,h+0.2,0)]),steel));
+  const con=new T.Mesh(new T.BoxGeometry(0.16,0.16,0.16),dark);con.position.set(0,h,0);g.add(con);g.position.set(x,baseY,z);return g;
+}
+function openingsX(W,doorX,step){const xs=[];for(let x=-W/2+1.3;x<=W/2-1.3+0.01;x+=step)if(Math.abs(x-doorX)>1.5)xs.push(x);return xs;}
+
+// Cabane à toit en deux pans (rondins ou planches)
+function buildGableCabin(s){
+  const W=s.W,D=s.D,H=s.H,p=s.pitch,g=new T.Group(),rg=new T.Group(),cols=[],f=D/2,doorX=W*0.18,log=s.walls==='log';
+  // Fondation de pierre (cache les pentes) et murs
+  g.add(new T.Mesh(new T.BoxGeometry(W+0.5,1.4,D+0.5).translate(0,-0.55,0),stoneBase()));
+  if(log)g.add(new T.Mesh(logWalls(W,D,H,0.17),WALL_LOG()));
+  else{const pm=plankMat(s.wc[0],s.wc[1],6);g.add(new T.Mesh(mergeGeos([new T.BoxGeometry(W+0.36,H,0.36).translate(0,H/2,f),new T.BoxGeometry(W+0.36,H,0.36).translate(0,H/2,-f),new T.BoxGeometry(0.36,H,D).translate(W/2,H/2,0),new T.BoxGeometry(0.36,H,D).translate(-W/2,H/2,0)]),pm));}
+  // Pignons en planches et toit (le toit, les pignons et les cheminées disparaissent quand on entre)
+  const rise=D/2*Math.tan(p)-0.12,over=0.6,L=D/2/Math.cos(p)+over,ry=H-0.2+L/2*Math.sin(p),ridge=H-0.2+L*Math.sin(p)+0.1;
+  rg.add(new T.Mesh(mergeGeos([gable(W,D+0.2,H+0.1,rise,W/2),gable(W,D+0.2,H+0.1,rise,-W/2),new T.BoxGeometry(0.28,0.4,D+0.2).translate(W/2,H-0.02,0),new T.BoxGeometry(0.28,0.4,D+0.2).translate(-W/2,H-0.02,0)]),plankMat('#7a5232','#4d3220',Math.round(W*1.2))));
+  roofTex(rg,W,D,ry,roofMat(s.roof),p,over);
+  // Porte, fenêtres
+  const dg=doorGeo(1.1,2.2,doorX,f+0.19);g.add(new T.Mesh(dg.door,mat(0x6a4426)),new T.Mesh(dg.frame,mat(0x4d3220)),new T.Mesh(dg.knob,mat(0x2a2a2a)));
+  const wf=[],wg=[],win=(x,z,ry2,w)=>{const ww=windowGeo(w,0.95,x,1.6,z,ry2);wf.push(ww.frame);wg.push(ww.glass);};
+  const fx=openingsX(W,doorX,Math.max(2.6,W/4));fx.forEach(x=>{win(x,f+0.19,0,1.1);win(x,-f-0.19,Math.PI,1.1);});
+  for(let z=-D/2+1.4;z<=D/2-1.4+0.01;z+=Math.max(2.6,D/3)){win(W/2+0.19,z,Math.PI/2,1.0);win(-W/2-0.19,z,-Math.PI/2,1.0);}
+  g.add(new T.Mesh(mergeGeos(wf),mat(0xe8e0cc)),new T.Mesh(mergeGeos(wg),CABIN_WIN));
+  // Cheminée(s) de pierres, dans le toit
+  const chim=[];if(s.chim)chim.push([-W/2+1.2,-D/4]);if(s.chim2)chim.push([W/2-1.2,-D/4]);
+  chim.forEach(([cx,cz],i)=>rg.add(new T.Mesh(stoneStack(0.7,0.7,ridge+0.9,cx,0,cz,9+i),new T.MeshPhongMaterial({color:0x8d8a84,flatShading:true,vertexColors:true,shininess:3}))));
+  // Galerie couverte
+  if(s.porch){const dep=s.porch,ph=H-0.25,x0=-W/2-0.1,x1=W/2+0.1,w=x1-x0,mx=0,zp=f+dep-0.15,px=[];
+    g.add(new T.Mesh(new T.BoxGeometry(w,0.18,dep).translate(mx,0.09,f+dep/2),deckMat()));
+    const n=Math.max(2,Math.round(w/2.6));for(let k=0;k<=n;k++)px.push(x0+0.12+k*(w-0.24)/n);
+    g.add(new T.Mesh(mergeGeos(px.map(x=>new T.CylinderGeometry(0.09,0.1,ph,8).translate(x,ph/2+0.15,zp))),woodMat()));px.forEach(x=>cols.push([x,zp,0.15]));
+    const rp=[];[[x0+0.1,doorX-0.8],[doorX+0.8,x1-0.1]].forEach(([a,b])=>{rp.push(new T.BoxGeometry(b-a,0.07,0.09).translate((a+b)/2,0.95,zp+0.03),new T.BoxGeometry(b-a,0.05,0.06).translate((a+b)/2,0.3,zp+0.03));for(let x=a+0.2;x<b-0.05;x+=0.22)rp.push(new T.BoxGeometry(0.04,0.62,0.04).translate(x,0.62,zp+0.03));});
+    [x0+0.1,x1-0.1].forEach(x=>{rp.push(new T.BoxGeometry(0.07,0.07,dep-0.3).translate(x,0.95,f+dep/2));for(let z=f+0.3;z<zp-0.05;z+=0.22)rp.push(new T.BoxGeometry(0.04,0.62,0.04).translate(x,0.62,z));});
+    rp.push(new T.BoxGeometry(1.5,0.09,0.4).translate(doorX,0.045,zp+0.3));g.add(new T.Mesh(mergeGeos(rp),woodMat()));
+    const pr=new T.Mesh(new T.BoxGeometry(w+0.5,0.12,dep+0.4),roofMat(s.roof));pr.position.set(mx,ph+0.4,f+dep/2-0.05);pr.rotation.x=0.2;g.add(pr);
+    // Pignon central au-dessus de la porte (grandes cabanes)
+    if(s.gableP){const hw=1.9,gp=0.55,GL=hw/Math.cos(gp)+0.25,gy=ph+0.55,sh=new T.Shape();sh.moveTo(-hw,0);sh.lineTo(hw,0);sh.lineTo(0,hw*Math.tan(gp));sh.lineTo(-hw,0);
+      const tri=new T.Mesh(new T.ShapeGeometry(sh),plankMat('#7a5232','#4d3220',4));tri.position.set(doorX,gy,f+dep-0.05);g.add(tri);
+      [1,-1].forEach(sd=>{const sl=new T.Mesh(new T.BoxGeometry(GL,0.14,dep+0.2),roofMat(s.roof));sl.position.set(doorX+sd*(GL/2*Math.cos(gp)-0.02),gy+GL/2*Math.sin(gp)-0.02,f+dep/2+0.05);sl.rotation.z=sd*-gp;g.add(sl);});
+      [-hw+0.1,hw-0.1].forEach(x=>{const q=new T.Mesh(new T.CylinderGeometry(0.09,0.1,ph-0.1,8).translate(doorX+x,ph/2+0.1,zp),woodMat());g.add(q);});}
+  }else g.add(new T.Mesh(new T.BoxGeometry(1.5,0.16,0.55).translate(doorX,0.08,f+0.5),stoneBase()));
+  // Lanternes et mât
+  const lamps=makeLamps([[doorX-1.15,f+0.2,0],[doorX+1.15,f+0.2,0],[W/2+0.2,D/4,Math.PI/2],[-W/2-0.2,D/4,-Math.PI/2],[0,-f-0.2,Math.PI]],2.1);
+  const mx=W*0.2,top=ridge+2.9;g.add(lamps.g);g.add(makeMast(mx,0,ridge-0.1,top));
+  g.add(rg);
+  return {g,rg,lamps,cols,doorX,top,mx,wallsRect:[W/2,D/2],front:f};
+}
+
+// Chalet en A : toit en pente jusqu'au sol, pignons en planches, grande fenêtre en façade
+function buildAFrame(s){
+  const W=s.W,D=s.D,a=1.05,hw=W/2+0.15,Hr=hw*Math.tan(a),g=new T.Group(),rg=new T.Group(),cols=[],f=D/2;
+  g.add(new T.Mesh(new T.BoxGeometry(W+0.5,1.2,D+0.5).translate(0,-0.45,0),stoneBase()));
+  const sh=new T.Shape();sh.moveTo(-W/2,0);sh.lineTo(W/2,0);sh.lineTo(0,Hr-0.2);sh.lineTo(-W/2,0);
+  const gt=new T.ShapeGeometry(sh);const wallM=plankMat('#9a7a55','#5e4632',5);
+  [1,-1].forEach(sd=>{const m=new T.Mesh(gt,wallM);m.position.set(0,0,sd*f);if(sd<0)m.rotation.y=Math.PI;g.add(m);});
+  const Lr=hw/Math.cos(a)+0.2,rm=roofMat(s.roof);
+  [1,-1].forEach(sd=>{const sl=new T.Mesh(new T.BoxGeometry(Lr,0.18,D+0.6),rm);sl.position.set(sd*hw/2,Hr/2+0.06,0);sl.rotation.z=-sd*a;rg.add(sl);});
+  rg.add(new T.Mesh(new T.BoxGeometry(0.3,0.16,D+0.7).translate(0,Hr+0.04,0),mat(0x2b2623)));
+  // Porte au pied de la façade, grande fenêtre dans le pignon
+  const dg=doorGeo(1.1,2.2,0,f+0.06);g.add(new T.Mesh(dg.door,mat(0x6a4426)),new T.Mesh(dg.frame,mat(0x4d3220)),new T.Mesh(dg.knob,mat(0x2a2a2a)));
+  const wf=[],wg=[];[[-1.35,3.1,1.1,1.5],[1.35,3.1,1.1,1.5],[0,3.5,1.2,1.2]].forEach(([x,y,w,h])=>{const ww=windowGeo(w,h,x,y,f+0.07,0);wf.push(ww.frame);wg.push(ww.glass);});
+  const wb=windowGeo(1.4,1.0,0,2.0,-f-0.07,Math.PI);wf.push(wb.frame);wg.push(wb.glass);
+  g.add(new T.Mesh(mergeGeos(wf),mat(0xe8e0cc)),new T.Mesh(mergeGeos(wg),CABIN_WIN));
+  // Terrasse devant
+  const dep=s.porch,rp=[];g.add(new T.Mesh(new T.BoxGeometry(W,0.18,dep).translate(0,0.09,f+dep/2),deckMat()));
+  [-W/2+0.1,W/2-0.1].forEach(x=>{rp.push(new T.BoxGeometry(0.07,0.07,dep-0.1).translate(x,0.95,f+dep/2));for(let z=f+0.2;z<f+dep-0.05;z+=0.22)rp.push(new T.BoxGeometry(0.04,0.62,0.04).translate(x,0.62,z));});
+  [[-W/2+0.1,-0.8],[0.8,W/2-0.1]].forEach(([x0,x1])=>{rp.push(new T.BoxGeometry(x1-x0,0.07,0.09).translate((x0+x1)/2,0.95,f+dep-0.06));for(let x=x0+0.1;x<x1;x+=0.22)rp.push(new T.BoxGeometry(0.04,0.62,0.04).translate(x,0.62,f+dep-0.06));});
+  g.add(new T.Mesh(mergeGeos(rp),woodMat()));
+  const lamps=makeLamps([[-1.2,f+0.2,0],[1.2,f+0.2,0],[0,-f-0.2,Math.PI]],2.3);
+  g.add(lamps.g);g.add(makeMast(0,0,Hr-0.1,Hr+2.8));g.add(rg);
+  return {g,rg,lamps,cols,doorX:0,top:Hr+2.8,mx:0,wallsRect:[W/2,D/2],front:f,aFrame:true,inW:W/2-0.7};
+}
+
+const cabBuild=(k,s)=>s.walls==='a'?buildAFrame(s):buildGableCabin(s);
+function cabModel(k){const m=cabBuild(k,CAB_TYPES[k]);return m.g;}
+
+// Plancher en planches qui suit le relief (coordonnées du monde)
+function makeCabFloor(b,hw,hd){
+  const sx=Math.max(2,Math.ceil(hw*2/1.2)),sz=Math.max(2,Math.ceil(hd*2/1.2)),g=new T.PlaneGeometry(hw*2,hd*2,sx,sz).rotateX(-Math.PI/2),pos=g.attributes.position;
+  for(let i=0;i<pos.count;i++){const w=lw(b,pos.getX(i),pos.getZ(i));pos.setXYZ(i,w.x,H(w.x,w.z)+0.07,w.z);}
+  g.computeVertexNormals();
+  const m=new T.Mesh(g,cabMat('floor'+Math.round(hw),()=>texMat(sidingTex('#a98558','#6b5033',true),Math.round(hw*2.2),1)));m.receiveShadow=true;return m;
+}
+function createCabin(k){return (b,o)=>{
+  const s=CAB_TYPES[k],m=cabBuild(k,s);
+  bakeStatic(m.g);o.add(m.g);o.rg=m.rg;o.glass=m.lamps.glass;o.glows=m.lamps.glows;o.lk=0;o.type=k;
+  const [hw,hd]=m.wallsRect,fl=makeCabFloor(b,hw,hd);scene.add(fl);o.meshes.push(fl);
+  // Murs : des petits cercles tout le tour, sauf devant la porte
+  const put=(x,z)=>{const c=lw(b,x,z);o.col(c.x,c.z,0.42);};
+  if(m.aFrame){for(let z=-hd;z<=hd+0.01;z+=0.6){put(m.inW,z);put(-m.inW,z);}for(let x=-m.inW;x<=m.inW+0.01;x+=0.6){put(x,-hd);if(Math.abs(x-m.doorX)>0.8)put(x,hd);}}
+  else{for(let x=-hw;x<=hw+0.01;x+=0.6){put(x,-hd);if(Math.abs(x-m.doorX)>0.8)put(x,hd);}for(let z=-hd+0.6;z<hd-0.01;z+=0.6){put(-hw,z);put(hw,z);}}
+  m.cols.forEach(([x,z,r])=>{const c=lw(b,x,z);o.col(c.x,c.z,r);});
+};}
+// Zones de pose : des cercles qui couvrent le rectangle
+function footOf(s){const r=1.7,out=[],hw=s.W/2-r*0.7,hd=s.D/2-r*0.7,nx=Math.max(1,Math.ceil(2*hw/2.4)),nz=Math.max(1,Math.ceil(2*hd/2.4));
+  for(let i=0;i<=nx;i++)for(let j=0;j<=nz;j++)out.push([-hw+2*hw*i/nx,-hd+2*hd*j/nz,r]);return out;}
+
+Object.keys(CAB_TYPES).forEach(k=>{const s=CAB_TYPES[k],m=cabBuild(k,s);
+  SOCK[k]=[m.mx,m.top,0];SOCK_KINDS.push(k);
+  KINDS[k]={name:s.name,art:s.art,price:s.price,icon:s.icon,dist:Math.max(s.W,s.D)/2+3,foot:footOf(s),model:()=>cabModel(k),create:createCabin(k),init:()=>({mode:'auto'}),near:b=>b,nearR:Math.max(s.W,s.D)/2+2,
+    rect:[s.W/2,s.D/2],cabinKw:s.kw,desc:s.desc+` Mât électrique et lanternes (${fmtK(s.kw)} kW) compris. Pose-la sur un terrain presque plat.`};
+  KIND_IDS.push(k);m.g.traverse(o=>{if(o.geometry)o.geometry.dispose();});});
+
+// Terrain presque plat : les quatre coins à moins de 0,7 m du centre
+{const _pp=placeProblem;placeProblem=function(k,pos,moving){
+  const w=_pp(k,pos,moving);if(w||!KINDS[k].rect)return w;
+  const [hw,hd]=KINDS[k].rect,h0=H(pos.x,pos.z);
+  for(const [x,z] of [[-hw,-hd],[hw,-hd],[-hw,hd],[hw,hd]]){const c=lw(pos,x,z);if(Math.abs(H(c.x,c.z)-h0)>0.7)return 'Terrain trop en pente pour cette cabane';}
+  return '';};}
+
+/* ----- Lumières de chaque cabane ----- */
+const cabins=()=>S.builds.filter(b=>b._o&&KINDS[b.k]&&KINDS[b.k].cabinKw);
+function cabWants(b){const m=b.mode||'auto';return m==='on'||(m==='auto'&&SKY.day<0.55);}
+function cabLit(b){const n=ELEC.nets.get(b.id);return !!(cabWants(b)&&n&&n.powered);}
+const insideCab=b=>{const c=Math.cos(b.rot||0),s=Math.sin(b.rot||0),dx=P.x-b.x,dz=P.z-b.z,lx=c*dx-s*dz,lz=s*dx+c*dz,[hw,hd]=KINDS[b.k].rect;return Math.abs(lx)<hw-0.2&&Math.abs(lz)<hd-0.2;};
+{const _uc=updateCamp;updateCamp=function(dt){
+  _uc(dt);
+  let best=null,bd=1e9;
+  cabins().forEach(b=>{const o=b._o;
+    if(o.rg)o.rg.visible=!(S.mode==='foot'&&insideCab(b));
+    const t=cabLit(b)?1:0;o.lk+=(t-o.lk)*Math.min(1,dt*3);
+    o.glass.color.setRGB(0.42+0.58*o.lk,0.39+0.55*o.lk,0.31+0.3*o.lk);o.glows.forEach(sp=>{sp.material.opacity=0.9*o.lk;});
+    if(o.lk>0.05){const d=Math.hypot(P.x-b.x,P.z-b.z);if(d<bd){bd=d;best=b;}}
+  });
+  // L'unique vraie lumière de la scène suit la cabane allumée la plus proche
+  if(best&&(!lightsOn()||bd<Math.hypot(P.x-(CABIN.x+CAB_DOOR_X),P.z-CABIN.z))){
+    const [hw,hd]=KINDS[best.k].rect,q=lw(best,SOCK[best.k][0]*0,hd+2.4);campLight.position.set(q.x,H(best.x,best.z)+2.9,q.z);campLight.intensity=1.3*best._o.lk;}
+  else if(lightsOn()||litK>0.02)campLight.position.set(CABIN.x+CAB_DOOR_X,CAMP_H+2.9,CABIN.z+CAB_D/2+2.6);
+};}
+
+const MODE_NEXT={auto:'on',on:'off',off:'auto'},MODE_TXT={auto:'Auto',on:'Ouvert',off:'Fermé'};
+{const _ctx=context;context=function(){
+  const r=_ctx();
+  if(S.mode!=='foot'||S.inside||S.inShack||P.carry||P.wire)return r;
+  const c=Math.cos,s=Math.sin;let near=null;
+  cabins().forEach(b=>{const dx=P.x-b.x,dz=P.z-b.z,lx=c(b.rot||0)*dx-s(b.rot||0)*dz,lz=s(b.rot||0)*dx+c(b.rot||0)*dz,[hw,hd]=KINDS[b.k].rect,d=Math.hypot(Math.max(0,Math.abs(lx)-hw),Math.max(0,Math.abs(lz)-hd));if(d<2.2&&(!near||d<near.d))near={b,d};});
+  if(!near)return r;
+  const b=near.b,net=ELEC.nets.get(b.id),m=b.mode||'auto';
+  if(!r.act)r.act={label:`💡 Lumières : ${MODE_TXT[m]} (changer)`,fn:()=>{b.mode=MODE_NEXT[m];toast(`💡 ${KINDS[b.k].name} : lumières ${MODE_TXT[b.mode].toLowerCase()}`);}};
+  const st=net?`⚡ ${fmtK(net.prod)} kW produits`+(net.cap?` · batteries ${fmtK(net.stored)}/${fmtK(net.cap)} kWh`:''):'⚡ pas branché';
+  r.info=(r.info?r.info+' · ':'')+`${KINDS[b.k].name} · ${st}`;
+  return r;};}
+
+/* ----- Réglage dans « Projets du camp » ----- */
+{const _rp=renderProjects;renderProjects=function(){
+  _rp();
+  if(PROJ_MODE==='cat')return;
+  const list=cabins();if(!list.length)return;
+  const L=$('projList'),h=document.createElement('div');h.className='shopSec';h.textContent='Lumières des cabanes';L.appendChild(h);
+  const cnt={};
+  list.forEach(b=>{cnt[b.k]=(cnt[b.k]||0)+1;
+    const net=ELEC.nets.get(b.id),d=document.createElement('div');d.className='item';
+    const st=!net||net.n<2?'Pas encore reliée à une source de courant.':`Réseau : ${fmtK(net.prod)} kW produits`+(net.cap?` · batteries ${fmtK(net.stored)} / ${fmtK(net.cap)} kWh`:'')+(cabLit(b)?` · lumières allumées (${fmtK(KINDS[b.k].cabinKw)} kW)`:cabWants(b)?' · plus de courant !':' · lumières éteintes');
+    d.innerHTML=`<div class="thumb emoji">${KINDS[b.k].icon}</div><div class="txt"><b>${KINDS[b.k].name}${list.filter(x=>x.k===b.k).length>1?' n° '+cnt[b.k]:''}</b><p class="stats">${st}</p></div>`;
+    const bar=document.createElement('div');bar.className='shopTabs';
+    [['off','Fermé'],['on','Ouvert'],['auto','Auto']].forEach(([m,t])=>{const act=(b.mode||'auto')===m,x=document.createElement('button');x.className='shopTab'+(act?' on':'');if(!act){x.style.opacity='0.45';x.style.filter='grayscale(1)';}x.textContent=t;x.onclick=()=>{b.mode=m;renderProjects();};bar.appendChild(x);});
+    d.appendChild(bar);L.appendChild(d);});};}

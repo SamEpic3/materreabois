@@ -37,8 +37,8 @@ function computeNets(){
   const find=x=>{while(par.get(x)!==x){par.set(x,par.get(par.get(x)));x=par.get(x);}return x;};
   S.wires.forEach(w=>{if(par.has(w.a)&&par.has(w.b))par.set(find(w.a),find(w.b));});
   const comps=new Map();
-  nodes.forEach(n=>{const r=find(n.id);let c=comps.get(r);if(!c){c={prod:0,stored:0,cap:0,batts:[],load:0,cab:false,n:0};comps.set(r,c);}
-    c.n++;if(n.k==='eolienne'||n.k==='solaire')c.prod+=powerOf(n);else if(n.k==='batterie'){c.batts.push(n);c.cap+=BATT_KWH;c.stored+=n.kwh||0;}else if(n.k==='cabane')c.cab=true;});
+  nodes.forEach(n=>{const r=find(n.id);let c=comps.get(r);if(!c){c={prod:0,stored:0,cap:0,batts:[],cabins:[],load:0,cab:false,n:0};comps.set(r,c);}
+    c.n++;if(n.k==='eolienne'||n.k==='solaire')c.prod+=powerOf(n);else if(n.k==='batterie'){c.batts.push(n);c.cap+=BATT_KWH;c.stored+=n.kwh||0;}else if(n.k==='cabane')c.cab=true;else if(KINDS[n.k]&&KINDS[n.k].cabinKw)c.cabins.push(n);});
   ELEC.nets=new Map();nodes.forEach(n=>ELEC.nets.set(n.id,comps.get(find(n.id))));
   ELEC.cab=cn?ELEC.nets.get('cabane'):null;
   return comps;
@@ -52,7 +52,7 @@ const lightsOn=()=>!!(wantLights()&&ELEC.cab&&ELEC.cab.powered);
 function stepNets(dt){
   const comps=computeNets(),host=leadsWorld();
   comps.forEach(c=>{
-    c.load=c.cab&&wantLights()?LIGHT_KW:0;
+    c.load=(c.cab&&wantLights()?LIGHT_KW:0)+c.cabins.reduce((t,b)=>t+(cabWants(b)?KINDS[b.k].cabinKw:0),0);
     c.powered=c.load===0?(c.prod>0||c.stored>0.01):(c.prod>=c.load-1e-6||c.stored>0.01);
     if(!host||dt<=0)return;
     let e=(c.prod-c.load)*dt/HOUR_S;

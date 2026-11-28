@@ -36,7 +36,11 @@ const wireLen=(a,b)=>socketPos(a).distanceTo(socketPos(b));
 function nearSocket(){
   let best=null,bd=1e9;
   const list=S.builds.filter(b=>b._o&&SOCK_KINDS.includes(b.k)),cn=cabNode();if(cn)list.push(cn);
-  list.forEach(b=>{const d=b.k==='cabane'?Math.hypot(Math.max(0,Math.abs(P.x-CABIN.x)-CAB_W/2),Math.max(0,Math.abs(P.z-CABIN.z)-CAB_D/2)):Math.hypot(P.x-b.x,P.z-b.z),r=b.k==='cabane'?3.5:KINDS[b.k].nearR+0.4;if(d<r&&d<bd){bd=d;best=b;}});
+  list.forEach(b=>{const rc=KINDS[b.k]&&KINDS[b.k].rect;let d,r;
+    if(b.k==='cabane'){d=Math.hypot(Math.max(0,Math.abs(P.x-CABIN.x)-CAB_W/2),Math.max(0,Math.abs(P.z-CABIN.z)-CAB_D/2));r=3.5;}
+    else if(rc){const c=Math.cos(b.rot||0),sn=Math.sin(b.rot||0),dx=P.x-b.x,dz=P.z-b.z,lx=c*dx-sn*dz,lz=sn*dx+c*dz;d=Math.hypot(Math.max(0,Math.abs(lx)-rc[0]),Math.max(0,Math.abs(lz)-rc[1]));r=3.5;}
+    else{d=Math.hypot(P.x-b.x,P.z-b.z);r=KINDS[b.k].nearR+0.4;}
+    if(d<r&&d<bd){bd=d;best=b;}});
   return best;
 }
 
