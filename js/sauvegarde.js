@@ -102,6 +102,7 @@ function loadGame(given){
   Object.keys(d.camp||{}).forEach(id=>{if(d.camp[id]&&BUILD[id])buildUpgrade(id);});
   stove.fuel=d.stove||0;
   if(d.builds)d.builds.forEach(o=>{const {k,x,z,rot}=o;if(!KINDS[k])return;const st=Object.assign({},o);delete st.k;delete st.x;delete st.z;delete st.rot;addBuild(k,{x,z,rot},st);});
+  if(typeof loadWires==='function')loadWires(d);
   else{   // anciennes sauvegardes : une seule construction de chaque sorte
     const cp=d.campPos||{},c=d.camp||{},b=d.boil||{};
     if(c.feu)addBuild('feu',cp.feu||{x:CAMP.x-3.5,z:CAMP.z-6.5,rot:0},{fuel:d.campFire||0});

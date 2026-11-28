@@ -112,3 +112,6 @@ Le dossier `server/` contient un petit serveur Node (WebSocket) hébergé sur Re
 - la terre est enregistrée dans Postgres (`DATABASE_URL`), ou en mémoire si la variable est absente.
 
 Essai en local : `cd server && npm install && PORT=8090 node serveur.js`, puis ouvrir le jeu avec `?serveur=ws://localhost:8090`.
+
+## Électricité
+- Catalogue : éolienne, panneau solaire, poteau (sur ses terres). Dévidoir de fil au magasin général (Quincaillerie) : on le charge sur le pick-up ou une remorque, on prend le bout, on déroule et on branche sur une prise (`js/electricite.js`, `js/fil.js`).
