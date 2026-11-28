@@ -734,7 +734,7 @@ const VIL_POOL=new T.MeshBasicMaterial({map:canvasTex(64,64,(c,w,h)=>{const g=c.
   }
 
   /* ===== Grands lampadaires de chaque côté de la rue ===== */
-  const VIL_LAMPS=[[-5.2,-24],[-5.2,-3],[-5.2,9.6],[5.2,-22],[5.2,-6],[5.2,12],[5.2,36]];
+  const VIL_LAMPS=[[-5.2,-24],[5.2,-22],[5.2,-6],[5.2,12],[5.2,36]];
   {const g=new T.Group(),pole=[],glow=[];
    VIL_LAMPS.forEach(([lx,lz])=>{
      const s=lx<0?1:-1;            // le bras s'avance au-dessus de la rue

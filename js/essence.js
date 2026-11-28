@@ -19,8 +19,8 @@ let GAS_ROOF=null;           // toit de la station (devient transparent quand on
   const mk=(c,o)=>new T.MeshPhongMaterial(Object.assign({color:c,flatShading:true,shininess:20},o||{}));
   const red=mk(0xb3241f),white=mk(0xf2f0ea),dark=mk(0x2b2f33),conc=mk(0xb9b6ae),black=mk(0x161616);
   const g=new T.Group(),p0=vpos(GAS.lx,GAS.lz);
-  // Asphalte autour des pompes (relié à la galerie du magasin et à la rue)
-  const pad=new T.Mesh(new T.PlaneGeometry(9.5,15).rotateX(-Math.PI/2).translate(-0.75,0.045,0),new T.MeshLambertMaterial({color:0x3d3f42,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
+  // Asphalte autour des pompes et devant le magasin (de la façade jusqu'à la rue)
+  const pad=new T.Mesh(new T.PlaneGeometry(13.1,15.8).rotateX(-Math.PI/2).translate(-2.45,0.045,0.1),new T.MeshLambertMaterial({color:0x3d3f42,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
   pad.receiveShadow=true;g.add(pad);
   // Îlot de béton
   box(1.3,0.2,11.6,conc,0,0.1,0,g);
