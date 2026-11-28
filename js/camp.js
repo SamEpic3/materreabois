@@ -89,7 +89,11 @@ const BUILD={galerie:buildGalerie,poele:buildPoele,agrandir:buildAgrandir};
 function buildUpgrade(id){if(camp3d['_'+id]||!BUILD[id])return;S.camp[id]=true;camp3d['_'+id]=true;BUILD[id]();}
 
 /* ----- Projets du camp (à la porte de la cabane) ----- */
+let PROJ_MODE='camp';   // 'camp' : améliorations de la cabane (à la porte); 'cat' : catalogue des constructions à placer (de partout)
 function renderProjects(){
+  const cat=PROJ_MODE==='cat';
+  $('projTitle').textContent=cat?'🏗️ Catalogue de constructions':'🏕️ Projets du camp';
+  document.querySelector('#proj .projTools').classList.toggle('hidden',!cat);
   $('projMoney').textContent=`Ton argent : ${S.money} $`;
   const L=$('projList');L.innerHTML='';
   const sec=t=>{const h=document.createElement('div');h.className='shopSec';h.textContent=t;L.appendChild(h);};
@@ -98,16 +102,24 @@ function renderProjects(){
     d.innerHTML=`<div class="thumb emoji">${icon}</div><div class="txt"><b>${name}</b> — ${price} $<p>${desc}</p>${extra?`<p class="stats">${extra}</p>`:''}</div>`;
     const b=document.createElement('button');b.textContent=btnTxt;b.disabled=dis;if(fn)b.onclick=fn;d.appendChild(b);L.appendChild(d);
   };
-  sec('Constructions à placer');
+  if(cat){sec('Constructions à placer');
   KIND_IDS.forEach(k=>{const kd=KINDS[k],n=S.builds.filter(b=>b.k===k).length;
-    row(kd.icon,kd.name,kd.price,kd.desc,n?`Tu en as ${n}`:'','Choisir l\'endroit',S.money<kd.price,()=>{if(S.money>=kd.price)startPlace(k);});});
-  sec('Améliorations de la cabane');
+    row(kd.icon,kd.name,kd.price,kd.desc,n?`Tu en as ${n}`:'','Choisir l\'endroit',S.money<kd.price,()=>{if(S.money>=kd.price)startPlace(k);});});}
+  if(!cat){sec('Améliorations de la cabane');
   UPGRADES.forEach(u=>{const done=!!S.camp[u.id];
     row(u.icon,u.name,u.price,u.desc,'',done?'Construit':'Construire',done||S.money<u.price,()=>{if(S.money<u.price||S.camp[u.id])return;S.money-=u.price;buildUpgrade(u.id);J.build(u.name.toLowerCase());toast(`${u.icon} ${u.name} : c'est construit !`);renderProjects();});});
+  }
   $('projMove').disabled=$('projDemo').disabled=!S.builds.length;
 }
-function openProjects(){renderProjects();$('proj').classList.remove('hidden');for(const k in keys)keys[k]=false;}
+function openProjects(mode){PROJ_MODE=mode==='cat'?'cat':'camp';renderProjects();$('proj').classList.remove('hidden');for(const k in keys)keys[k]=false;}
 function closeProjects(){$('proj').classList.add('hidden');}
+// Catalogue : acheter et placer une construction de n'importe où (à pied seulement)
+function openCatalogue(){
+  if(!$('proj').classList.contains('hidden')&&PROJ_MODE==='cat'){closeProjects();return;}
+  if(S.mode!=='foot'||S.inside||S.inShack){toast('Descends du véhicule et sors dehors pour ouvrir le catalogue');return;}
+  openProjects('cat');
+}
+$('btnCat').addEventListener('click',openCatalogue);
 $('projClose').addEventListener('click',closeProjects);
 $('projMove').addEventListener('click',()=>startPick('move'));
 $('projDemo').addEventListener('click',()=>startPick('demolish'));

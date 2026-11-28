@@ -20,8 +20,8 @@
   .pedal{width:78px;height:78px;border-radius:50%;border:0;font-size:15px;font-weight:700;color:#fff;touch-action:none;box-shadow:0 3px 10px rgba(0,0,0,.3)}
   #btnGas{background:#2f7d4a}
   #btnBrake{background:#a8382f}
-  #gripBtns{display:flex;gap:10px}
-  #gripL,#gripR{background:#3d6a8a}
+  #gripBtns,#placeBtns{display:flex;gap:10px}
+  #gripL,#gripR,#plL,#plR{background:#3d6a8a}
   .item .thumb{width:92px;height:67px;object-fit:contain;flex:none;background:#efe5cf;border-radius:8px}
   .pedal.on{filter:brightness(1.35);transform:scale(.95)}
   .hidden{display:none!important}

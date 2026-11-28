@@ -11,13 +11,13 @@ addEventListener('keydown',e=>{
   if(invOpen()){if(e.code==='Escape'||e.code==='KeyI'||e.code==='Tab'||e.code==='KeyE'){closeInv();e.preventDefault();}return;}
   if(!$('shop').classList.contains('hidden')){if(e.code==='Escape'||e.code==='KeyE')closeShop();return;}
   if(!$('journal').classList.contains('hidden')){if(e.code==='Escape'||e.code==='KeyE'||e.code==='Space'||e.code==='KeyJ')closeJournal();e.preventDefault();return;}
-  if(!$('proj').classList.contains('hidden')){if(e.code==='Escape'||e.code==='KeyE'||e.code==='Space')closeProjects();e.preventDefault();return;}
+  if(!$('proj').classList.contains('hidden')){if(e.code==='Escape'||e.code==='KeyE'||e.code==='Space'||e.code==='KeyB')closeProjects();e.preventDefault();return;}
   if(!$('board').classList.contains('hidden')){if(e.code==='Escape'||e.code==='KeyE'||e.code==='Space')closeBoard();e.preventDefault();return;}
   if($('help').classList.contains('hidden')===false&&e.code!=='Escape')return;
   if((e.code==='AltLeft'||e.code==='AltRight')&&!e.repeat){e.preventDefault();toggleCursor();return;}
   keys[e.code]=true;
   if(e.code==='KeyE'&&!e.repeat)doEnter();
-  if(e.code==='KeyR'&&!e.repeat){if(S.mode==='place')rotatePlace();else if(S.mode==='pick'){}else doHitch();}
+  if(e.code==='KeyR'&&!e.repeat){if(S.mode==='place'||S.mode==='pick'){}else doHitch();}   // en mode placement, R et F (maintenus) tournent l'objet
   if(e.code==='KeyF'&&!e.repeat)doAct2();
   if(e.code==='Space'&&!e.repeat){if(S.mode==='drone')return;if(S.mode==='foot'&&!context().act)jump();else doAct();}
   if(e.code==='KeyZ')rotateCam(-1);
@@ -27,6 +27,7 @@ addEventListener('keydown',e=>{
   if(e.code==='KeyK'&&!e.repeat)openMap();
   if(e.code==='KeyM'&&!e.repeat)setSound(!AU.on);
   if((e.code==='KeyI'||e.code==='Tab')&&!e.repeat){e.preventDefault();openInv();}
+  if(e.code==='KeyB'&&!e.repeat)openCatalogue();
   if(e.code==='KeyQ'&&!e.repeat)dropHeld();
   const dg=/^Digit([1-9])$/.exec(e.code);if(dg&&!e.repeat)selectSlot(+dg[1]-1);
   if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
@@ -104,6 +105,9 @@ function holdBtn(el,prop){
   el.addEventListener('pointerdown',on);el.addEventListener('pointerup',off);el.addEventListener('pointercancel',off);el.addEventListener('pointerleave',off);
 }
 holdBtn($('btnGas'),'gas');holdBtn($('btnBrake'),'brake');
+const placeK={l:false,r:false};   // boutons ⟲ ⟳ du mode placement (tourner l'objet, en continu)
+[['plL','l'],['plR','r']].forEach(([id,k])=>{const el=$(id);const on=e=>{e.preventDefault();placeK[k]=true;el.classList.add('on');};const off=()=>{placeK[k]=false;el.classList.remove('on');};
+  el.addEventListener('pointerdown',on);el.addEventListener('pointerup',off);el.addEventListener('pointercancel',off);el.addEventListener('pointerleave',off);});
 const gripK={l:false,r:false};
 [['gripL','l'],['gripR','r']].forEach(([id,k])=>{const el=$(id);const on=e=>{e.preventDefault();gripK[k]=true;el.classList.add('on');};const off=()=>{gripK[k]=false;el.classList.remove('on');};
   el.addEventListener('pointerdown',on);el.addEventListener('pointerup',off);el.addEventListener('pointercancel',off);el.addEventListener('pointerleave',off);});

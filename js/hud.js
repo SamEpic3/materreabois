@@ -47,6 +47,7 @@ function updateHUD(){
   $('toolName').classList.toggle('hidden',!tools);
   $('toolBtn').classList.add('hidden');
   $('gripBtns').classList.toggle('hidden',!(isTouch&&S.mode==='crane'));
+  $('placeBtns').classList.toggle('hidden',!(isTouch&&S.mode==='place'));
   let hint=c.info||'';
   if(S.mode==='foot'&&!hint){
     if(P.swing>0||(c.act&&c.act.cool&&P.cool>0))hint='Reprends ton souffle…';

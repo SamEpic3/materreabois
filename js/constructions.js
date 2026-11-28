@@ -224,6 +224,9 @@ function updateMapCursor(dt){
   const inp=readInput(true),sp=9;
   c.cx+=(camRight.x*inp.x+camFwd.x*inp.y)*sp*dt;c.cz+=(camRight.z*inp.x+camFwd.z*inp.y)*sp*dt;
   c.cx=clamp(c.cx,WB.x0+3,WB.x1-3);c.cz=clamp(c.cz,WB.z0+3,WB.z1-3);
+  // Tourner l'objet à l'angle voulu : F / R (ou ⟲ ⟳) maintenus; Maj pour affiner
+  if(S.mode==='place'){const d=((keys.KeyR||placeK.r)?-1:0)+((keys.KeyF||placeK.l)?1:0);
+    if(d)c.rot=wrapAng(c.rot+d*(keys.ShiftLeft||keys.ShiftRight?0.4:1.6)*dt);}
 }
 // Glisser sur l'écran déplace la vue (et le curseur au centre)
 function mapPan(dx,dy){
@@ -268,7 +271,6 @@ function placeProblem(k,pos,moving){
   }
   return '';
 }
-function rotatePlace(){if(P.placing)P.placing.rot=wrapAng(P.placing.rot+Math.PI/4);}
 function confirmPlace(){
   const pl=P.placing;if(!pl)return;
   const pos={x:pl.cx,z:pl.cz,rot:pl.rot},why=placeProblem(pl.k,pos,pl.moving);if(why){toast(why);return;}
@@ -285,8 +287,8 @@ function updatePlacement(){
 }
 function placeContext(){
   const pl=P.placing,kd=KINDS[pl.k];
-  return {enter:'Annuler',act:pl.ok?{label:pl.moving?'Déplacer ici':`Construire ici (${kd.price} $)`,fn:confirmPlace}:null,act2:{label:'Tourner',fn:rotatePlace},full:false,
-    info:pl.why||`${kd.icon} ${kd.name} : déplace l'aperçu (WASD, flèches ou glisser), F ou R pour tourner`};
+  return {enter:'Annuler',act:pl.ok?{label:pl.moving?'Déplacer ici':`Construire ici (${kd.price} $)`,fn:confirmPlace}:null,act2:null,full:false,
+    info:pl.why||`${kd.icon} ${kd.name} : déplace l'aperçu (WASD, flèches ou glisser) et ${isTouch?'tourne-le avec ⟲ ⟳':'tourne-le avec F et R (Maj : plus fin)'}`};
 }
 // Choisir une construction à déplacer ou à démolir
 const pickRing=new T.Mesh(new T.RingGeometry(0.85,1,32),new T.MeshBasicMaterial({color:0xffd27a,transparent:true,opacity:0.9,side:T.DoubleSide,depthTest:false}));

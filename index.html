@@ -20,6 +20,7 @@
  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
  <symbol id="i-order" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M8.5 10h7M8.5 14h7M8.5 18h4"/></symbol>
  <symbol id="i-map" viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></symbol>
+ <symbol id="i-cat" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></symbol>
  <symbol id="i-bag" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0112 0v11a2 2 0 01-2 2H8a2 2 0 01-2-2z"/><path d="M9 8V6a3 3 0 016 0v2"/><path d="M9 14h6v4H9z"/></symbol>
  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
  <symbol id="i-rotl" viewBox="0 0 24 24"><path d="M4 4v6h6"/><path d="M4.5 10A8 8 0 1112 20"/></symbol>
@@ -63,6 +64,7 @@
   <button class="sbtn hidden" id="btnChat" title="Clavarder (Entrée ou T)"><svg class="i"><use href="#i-chat"/></svg></button>
   <button class="sbtn hidden" id="btnOrder" title="Commande en cours"><svg class="i"><use href="#i-order"/></svg></button>
   <button class="sbtn" id="btnMap" title="Carte (K)"><svg class="i"><use href="#i-map"/></svg></button>
+  <button class="sbtn" id="btnCat" title="Catalogue de constructions (B)"><svg class="i"><use href="#i-cat"/></svg></button>
   <button class="sbtn" id="btnInv" title="Inventaire (I)"><svg class="i"><use href="#i-bag"/></svg></button>
   <button class="sbtn more" id="btnCash" title="Ajouter 10 000 $ (pour tester)"><svg class="i"><use href="#i-cash"/></svg></button>
   <button class="sbtn more" id="btnSound" title="Son (M)"><svg class="i"><use href="#i-sound"/></svg></button>
@@ -80,6 +82,10 @@
   <div id="gripBtns" class="hidden">
     <button class="pedal" id="gripL">⟲<br>billot</button>
     <button class="pedal" id="gripR">⟳<br>billot</button>
+  </div>
+  <div id="placeBtns" class="hidden">
+    <button class="pedal" id="plL" aria-label="Tourner à gauche">⟲</button>
+    <button class="pedal" id="plR" aria-label="Tourner à droite">⟳</button>
   </div>
   <div id="pedals" class="hidden">
     <button class="pedal horn" id="btnHorn" aria-label="Klaxon">📯</button>
@@ -191,7 +197,7 @@
 <div id="proj" class="hidden">
   <div class="card">
     <button id="projClose" class="xclose" title="Fermer" aria-label="Fermer">✕</button>
-    <h1>🏕️ Projets du camp</h1>
+    <h1 id="projTitle">🏕️ Projets du camp</h1>
     <div class="money" id="projMoney"></div>
     <div class="projTools"><button id="projMove">↔️ Déplacer</button><button id="projDemo">🧨 Démolir</button></div>
     <div id="projList"></div>
