@@ -5,15 +5,22 @@ const HOUR_S=60,BATT_KWH=10,BATT_PRICE=700,MAST_PRICE=450,LIGHT_PRICE=600,LIGHT_
 const fmtK=n=>(Math.round(n*10)/10).toFixed(1).replace('.',',');
 
 /* ----- Accumulateur : un gros bloc de batteries avec un voyant ----- */
-SOCK.batterie=[0.5,0.97,0.22];SOCK_KINDS.push('batterie');
+SOCK.batterie=[0.5,1.77,0.22];SOCK_KINDS.push('batterie');
 function makeBatterieModel(){
   const g=new T.Group(),body=new T.MeshPhongMaterial({color:0x2f4a3a,shininess:25,flatShading:true}),dark=new T.MeshPhongMaterial({color:0x23272b,shininess:20,flatShading:true}),
-        metal=new T.MeshPhongMaterial({color:0x9a9fa3,shininess:50,flatShading:true});
-  g.add(new T.Mesh(mergeGeos([new T.BoxGeometry(1.3,0.8,0.7).translate(0,0.5,0),new T.BoxGeometry(1.4,0.1,0.8).translate(0,0.05,0)]),body));
-  g.add(new T.Mesh(mergeGeos([new T.BoxGeometry(1.34,0.08,0.74).translate(0,0.94,0),new T.BoxGeometry(0.12,0.06,0.12).translate(-0.4,1.0,0.22),new T.BoxGeometry(0.12,0.06,0.12).translate(-0.4,1.0,-0.2)]),dark));
-  g.add(new T.Mesh(mergeGeos([new T.BoxGeometry(0.5,0.06,0.04).translate(-0.3,0.6,0.355),new T.BoxGeometry(0.04,0.06,0.5).translate(0.655,0.6,0)]),metal));
-  const led=new T.Mesh(new T.BoxGeometry(0.5,0.07,0.02),new T.MeshBasicMaterial({color:0x2a2a2a}));led.position.set(0.1,0.78,0.36);g.add(led);g.userData.led=led;
-  const con=new T.Mesh(new T.BoxGeometry(0.14,0.14,0.14),dark);con.position.set(0.5,0.97,0.22);g.add(con);
+        metal=new T.MeshPhongMaterial({color:0x9a9fa3,shininess:50,flatShading:true}),wood=new T.MeshPhongMaterial({color:0x7a5a3a,flatShading:true,shininess:4});
+  // Structure de bois : quatre pattes, traverses et plateau (le bloc est en hauteur, à l'abri de la neige et de l'eau)
+  const SY=0.8,st=[];[-0.6,0.6].forEach(x=>[-0.33,0.33].forEach(z=>st.push(new T.BoxGeometry(0.1,SY,0.1).translate(x,SY/2,z))));
+  [-0.33,0.33].forEach(z=>st.push(new T.BoxGeometry(1.3,0.06,0.05).translate(0,0.3,z)));
+  [-0.6,0.6].forEach(x=>st.push(new T.BoxGeometry(0.05,0.06,0.66).translate(x,0.3,0)));
+  st.push(new T.BoxGeometry(1.6,0.07,0.9).translate(0,SY+0.035,0));
+  g.add(new T.Mesh(mergeGeos(st),wood));
+  const top=new T.Group();top.position.y=SY+0.07;g.add(top);
+  top.add(new T.Mesh(new T.BoxGeometry(1.3,0.8,0.7).translate(0,0.4,0),body));
+  top.add(new T.Mesh(mergeGeos([new T.BoxGeometry(1.34,0.08,0.74).translate(0,0.84,0),new T.BoxGeometry(0.12,0.06,0.12).translate(-0.4,0.9,0.22),new T.BoxGeometry(0.12,0.06,0.12).translate(-0.4,0.9,-0.2)]),dark));
+  top.add(new T.Mesh(mergeGeos([new T.BoxGeometry(0.5,0.06,0.04).translate(-0.3,0.5,0.355),new T.BoxGeometry(0.04,0.06,0.5).translate(0.655,0.5,0)]),metal));
+  const led=new T.Mesh(new T.BoxGeometry(0.5,0.07,0.02),new T.MeshBasicMaterial({color:0x2a2a2a}));led.position.set(0.1,0.68,0.36);top.add(led);g.userData.led=led;
+  const con=new T.Mesh(new T.BoxGeometry(0.14,0.14,0.14),dark);con.position.set(0.5,0.9,0.22);top.add(con);
   return g;
 }
 KINDS.batterie={name:'Accumulateur',art:'l\'',price:BATT_PRICE,icon:'🔋',dist:2.4,foot:[[-0.3,0,0.45],[0.3,0,0.45]],model:makeBatterieModel,
@@ -56,19 +63,17 @@ function stepNets(dt){
 
 /* ----- Mât électrique de la cabane (projet du camp) ----- */
 function buildMat(){
-  const g=makePoleModel(),x=CABIN.x+MAST.lx,z=CABIN.z+MAST.lz;g.position.set(x,CAMP_H,z);
-  const dark=new T.MeshPhongMaterial({color:0x23272b,shininess:20,flatShading:true});
-  const con=new T.Mesh(new T.BoxGeometry(0.16,0.16,0.16),dark);con.position.set(0,POLE_H-0.3,0);g.add(con);
-  shadows(g);scene.add(g);addCol(x,z,0.3);
-  // Compteur sur le mur de la cabane et gaine jusqu'au mât
-  const m=new T.Group(),gray=new T.MeshPhongMaterial({color:0xb7bbbd,shininess:40,flatShading:true});
-  m.add(new T.Mesh(new T.BoxGeometry(0.22,0.55,0.38),gray));
-  const cx=CABIN.x+CAB_W/2+0.12;m.position.set(cx,CAMP_H+1.6,z);scene.add(m);
-  const len=x-cx-0.15,duct=new T.Mesh(new T.CylinderGeometry(0.03,0.03,len,6).rotateZ(Math.PI/2),dark);duct.position.set(cx+0.1+len/2,CAMP_H+1.6,z);scene.add(duct);
-  camp3d.mat=true;
+  // Mât sur le faîte du toit : tuyau d'acier, platine, deux jambes de force, petite traverse et connecteur
+  const x=CABIN.x+MAST.lx,z=CABIN.z+MAST.lz,g=new T.Group(),steel=new T.MeshPhongMaterial({color:0x9aa0a4,shininess:50,flatShading:true}),dark=new T.MeshPhongMaterial({color:0x23272b,shininess:20,flatShading:true});
+  const top=MAST_TOP-6.0,base=6.0-0.1;
+  g.add(new T.Mesh(mergeGeos([new T.CylinderGeometry(0.05,0.06,top+0.1,8).translate(0,base+(top+0.1)/2,0),new T.BoxGeometry(0.5,0.05,0.5).translate(0,base+0.03,0),
+    new T.BoxGeometry(0.04,1.0,0.04).rotateX(0.55).translate(0,base+0.5,0.28),new T.BoxGeometry(0.04,1.0,0.04).rotateX(-0.55).translate(0,base+0.5,-0.28),
+    new T.BoxGeometry(0.9,0.05,0.05).translate(0,MAST_TOP+0.2,0)]),steel));
+  const con=new T.Mesh(new T.BoxGeometry(0.16,0.16,0.16),dark);con.position.set(0,MAST_TOP,0);g.add(con);
+  g.position.set(x,CAMP_H,z);shadows(g);scene.add(g);camp3d.mat=true;
 }
 BUILD.mat=buildMat;
-UPGRADES.push({id:'mat',name:'Mât électrique',price:MAST_PRICE,icon:'🔌',desc:'Un mât avec compteur sur le côté de la cabane. Pour y brancher le fil, approche-toi de la cabane et appuie sur le bouton.'});
+UPGRADES.push({id:'mat',name:'Mât électrique',price:MAST_PRICE,icon:'🔌',desc:'Un mât sur le toit de la cabane. Pour y brancher le fil, approche-toi de la cabane et appuie sur le bouton.'});
 
 /* ----- Éclairage extérieur (première charge électrique) ----- */
 const campLight=new T.PointLight(0xffd9a0,0,16,2);campLight.position.set(CABIN.x+CAB_DOOR_X,CAMP_H+2.9,CABIN.z+CAB_D/2+2.6);scene.add(campLight);
@@ -123,5 +128,5 @@ let litK=0;
     `Réseau : ${fmtK(c.prod)} kW produits`+(c.cap?` · batteries ${fmtK(c.stored)} / ${fmtK(c.cap)} kWh`:'')+(lightsOn()?` · lumières allumées (${fmtK(LIGHT_KW)} kW)`:wantLights()?' · lumières demandées mais plus de courant !':' · lumières éteintes');
   d.innerHTML=`<div class="thumb emoji">💡</div><div class="txt"><b>Réglage des lumières</b><p>Fermé, ouvert, ou auto : allumées le soir et la nuit.</p><p class="stats">${st}</p></div>`;
   const bar=document.createElement('div');bar.className='shopTabs';
-  [['off','Fermé'],['on','Ouvert'],['auto','Auto']].forEach(([m,t])=>{const b=document.createElement('button');b.className='shopTab'+((S.camp.eclMode||'auto')===m?' on':'');b.textContent=t;b.onclick=()=>{S.camp.eclMode=m;renderProjects();};bar.appendChild(b);});
+  [['off','Fermé'],['on','Ouvert'],['auto','Auto']].forEach(([m,t])=>{const b=document.createElement('button');const act=(S.camp.eclMode||'auto')===m;b.className='shopTab'+(act?' on':'');if(!act){b.style.opacity='0.45';b.style.filter='grayscale(1)';}b.textContent=t;b.onclick=()=>{S.camp.eclMode=m;renderProjects();};bar.appendChild(b);});
   d.appendChild(bar);L.appendChild(d);};}

@@ -24,10 +24,11 @@ KINDS.poteau={name:'Poteau électrique',art:'le',price:POLE_PRICE,icon:'🪵',di
 KIND_IDS.push('poteau');
 
 // Prises : position locale [x,hauteur,z] du connecteur de chaque type de construction
-const SOCK={poteau:[0,POLE_H-0.3,0],eolienne:[0.24,POLE_H-0.3,0],solaire:[1.0,1.2,-0.58],cabane:[0,POLE_H-0.3,0]};
+const MAST_TOP=8.9;   // le mât de la cabane est sur le faîte du toit (6 m)
+const SOCK={poteau:[0,POLE_H-0.3,0],eolienne:[0.24,4.6,0],solaire:[1.0,1.2,-0.58],cabane:[0,MAST_TOP,0]};
 function socketPos(b){const q=SOCK[b.k]||[0,1,0],p=lw(b,q[0],q[2]);return new T.Vector3(p.x,H(b.x,b.z)+q[1],p.z);}
 // Le mât de la cabane (projet du camp) : une prise sans construction, rangée à côté du mur de droite
-const MAST={lx:CAB_W/2+1.1,lz:-1.4};
+const MAST={lx:3.2,lz:0};
 function cabNode(){return S.camp&&S.camp.mat?{id:'cabane',k:'cabane',x:CABIN.x+MAST.lx,z:CABIN.z+MAST.lz,rot:0,_o:true}:null;}
 const buildById=id=>id==='cabane'?cabNode():S.builds.find(b=>b.id===id);
 const spoolById=id=>S.spools.find(s=>s.id===id);
@@ -35,7 +36,7 @@ const wireLen=(a,b)=>socketPos(a).distanceTo(socketPos(b));
 function nearSocket(){
   let best=null,bd=1e9;
   const list=S.builds.filter(b=>b._o&&SOCK_KINDS.includes(b.k)),cn=cabNode();if(cn)list.push(cn);
-  list.forEach(b=>{const d=Math.hypot(P.x-b.x,P.z-b.z),r=b.k==='cabane'?5.5:KINDS[b.k].nearR+0.4;if(d<r&&d<bd){bd=d;best=b;}});
+  list.forEach(b=>{const d=b.k==='cabane'?Math.hypot(Math.max(0,Math.abs(P.x-CABIN.x)-CAB_W/2),Math.max(0,Math.abs(P.z-CABIN.z)-CAB_D/2)):Math.hypot(P.x-b.x,P.z-b.z),r=b.k==='cabane'?3.5:KINDS[b.k].nearR+0.4;if(d<r&&d<bd){bd=d;best=b;}});
   return best;
 }
 
