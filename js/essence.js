@@ -44,7 +44,7 @@ let GAS_ROOF=null;           // toit de la station (devient transparent quand on
   GAS_ROOF.userData.glow=glow.material;
   g.position.set(p0.x,VIL_H,p0.z);g.rotation.y=VROT;shadows(g);scene.add(g);
   // Collisions : l'îlot (pompes comprises) et les poteaux
-  for(let z=-5.4;z<=5.41;z+=1.2){const w=vpos(GAS.lx,GAS.lz+z);addCol(w.x,w.z,0.55);}
+  PUMP_ZS.forEach(z=>{const w=vpos(GAS.lx,GAS.lz+z);addCol(w.x,w.z,0.62);});   // seulement les pompes : on passe entre elles
   label('Station-service',p0.x,VIL_H+7.2,p0.z,16);
 }
 

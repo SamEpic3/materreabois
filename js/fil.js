@@ -13,7 +13,7 @@ P.wire=null;   // fil en main : {from:{spool:id}|{build:id}, spool:id}
 function makePoleModel(){
   const g=new T.Group(),wood=new T.MeshPhongMaterial({color:0x6b4a2e,flatShading:true,shininess:3}),ins=new T.MeshPhongMaterial({color:0x8fa3a8,shininess:60,flatShading:true});
   g.add(new T.Mesh(mergeGeos([new T.CylinderGeometry(0.11,0.17,POLE_H,8).translate(0,POLE_H/2,0),new T.BoxGeometry(1.7,0.11,0.11).translate(0,POLE_H-0.45,0),
-    new T.BoxGeometry(0.07,0.07,0.7).rotateY(0).rotateX(0.7).translate(0.45,POLE_H-0.8,0),new T.BoxGeometry(0.07,0.07,0.7).rotateX(-0.7).translate(-0.45,POLE_H-0.8,0)]),wood));
+    new T.BoxGeometry(0.99,0.06,0.06).rotateZ(Math.PI/4).translate(0.35,POLE_H-0.8,0),new T.BoxGeometry(0.99,0.06,0.06).rotateZ(-Math.PI/4).translate(-0.35,POLE_H-0.8,0)]),wood));
   const is=[];[-0.75,0,0.75].forEach(x=>is.push(new T.CylinderGeometry(0.03,0.05,0.16,6).translate(x,POLE_H-0.32,0)));is.push(new T.CylinderGeometry(0.03,0.05,0.16,6).translate(0,POLE_H+0.1,0));
   g.add(new T.Mesh(mergeGeos(is),ins));
   return g;
@@ -41,7 +41,7 @@ function makeSpoolModel(){
   // Deux triangles (supports en A) de chaque côté, reliés par des traverses au sol
   const fr=[];[-0.46,0.46].forEach(x=>{
     fr.push(new T.BoxGeometry(0.05,0.07,0.9).rotateX(0).translate(x,0.035,0));                                            // patin
-    [-1,1].forEach(s=>{const L=Math.hypot(0.45,0.62);fr.push(new T.BoxGeometry(0.05,L,0.05).rotateX(s*Math.atan2(0.45,0.62)).translate(x,0.31,s*0.225));});
+    [-1,1].forEach(s=>{const L=Math.hypot(0.45,0.62);fr.push(new T.BoxGeometry(0.05,L,0.05).rotateX(-s*Math.atan2(0.45,0.62)).translate(x,0.31,s*0.225));});
     fr.push(new T.BoxGeometry(0.05,0.05,0.3).translate(x,0.28,0));
   });
   fr.push(new T.BoxGeometry(0.92,0.05,0.05).translate(0,0.05,0.4),new T.BoxGeometry(0.92,0.05,0.05).translate(0,0.05,-0.4));
@@ -98,20 +98,20 @@ function updateWires(){
 }
 
 /* ----- Fil en main : une ligne du point de départ jusqu'à la main ----- */
-const heldGeo=new T.BufferGeometry();heldGeo.setAttribute('position',new T.Float32BufferAttribute(new Float32Array(13*3),3));
-const heldLine=new T.Line(heldGeo,new T.LineBasicMaterial({color:0x111111}));heldLine.frustumCulled=false;heldLine.visible=false;scene.add(heldLine);
+let heldMesh=null;
 function wireStart(){
   const f=P.wire&&P.wire.from;if(!f)return null;
   if(f.build){const b=buildById(f.build);return b?socketPos(b):null;}
   const s=spoolById(f.spool);if(!s)return null;spoolWorld(s);return new T.Vector3(s.x,(s.on?H(s.x,s.z)+1.6:H(s.x,s.z)+0.65),s.z);
 }
-function dropWire(msg){if(!P.wire)return;P.wire=null;heldLine.visible=false;if(msg)toast(msg);}
+function hideHeld(){if(heldMesh){scene.remove(heldMesh);heldMesh.geometry.dispose();heldMesh=null;}}
+function dropWire(msg){if(!P.wire)return;P.wire=null;hideHeld();if(msg)toast(msg);}
 function updateHeld(){
-  if(!P.wire){heldLine.visible=false;return;}
+  if(!P.wire){hideHeld();return;}
   if(S.mode!=='foot'||P.carry||P.cut||S.inside||S.inShack){dropWire('Tu as lâché le fil');return;}
   const a=wireStart();if(!a){dropWire();return;}
-  const hand=new T.Vector3(P.x,H(P.x,P.z)+1.0,P.z),pos=heldGeo.attributes.position,pts=wireCurve(a,hand,12);
-  pts.forEach((p,i)=>pos.setXYZ(i,p.x,p.y,p.z));pos.needsUpdate=true;heldLine.visible=true;
+  const hand=new T.Vector3(P.x,H(P.x,P.z)+1.0,P.z);
+  hideHeld();heldMesh=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(wireCurve(a,hand,8)),16,0.02,4,false),WIRE_MAT);scene.add(heldMesh);
 }
 
 /* ----- Actions ----- */

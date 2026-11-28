@@ -33,7 +33,7 @@ function makeRemoteModel(){
 const _updToolVisD=updateToolVisual;
 updateToolVisual=function(){
   _updToolVisD();
-  player.droneM.visible=S.mode==='foot'&&!P.carry&&!P.pail&&TOOL&&TOOL.kind==='drone';
+  player.droneM.visible=!!(S.mode==='foot'&&!P.carry&&!P.pail&&TOOL&&TOOL.kind==='drone'&&heldItem()&&heldItem().id==='drone');
   player.remote.visible=S.mode==='drone';
 };
 const _thumbD=toolThumbModel;

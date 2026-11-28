@@ -46,7 +46,7 @@ function frame(){
       pcam.lookAt(P.x+Math.sin(camYaw)*cp,ey+Math.sin(camPitch),P.z+Math.cos(camYaw)*cp);
     }
   }else if(camMode==='tp'){
-    const car=!!RVc,dist0=(car?RVc.spec.cam[0]:5.5)*chaseDist,ht0=(car?RVc.spec.cam[1]:2.4)*Math.sqrt(chaseDist);
+    const car=!!RVc,dist0=(car?RVc.spec.cam[0]:5.5)*chaseDist,ht0=(car?RVc.spec.cam[1]*0.55:2.4)*Math.sqrt(chaseDist);
     // Hauteur de la caméra réglable (glisser de haut en bas) : on tourne autour du joueur ou du véhicule
     const R=Math.hypot(dist0,ht0),ang=clamp(Math.atan2(ht0,dist0)+camTpTilt,0.03,1.35),dist=R*Math.cos(ang),ht=R*Math.sin(ang);
     let cx=camT.x-camFwd.x*dist,cz=camT.z-camFwd.z*dist;
