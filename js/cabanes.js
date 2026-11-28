@@ -15,6 +15,7 @@ const CAB_TYPES={
 };
 const CAB_MATS={};
 function cabMat(key,mk){return CAB_MATS[key]||(CAB_MATS[key]=mk());}
+const xgMat=r=>cabMat('xg'+r,()=>{const m=texMat(r==='green'?shingleTex('#35553f','#223829'):r==='red'?shingleTex('#5a2a22','#3e1c17'):shingleTex('#3d312b','#261e1a'),1,1);m.side=T.DoubleSide;return m;});
 const roofMat=r=>cabMat('roof'+r,()=>r==='tin'?texMat(sidingTex('#8396a0','#566872',true),14,1):r==='red'?texMat(shingleTex('#5a2a22','#3e1c17'),16,6):r==='green'?texMat(shingleTex('#35553f','#223829'),16,6):texMat(shingleTex('#3d312b','#261e1a'),16,6));
 const plankMat=(c0,c1,rx)=>cabMat('plank'+c0+rx,()=>texMat(sidingTex(c0,c1,true),rx,1));
 const woodMat=()=>cabMat('wood',()=>mat(0x6e5236));
@@ -80,13 +81,22 @@ function buildGableCabin(s){
     const zEnd=f+dep+0.3,Ls=(zEnd-(f-0.05))/Math.cos(qs),zc=(zEnd+f-0.05)/2,pr=new T.Mesh(new T.BoxGeometry(w+0.5,0.12,Ls),roofMat(s.roof));
     pr.position.set(mx,ys(zc)-0.06,zc);pr.rotation.x=qs;rg.add(pr);
     // Petit toit à deux versants au-dessus de la porte : posé sur le versant de la galerie (même pente) et il rentre dans le grand toit
-    if(s.gableP){const hw=1.9,gp=0.55,ht=hw*Math.tan(gp),GL=hw/Math.cos(gp)+0.15,Lout=dep+0.3,L1=3.6,pg=new T.Group();
-      pg.position.set(doorX,ys(f-0.05)-0.03,f-0.05);pg.rotation.x=qs;
-      [1,-1].forEach(sd=>{const sl=new T.Mesh(new T.BoxGeometry(GL,0.12,L1+Lout),roofMat(s.roof));sl.position.set(sd*hw/2,ht/2+0.02,(Lout-L1)/2);sl.rotation.z=-sd*gp;pg.add(sl);});
-      pg.add(new T.Mesh(new T.BoxGeometry(0.22,0.1,L1+Lout).translate(0,ht+0.05,(Lout-L1)/2),mat(0x2b2623)));
-      const sh=new T.Shape();sh.moveTo(-hw,0);sh.lineTo(hw,0);sh.lineTo(0,ht);sh.lineTo(-hw,0);
-      const tri=new T.Mesh(new T.ShapeGeometry(sh),plankMat('#7a5232','#4d3220',4));tri.position.z=Lout-0.04;pg.add(tri);
-      rg.add(pg);}
+    // Petit pignon au-dessus de la porte : crête de niveau, bas des versants sur le versant de la galerie,
+    // et l'arrière découpé (trapèze) pour finir pile sur la surface du grand toit (rien ne dépasse dedans)
+    if(s.gableP){const hw=1.9,gp=0.55,tp=Math.tan(p),A=up(0)+0.17/Math.cos(p),zF=zEnd,eav=z=>ys(z)+0.02,
+      yR=eav(zF)+hw*Math.tan(gp),zR=(A-yR)/tp,zE=(A-y0-f*tq-0.02)/(tp-tq),yE=eav(zE),K=1.3,pos=[],uv=[];
+      [1,-1].forEach(sd=>{const v=[[sd*hw,eav(zF),zF],[0,yR,zF],[0,yR,zR],[sd*hw,yE,zE]];
+        [0,1,2,0,2,3].forEach(i=>{const q=v[i];pos.push(q[0],q[1],q[2]);uv.push((hw-Math.abs(q[0]))/Math.cos(gp)*K,q[2]*K);});});
+      const gg=new T.BufferGeometry();gg.setAttribute('position',new T.Float32BufferAttribute(pos,3));gg.setAttribute('uv',new T.Float32BufferAttribute(uv,2));gg.computeVertexNormals();
+      rg.add(new T.Mesh(gg,xgMat(s.roof)));
+      // Planches de rive, faîtière, pignon en planches
+      const GL=Math.hypot(hw,yR-eav(zF));
+      [1,-1].forEach(sd=>{const r=new T.Mesh(new T.BoxGeometry(GL+0.1,0.14,0.1),woodMat());r.position.set(sd*hw/2,(yR+eav(zF))/2,zF);r.rotation.z=-sd*Math.atan2(yR-eav(zF),hw);rg.add(r);});
+      rg.add(new T.Mesh(new T.BoxGeometry(0.2,0.08,zF-zR).translate(0,yR+0.03,(zF+zR)/2),mat(0x2b2623)));
+      const zt=zF-0.3,yb=eav(zt)-0.02,sh=new T.Shape();sh.moveTo(-hw+0.1,0);sh.lineTo(hw-0.1,0);sh.lineTo(0,yR-0.06-yb);sh.lineTo(-hw+0.1,0);
+      const tri=new T.Mesh(new T.ShapeGeometry(sh),plankMat('#7a5232','#4d3220',4));tri.position.set(doorX,yb,zt);rg.add(tri);
+      // tout le pignon est centré sur la porte
+      for(let i=rg.children.length-5;i<rg.children.length-1;i++)rg.children[i].position.x+=doorX;}
   }else g.add(new T.Mesh(new T.BoxGeometry(1.5,0.16,0.55).translate(doorX,0.08,f+0.5),stoneBase()));
   // Lanternes et mât
   const lamps=makeLamps([[doorX-1.15,f+0.2,0],[doorX+1.15,f+0.2,0],[W/2+0.2,D/4,Math.PI/2],[-W/2-0.2,D/4,-Math.PI/2],[0,-f-0.2,Math.PI]],2.1);
