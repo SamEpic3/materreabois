@@ -293,9 +293,12 @@ const TSPECS={
          slots:[[-0.46,0.24],[0,0.24],[0.46,0.24],[-0.46,0.68],[0,0.68],[0.46,0.68],[-0.46,1.12],[0,1.12],[0.46,1.12],[0,1.56]]}
 };
 const vehicles=[],trailers=[];
+// Réservoirs : l = litres, use = litres brûlés par 100 m parcourus (en avant ou en reculant). Pas de réservoir pour la chaloupe (à rames).
+const TANK={vtt:{l:10,use:0.4},pickup:{l:70,use:0.9},skid:{l:90,use:1.2},abat:{l:150,use:2.0},moto:{l:7,use:0.25}};
 function makeVehicle(type,x,z,th,id){
   const spec=SPECS[type],m=spec.build();scene.add(m.g);markDynamic(m.g);
-  const v={id:id||uid(),type,spec,x,z,th,v:0,steer:0,spin:0,q:new T.Quaternion(),mesh:m,bed:null,drag:null,driver:null};
+  const tk=TANK[type];
+  const v={id:id||uid(),type,spec,x,z,th,v:0,steer:0,spin:0,q:new T.Quaternion(),mesh:m,bed:null,drag:null,driver:null,tank:tk?tk.l:0,fuel:tk?tk.l:0};
   if(spec.bedCap)v.bed={name:'boîte du pick-up',cap:spec.bedCap,load:[],pails:[],pslots:[[-0.4,-0.7],[0.4,-0.7],[-0.4,0],[0.4,0],[-0.4,0.7],[0.4,0.7]],cargo:m.cargo,slots:BED_SLOTS,r:2.4,
     center:()=>({x:v.x-Math.sin(v.th)*1.5,z:v.z-Math.cos(v.th)*1.5}),yaw:()=>v.th};
   ground(x,z,th,spec.hl,spec.hw,v.q);

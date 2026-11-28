@@ -523,7 +523,7 @@ const VIL_POOL=new T.MeshBasicMaterial({map:canvasTex(64,64,(c,w,h)=>{const g=c.
     const lampG=new T.Mesh(new T.CylinderGeometry(0.08,0.08,0.18,8).translate(0,2.95,D/2+0.45),VIL_LAMP);g.add(lampG);
     // Cheminée de briques sur le côté
     g.add(new T.Mesh(stoneStack(0.7,0.7,Hh+3.3,-W/2+1.4,0,-2,31),new T.MeshPhongMaterial({color:0x9a5a46,flatShading:true,vertexColors:true,shininess:3})));
-    const SX=-13.5,SZ=2,p=placeB(g,SX,SZ,LEFT),bl=BL(SX,SZ,LEFT);
+    const SX=-22,SZ=2,p=placeB(g,SX,SZ,LEFT),bl=BL(SX,SZ,LEFT);   // reculé pour faire place à la station-service (essence.js)
     // Collisions : bâtiment, poteaux de la galerie, barils
     bl.b(0,0,6,4.5);[-6.3,-3.3,-1.4,1.4,3.3,6.3].forEach(x=>bl.c(x,D/2+2.65,0.2));bl.c(-6,D/2+1.55,0.4);
     STORE_DOOR=vpos(...bl.at(0,D/2+2.4));

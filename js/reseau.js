@@ -86,10 +86,11 @@ const COLS=[
    del:id=>{const o=pails.find(p=>p.id===id);if(o){scene.remove(o.mesh);pails.splice(pails.indexOf(o),1);}},
    get:id=>pails.find(p=>p.id===id)},
   {c:'ve',items:()=>vehicles.map(v=>[v.id,v]),
-   key:v=>`${v.type}|${v.driver||''}|${v.resale||''}|`+(v.driver?'':v.onTr?`on${v.onTr.tid},${rd(v.onTr.lz,100)},${rd(v.onTr.lat,100)},${rd(v.onTr.dth,100)}`:`${rd(v.x,100)},${rd(v.z,100)},${rd(v.th,100)}`),
-   ser:v=>({type:v.type,x:rd(v.x,1000),z:rd(v.z,1000),th:rd(v.th,1000),resale:v.resale,driver:v.driver||null,on:v.onTr?[v.onTr.tid,rd(v.onTr.lz,1000),rd(v.onTr.lat,1000),rd(v.onTr.dth,1000)]:null}),
+   key:v=>`${v.type}|${v.driver||''}|${v.resale||''}|${Math.round(v.fuel||0)}|`+(v.driver?'':v.onTr?`on${v.onTr.tid},${rd(v.onTr.lz,100)},${rd(v.onTr.lat,100)},${rd(v.onTr.dth,100)}`:`${rd(v.x,100)},${rd(v.z,100)},${rd(v.th,100)}`),
+   ser:v=>({fuel:v.tank?rd(v.fuel,10):undefined,type:v.type,x:rd(v.x,1000),z:rd(v.z,1000),th:rd(v.th,1000),resale:v.resale,driver:v.driver||null,on:v.onTr?[v.onTr.tid,rd(v.onTr.lz,1000),rd(v.onTr.lat,1000),rd(v.onTr.dth,1000)]:null}),
    set:(id,d)=>{let v=vehicles.find(v=>v.id===id);if(!v){v=makeVehicle(d.type,d.x,d.z,d.th,id);if(!V)V=v;}
      if(d.resale!==undefined&&d.resale!==null)v.resale=d.resale;
+     if(d.fuel!=null&&v.tank&&!(V===v&&S.mode==='vtt'))v.fuel=d.fuel;
      if(V===v&&S.mode==='vtt')return;
      v.driver=d.driver;if(!d.driver){v.x=d.x;v.z=d.z;v.th=d.th;v.v=0;v.net=null;v.onTr=d.on?{tid:d.on[0],lz:d.on[1],lat:d.on[2],dth:d.on[3]}:null;}else v.onTr=null;},
    del:id=>{const v=vehicles.find(v=>v.id===id);if(v)removeVehicle(v);},

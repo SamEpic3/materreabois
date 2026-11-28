@@ -26,6 +26,7 @@ Le jeu commence avec 35 000 $ pour pouvoir tout tester.
 - **Clavardage** (💬, Entrée ou T) en partie à plusieurs : les messages s'affichent en haut à droite et au-dessus de la tête de l'autre joueur.
 - **Journal de la terre** (📜 ou J) : qui a fait quoi (ventes, achats, constructions, plantations…), pour voir ce que l'autre a fait pendant ton absence.
 - **Jouer à plusieurs en même temps** : entre le même « code de la terre » sur l'écran de départ. On se voit bouger en direct, et tout ce qu'on fait (arbres, billots, véhicules, argent, constructions…) apparaît chez l'autre. On peut aussi jouer seul sur la terre commune : le serveur la garde. Sans code, on joue seul sur l'appareil, comme avant.
+- **Faire le plein** : chaque véhicule a un réservoir (VTT 10 L, pick-up 70 L, débusqueuse 90 L, abatteuse 150 L, moto 7 L) qui se vide en avançant ou en reculant. À la station-service du village (à côté du magasin général), on approche un véhicule d'une pompe et on appuie sur le bouton : le véhicule reste immobile pendant le plein, puis l'essence (1,85 $ le litre) est payée; si le compte ne suffit pas, le réservoir se remplit jusqu'à 0 $. Le **jerrican rouge** (magasin général, 25 $, 20 L, non empilable) se remplit à la pompe et sert à dépanner un véhicule tombé à sec; le remplissage s'annule si on change d'outil ou si on s'éloigne.
 - **Suivre les prix** à la porte de la scierie : ils changent toutes les 5 minutes.
 - **Améliorer le camp** à la porte de la cabane (« Projets du camp ») :
   - constructions à placer, autant qu'on veut : feu de camp (avec bûches pour s'asseoir et terre battue autour), abri à bois, bouilloire à sirop, barbecue;
@@ -82,6 +83,7 @@ js/plantation.js      Plants, plantation et pousse en temps réel
 js/joueur.js          Déplacement et animations du joueur à pied
 js/physique.js        Physique des véhicules et des remorques
 js/hud.js             Flèche d'objectif et affichage
+js/essence.js         Réservoirs, station-service, plein à la pompe, jerrican rouge
 js/joueurs.js         Joueurs, nom, journal, stockage (à remplacer par un serveur)
 js/sauvegarde.js      Sauvegarde locale, reprise et temps écoulé pendant l'absence
 js/boucle.js          Boucle de jeu et placement des caméras
@@ -98,7 +100,7 @@ Les scripts sont des fichiers JavaScript classiques chargés dans l'ordre de `in
 ## Prochaines étapes
 
 - Serveur pour jouer à deux sur la même terre, avec un journal de la ferme.
-- Essence et usure des outils, aiguisage.
+- Usure des outils, aiguisage.
 - Saisons (le temps des sucres au printemps), champs.
 
 ## Serveur (jeu à plusieurs)

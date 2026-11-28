@@ -26,6 +26,7 @@ function updateVehicle(v,dt){
     const ky=((keys.KeyW||keys.ArrowUp)?1:0)-((keys.KeyS||keys.ArrowDown)?1:0);
     thr=clamp(ky+(pedal.gas?1:0)-(pedal.brake?1:0),-1,1);
   }
+  if(v.fueling){v.v=0;thr=0;}else if(v.tank&&v.fuel<=0)thr=0;   // plein en cours : il ne bouge pas; réservoir vide : plus de gaz
   const tw=towed(v);
   const mud=mudAt(v.x,v.z),mV=MASS_V[v.type]||1500,load=((tw?trailerMass(tw):0)+vehMass(v)-mV)/mV;   // poids tiré et chargé, par rapport au véhicule vide
   const gr=ground(v.x,v.z,v.th,sp.hl,sp.hw,null,surfH);
