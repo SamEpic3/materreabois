@@ -68,19 +68,25 @@ function buildGableCabin(s){
   const chim=[];if(s.chim)chim.push([-W/2+1.2,-D/4]);if(s.chim2)chim.push([W/2-1.2,-D/4]);
   chim.forEach(([cx,cz],i)=>rg.add(new T.Mesh(stoneStack(0.7,0.7,ridge+0.9,cx,0,cz,9+i),new T.MeshPhongMaterial({color:0x8d8a84,flatShading:true,vertexColors:true,shininess:3}))));
   // Galerie couverte
-  if(s.porch){const dep=s.porch,ph=H-0.25,x0=-W/2-0.1,x1=W/2+0.1,w=x1-x0,mx=0,zp=f+dep-0.15,px=[];
+  if(s.porch){const dep=s.porch,x0=-W/2-0.1,x1=W/2+0.1,w=x1-x0,mx=0,zp=f+dep-0.15,px=[],qs=0.2,tq=Math.tan(qs),y0=up(f)+0.02,ys=z=>y0-(z-f)*tq,hp=ys(zp)-0.13-0.15;   // le versant de la galerie colle sous l'avant-toit
     g.add(new T.Mesh(new T.BoxGeometry(w,0.18,dep).translate(mx,0.09,f+dep/2),deckMat()));
     const n=Math.max(2,Math.round(w/2.6));for(let k=0;k<=n;k++)px.push(x0+0.12+k*(w-0.24)/n);
-    g.add(new T.Mesh(mergeGeos(px.map(x=>new T.CylinderGeometry(0.09,0.1,ph,8).translate(x,ph/2+0.15,zp))),woodMat()));px.forEach(x=>cols.push([x,zp,0.15]));
+    if(s.gableP)px.push(doorX-1.8,doorX+1.8);
+    g.add(new T.Mesh(mergeGeos(px.map(x=>new T.CylinderGeometry(0.09,0.1,hp,8).translate(x,0.15+hp/2,zp))),woodMat()));px.forEach(x=>cols.push([x,zp,0.15]));
     const rp=[];[[x0+0.1,doorX-0.8],[doorX+0.8,x1-0.1]].forEach(([a,b])=>{rp.push(new T.BoxGeometry(b-a,0.07,0.09).translate((a+b)/2,0.95,zp+0.03),new T.BoxGeometry(b-a,0.05,0.06).translate((a+b)/2,0.3,zp+0.03));for(let x=a+0.2;x<b-0.05;x+=0.22)rp.push(new T.BoxGeometry(0.04,0.62,0.04).translate(x,0.62,zp+0.03));});
     [x0+0.1,x1-0.1].forEach(x=>{rp.push(new T.BoxGeometry(0.07,0.07,dep-0.3).translate(x,0.95,f+dep/2));for(let z=f+0.3;z<zp-0.05;z+=0.22)rp.push(new T.BoxGeometry(0.04,0.62,0.04).translate(x,0.62,z));});
     rp.push(new T.BoxGeometry(1.5,0.09,0.4).translate(doorX,0.045,zp+0.3));g.add(new T.Mesh(mergeGeos(rp),woodMat()));
-    const pr=new T.Mesh(new T.BoxGeometry(w+0.5,0.12,dep+0.4),roofMat(s.roof));pr.position.set(mx,ph+0.4,f+dep/2-0.05);pr.rotation.x=0.2;g.add(pr);
-    // Pignon central au-dessus de la porte (grandes cabanes)
-    if(s.gableP){const hw=1.9,gp=0.55,GL=hw/Math.cos(gp)+0.25,gy=ph+0.55,sh=new T.Shape();sh.moveTo(-hw,0);sh.lineTo(hw,0);sh.lineTo(0,hw*Math.tan(gp));sh.lineTo(-hw,0);
-      const tri=new T.Mesh(new T.ShapeGeometry(sh),plankMat('#7a5232','#4d3220',4));tri.position.set(doorX,gy,f+dep-0.05);g.add(tri);
-      [1,-1].forEach(sd=>{const sl=new T.Mesh(new T.BoxGeometry(GL,0.14,dep+0.2),roofMat(s.roof));sl.position.set(doorX+sd*(GL/2*Math.cos(gp)-0.02),gy+GL/2*Math.sin(gp)-0.02,f+dep/2+0.05);sl.rotation.z=sd*-gp;g.add(sl);});
-      [-hw+0.1,hw-0.1].forEach(x=>{const q=new T.Mesh(new T.CylinderGeometry(0.09,0.1,ph-0.1,8).translate(doorX+x,ph/2+0.1,zp),woodMat());g.add(q);});}
+    // Versant de la galerie : sa face du haut touche le dessous de l'avant-toit, puis il descend vers l'avant
+    const zEnd=f+dep+0.3,Ls=(zEnd-(f-0.05))/Math.cos(qs),zc=(zEnd+f-0.05)/2,pr=new T.Mesh(new T.BoxGeometry(w+0.5,0.12,Ls),roofMat(s.roof));
+    pr.position.set(mx,ys(zc)-0.06,zc);pr.rotation.x=qs;rg.add(pr);
+    // Petit toit à deux versants au-dessus de la porte : posé sur le versant de la galerie (même pente) et il rentre dans le grand toit
+    if(s.gableP){const hw=1.9,gp=0.55,ht=hw*Math.tan(gp),GL=hw/Math.cos(gp)+0.15,Lout=dep+0.3,L1=3.6,pg=new T.Group();
+      pg.position.set(doorX,ys(f-0.05)-0.03,f-0.05);pg.rotation.x=qs;
+      [1,-1].forEach(sd=>{const sl=new T.Mesh(new T.BoxGeometry(GL,0.12,L1+Lout),roofMat(s.roof));sl.position.set(sd*hw/2,ht/2+0.02,(Lout-L1)/2);sl.rotation.z=-sd*gp;pg.add(sl);});
+      pg.add(new T.Mesh(new T.BoxGeometry(0.22,0.1,L1+Lout).translate(0,ht+0.05,(Lout-L1)/2),mat(0x2b2623)));
+      const sh=new T.Shape();sh.moveTo(-hw,0);sh.lineTo(hw,0);sh.lineTo(0,ht);sh.lineTo(-hw,0);
+      const tri=new T.Mesh(new T.ShapeGeometry(sh),plankMat('#7a5232','#4d3220',4));tri.position.z=Lout-0.04;pg.add(tri);
+      rg.add(pg);}
   }else g.add(new T.Mesh(new T.BoxGeometry(1.5,0.16,0.55).translate(doorX,0.08,f+0.5),stoneBase()));
   // Lanternes et mât
   const lamps=makeLamps([[doorX-1.15,f+0.2,0],[doorX+1.15,f+0.2,0],[W/2+0.2,D/4,Math.PI/2],[-W/2-0.2,D/4,-Math.PI/2],[0,-f-0.2,Math.PI]],2.1);
