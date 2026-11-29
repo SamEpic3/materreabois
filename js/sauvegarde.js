@@ -104,6 +104,7 @@ function loadGame(given){
   if(d.builds)d.builds.forEach(o=>{const {k,x,z,rot}=o;if(!KINDS[k])return;const st=Object.assign({},o);delete st.k;delete st.x;delete st.z;delete st.rot;addBuild(k,{x,z,rot},st);});
   if(d.camp&&d.camp.eclMode)S.camp.eclMode=d.camp.eclMode;
   if(typeof loadWires==='function')loadWires(d);
+  if(typeof loadFurn==='function')loadFurn(d);
   else{   // anciennes sauvegardes : une seule construction de chaque sorte
     const cp=d.campPos||{},c=d.camp||{},b=d.boil||{};
     if(c.feu)addBuild('feu',cp.feu||{x:CAMP.x-3.5,z:CAMP.z-6.5,rot:0},{fuel:d.campFire||0});

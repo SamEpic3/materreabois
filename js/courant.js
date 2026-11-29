@@ -52,7 +52,7 @@ const lightsOn=()=>!!(wantLights()&&ELEC.cab&&ELEC.cab.powered);
 function stepNets(dt){
   const comps=computeNets(),host=leadsWorld();
   comps.forEach(c=>{
-    c.load=(c.cab&&wantLights()?LIGHT_KW:0)+c.cabins.reduce((t,b)=>t+(cabWants(b)?KINDS[b.k].cabinKw:0),0);
+    c.load=(c.cab&&wantLights()?LIGHT_KW:0)+c.cabins.reduce((t,b)=>t+(cabWants(b)?KINDS[b.k].cabinKw:0)+(typeof lampLoad==='function'?lampLoad(b):0),0);
     c.powered=c.load===0?(c.prod>0||c.stored>0.01):(c.prod>=c.load-1e-6||c.stored>0.01);
     if(!host||dt<=0)return;
     let e=(c.prod-c.load)*dt/HOUR_S;
