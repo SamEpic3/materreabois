@@ -17,7 +17,7 @@ addEventListener('keydown',e=>{
   if((e.code==='AltLeft'||e.code==='AltRight')&&!e.repeat){e.preventDefault();toggleCursor();return;}
   keys[e.code]=true;
   if(e.code==='KeyE'&&!e.repeat)doEnter();
-  if(e.code==='KeyR'&&!e.repeat){if(S.mode==='place'||S.mode==='pick'){}else doHitch();}   // en mode placement, R et F (maintenus) tournent l'objet
+  if(e.code==='KeyR'&&!e.repeat){if(S.mode==='place'||S.mode==='pick'||S.mode==='furn'){}else doHitch();}   // en mode placement, R et F (maintenus) tournent l'objet
   if(e.code==='KeyF'&&!e.repeat)doAct2();
   if(e.code==='Space'&&!e.repeat){if(S.mode==='drone')return;if(S.mode==='foot'&&!context().act)jump();else doAct();}
   if(e.code==='KeyZ')rotateCam(-1);
@@ -48,7 +48,7 @@ const joyEl=$('joy'),knob=$('joyKnob'),JR=55;
 const pointers=new Map();let pinch=null,pinchUsed=false;
 canvas.addEventListener('pointerdown',e=>{
   const q=toView(e.clientX,e.clientY);
-  if(e.pointerType==='touch'&&!joy.active&&q.x<viewW()*0.42&&S.mode!=='place'&&S.mode!=='pick'){
+  if(e.pointerType==='touch'&&!joy.active&&q.x<viewW()*0.42&&S.mode!=='place'&&S.mode!=='pick'&&S.mode!=='furn'){
     joy.active=true;joy.id=e.pointerId;joy.cx=q.x;joy.cy=q.y;joy.x=joy.y=0;
     joyEl.style.left=q.x+'px';joyEl.style.top=q.y+'px';joyEl.classList.remove('hidden');
     knob.style.transform='translate(0,0)';P.target=null;
@@ -68,6 +68,7 @@ canvas.addEventListener('pointermove',e=>{
   }
   const p=pointers.get(e.pointerId);if(!p)return;
   if((S.mode==='place'||S.mode==='pick')&&pointers.size===1&&(e.pointerType!=='mouse'||e.buttons)&&(p.drag||Math.hypot(q.x-p.sx,q.y-p.sy)>12)){p.drag=true;mapPan(q.x-p.x,q.y-p.y);}
+  if(S.mode==='furn'&&typeof furnDrag==='function'&&pointers.size===1&&(e.pointerType!=='mouse'||e.buttons)&&furnDrag(p,q)){p.x=q.x;p.y=q.y;return;}
   if(camMode!=='iso'&&pointers.size===1&&(e.pointerType!=='mouse'||e.buttons)&&Math.hypot(q.x-p.sx,q.y-p.sy)>12){
     if(RV()){camVehOff=wrapAng(camVehOff-(q.x-p.x)*0.008);camYaw-=(q.x-p.x)*0.008;}else{camYawT-=(q.x-p.x)*0.008;camYaw=camYawT;}
     if(camMode==='fp')camPitch=clamp(camPitch-(q.y-p.y)*0.006,-1.2,0.9);

@@ -26,6 +26,7 @@ function frame(){
   const mc=mapCursor();
   if(mc){gx=mc.cx;gz=mc.cz;}else if(S.mode==='foot'||S.mode==='sit'||S.mode==='sleep'){gx=P.x;gz=P.z;}else if(S.mode==='crane'){const g=gripWorld(P.crTr);gx=(P.x+g.x)/2;gz=(P.z+g.z)/2;}else{const W=RVc||V;gx=W.x+Math.sin(W.th)*W.v*0.35;gz=W.z+Math.cos(W.th)*W.v*0.35;}
   if(camMode!=='iso'&&S.mode!=='crane'){gx=RVc?RVc.x:P.x;gz=RVc?RVc.z:P.z;}
+  if(S.mode==='furn'&&P.furn){const w=furnWorld(P.furn.cab,P.furn);gx=w.x;gz=w.z;}
   if(S.mode==='drone'){gx=DRONE.x;gz=DRONE.z;}
   const goal=new T.Vector3(gx,RVc&&RVc.spec.boat?RVc.mesh.g.position.y:walkH(gx,gz),gz);   // en chaloupe : niveau de l'eau, pas le fond du lac
   camT.lerp(goal,1-Math.exp(-(camMode!=='iso'?14:6)*dt));

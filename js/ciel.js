@@ -45,7 +45,7 @@ const wrapP=(v,c)=>c-PBOX/2+((((v-c+PBOX/2)%PBOX)+PBOX)%PBOX);
 
 function underRoof(x,z){return (S.inside&&inCabin(x,z))||S.builds.some(b=>{if(b.k!=='garage')return false;const c=Math.cos(b.rot||0),s=Math.sin(b.rot||0),dx=x-b.x,dz=z-b.z,lx=c*dx-s*dz,lz=s*dx+c*dz;return Math.abs(lx)<GAR_W/2&&Math.abs(lz)<GAR_D/2;});}
 function updatePrecip(dt,cx,cy,cz){
-  const t=S.time,roof=camMode!=='iso'&&underRoof(cx,cz);
+  const t=S.time,roof=!!S.inShack||(camMode!=='iso'&&underRoof(cx,cz));
   rain.visible=SKY.rain>0.02&&!roof;
   if(rain.visible){
     rainMat.opacity=0.8*SKY.rain;

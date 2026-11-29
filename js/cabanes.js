@@ -48,7 +48,7 @@ function openingsX(W,doorX,step){const xs=[];for(let x=-W/2+1.3;x<=W/2-1.3+0.01;
 function buildGableCabin(s){
   const W=s.W,D=s.D,H=s.H,p=s.pitch,g=new T.Group(),rg=new T.Group(),cols=[],f=D/2,doorX=W*0.18,log=s.walls==='log';
   // Fondation de pierre (cache les pentes) et murs
-  g.add(new T.Mesh(new T.BoxGeometry(W+0.5,1.4,D+0.5).translate(0,-0.55,0),stoneBase()));
+  g.add(new T.Mesh(new T.BoxGeometry(W+0.5,1.4,D+0.5).translate(0,-0.66,0),stoneBase()));
   if(log)g.add(new T.Mesh(logWalls(W,D,H,0.17),WALL_LOG()));
   else{const pm=plankMat(s.wc[0],s.wc[1],6);g.add(new T.Mesh(mergeGeos([new T.BoxGeometry(W+0.36,H,0.36).translate(0,H/2,f),new T.BoxGeometry(W+0.36,H,0.36).translate(0,H/2,-f),new T.BoxGeometry(0.36,H,D).translate(W/2,H/2,0),new T.BoxGeometry(0.36,H,D).translate(-W/2,H/2,0)]),pm));}
   // Pignons en planches et toit (le toit, les pignons et les cheminées disparaissent quand on entre)
@@ -108,7 +108,7 @@ function buildGableCabin(s){
 // Chalet en A : toit en pente jusqu'au sol, pignons en planches, grande fenêtre en façade
 function buildAFrame(s){
   const W=s.W,D=s.D,a=1.05,hw=W/2+0.15,Hr=hw*Math.tan(a),g=new T.Group(),rg=new T.Group(),cols=[],f=D/2;
-  g.add(new T.Mesh(new T.BoxGeometry(W+0.5,1.2,D+0.5).translate(0,-0.45,0),stoneBase()));
+  g.add(new T.Mesh(new T.BoxGeometry(W+0.5,1.2,D+0.5).translate(0,-0.56,0),stoneBase()));
   // Pignon : le haut suit le dessous des pans de toit
   const yu=x=>Hr+0.06-Math.abs(x)*Math.tan(a)-0.09/Math.cos(a),xb=W/2+0.12,sh=new T.Shape();
   sh.moveTo(-xb,0);sh.lineTo(xb,0);sh.lineTo(xb,Math.max(0,yu(xb)+0.06));sh.lineTo(0,yu(0)+0.06);sh.lineTo(-xb,Math.max(0,yu(xb)+0.06));sh.lineTo(-xb,0);
@@ -145,7 +145,7 @@ function makeCabFloor(b,hw,hd){
 function createCabin(k){return (b,o)=>{
   const s=CAB_TYPES[k],m=cabBuild(k,s);
   bakeStatic(m.g);o.add(m.g);o.roof=m.rg;o.glass=m.lamps.glass;o.glows=m.lamps.glows;o.lk=0;o.type=k;
-  const [hw,hd]=m.wallsRect,fl=makeCabFloor(b,hw,hd);scene.add(fl);o.meshes.push(fl);
+  const [hw,hd]=m.wallsRect,fl=makeCabFloor(b,hw,hd);fl.userData.isFloor=true;scene.add(fl);o.meshes.push(fl);
   // Murs : des petits cercles tout le tour, sauf devant la porte
   const put=(x,z)=>{const c=lw(b,x,z);o.col(c.x,c.z,0.42);};
   if(m.aFrame){for(let z=-hd;z<=hd+0.01;z+=0.6){put(m.inW,z);put(-m.inW,z);}for(let x=-m.inW;x<=m.inW+0.01;x+=0.6){put(x,-hd);put(x,hd);}}

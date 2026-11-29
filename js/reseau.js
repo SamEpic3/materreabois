@@ -260,6 +260,7 @@ function updateAvatars(dt){
     const ox=a.x,oz=a.z;a.x+=(a.tx-a.x)*k;a.z+=(a.tz-a.z)*k;a.rot+=wrapAng(a.trot-a.rot)*k;
     const spd=Math.hypot(a.x-ox,a.z-oz)/Math.max(dt,1e-3);
     a.jy=lerp(a.jy||0,p.j||0,k);f.g.visible=true;f.g.position.set(a.x,walkH(a.x,a.z)+a.jy+(inCabin(a.x,a.z)?FLOOR_Y:0),a.z);f.g.rotation.set(0,a.rot,0);
+    if(p.m==='sleep'&&p.bd){f.g.position.set(p.bd[0],p.bd[1],p.bd[2]);f.g.quaternion.copy(bedQuat(p.bd[3]));a.l.position.set(p.bd[0],p.bd[1]+0.8,p.bd[2]);continue;}
     if(p.m==='sleep'){const q=cabW(SLEEP_POS.x,SLEEP_POS.z);f.g.position.set(q.x,CAMP_H+SLEEP_POS.y,q.z);f.g.quaternion.copy(SLEEP_Q);a.l.position.set(q.x,CAMP_H+1.6,q.z);continue;}
     if(p.m==='sit'){legPose(f,'sit');f.g.position.y-=0.45;}
     else{a.phase+=dt*spd*3.2;const sw=Math.min(1,spd/2)*0.6*Math.sin(a.phase);f.legL.rotation.x=sw;f.legR.rotation.x=-sw;f.armL.rotation.x=-sw*0.8;f.armR.rotation.x=p.c?-2.6:sw*0.8;
@@ -277,7 +278,7 @@ function updateAvatars(dt){
   });
 }
 function posPacket(){
-  const p={x:rd(P.x,100),z:rd(P.z,100),rot:rd(P.rot,100),m:S.mode,tool:TOOL?TOOL.id:null};if(P.swing>0)p.ar=rd(player.armR.rotation.x,100);if(P.jumpY>0.01)p.j=rd(P.jumpY,100);p.lk=lookKey(LOOK);if(S.mode==='pass'&&P.ride)p.pv=P.ride.id;if(inBoat())p.boat=1;if(P.fishing&&P.fishing.state!=='cast')p.fb=[rd(P.fishing.x,100),rd(P.fishing.z,100),P.fishing.state==='bite'?1:0];
+  const p={x:rd(P.x,100),z:rd(P.z,100),rot:rd(P.rot,100),m:S.mode,tool:TOOL?TOOL.id:null};if(P.swing>0)p.ar=rd(player.armR.rotation.x,100);if(P.jumpY>0.01)p.j=rd(P.jumpY,100);if(S.mode==='sleep'&&P.bed)p.bd=[rd(P.bed.x,100),rd(P.bed.y,100),rd(P.bed.z,100),rd(P.bed.ry,100)];p.lk=lookKey(LOOK);if(S.mode==='pass'&&P.ride)p.pv=P.ride.id;if(inBoat())p.boat=1;if(P.fishing&&P.fishing.state!=='cast')p.fb=[rd(P.fishing.x,100),rd(P.fishing.z,100),P.fishing.state==='bite'?1:0];
   if(P.carry)p.c={len:P.carry.len,ra:P.carry.ra,rb:P.carry.rb,split:P.carry.split||0,sp:P.carry.sp};
   if(P.pail)p.pl=1;
   if(S.mode==='drone')p.dr=[rd(DRONE.x,100),rd(DRONE.y,100),rd(DRONE.z,100),rd(camYaw,100)];
