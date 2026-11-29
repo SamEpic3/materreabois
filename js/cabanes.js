@@ -108,9 +108,9 @@ function buildGableCabin(s){
   }else g.add(new T.Mesh(new T.BoxGeometry(1.5,0.16,0.55).translate(doorX,0.08,f+0.5),stoneBase()));
   // Lanternes et mât
   const lamps=makeLamps([[doorX-1.15,f+0.2,0],[doorX+1.15,f+0.2,0],[W/2+0.2,D/4,Math.PI/2],[-W/2-0.2,D/4,-Math.PI/2],[0,-f-0.2,Math.PI]],2.1);
-  const mx=W*0.2,top=ridge+2.9;g.add(lamps.g);g.add(makeMast(mx,0,ridge-0.1,top));
+  const mx=W*0.2,top=ridge+2.9;g.add(lamps.g);
   g.add(rg);
-  return {g,rg,lamps,cols,doorX,top,mx,wallsRect:[W/2,D/2],front:f};
+  return {g,rg,lamps,cols,doorX,top,mx,mast:()=>makeMast(mx,0,ridge-0.1,top),wallsRect:[W/2,D/2],front:f};
 }
 
 // Chalet en A : toit en pente jusqu'au sol, pignons en planches, grande fenêtre en façade
@@ -141,8 +141,8 @@ function buildAFrame(s){
   [[-W/2+0.1,-0.8],[0.8,W/2-0.1]].forEach(([x0,x1])=>{rp.push(new T.BoxGeometry(x1-x0,0.07,0.09).translate((x0+x1)/2,0.95,f+dep-0.06));for(let x=x0+0.1;x<x1;x+=0.22)rp.push(new T.BoxGeometry(0.04,0.62,0.04).translate(x,0.62,f+dep-0.06));});
   g.add(new T.Mesh(mergeGeos(rp),woodMat()));
   const lamps=makeLamps([[-1.2,f+0.2,0],[1.2,f+0.2,0],[0,-f-0.2,Math.PI]],2.3);
-  g.add(lamps.g);g.add(makeMast(0,0,Hr-0.1,Hr+2.8));g.add(rg);
-  return {g,rg,lamps,cols,doorX:0,top:Hr+2.8,mx:0,wallsRect:[W/2,D/2],front:f,aFrame:true,inW:W/2-0.7};
+  g.add(lamps.g);g.add(rg);
+  return {g,rg,lamps,cols,doorX:0,mast:()=>makeMast(0,0,Hr-0.1,Hr+2.8),top:Hr+2.8,mx:0,wallsRect:[W/2,D/2],front:f,aFrame:true,inW:W/2-0.7};
 }
 
 CABIN_WIN.side=T.DoubleSide;   // les vitres se voient aussi de l'intérieur
@@ -158,7 +158,8 @@ function makeCabFloor(b,hw,hd){
 }
 function createCabin(k){return (b,o)=>{
   const s=CAB_TYPES[k],m=cabBuild(k,s);
-  bakeStatic(m.g);o.add(m.g);o.roof=m.rg;o.glass=m.lamps.glass;o.glows=m.lamps.glows;o.lk=0;o.type=k;
+  bakeStatic(m.g);o.add(m.g);if(b.mast){const w=new T.Group();w.add(m.mast());o.add(w);}   // le mât électrique s'achète à part (Meubles)
+  o.roof=m.rg;o.glass=m.lamps.glass;o.glows=m.lamps.glows;o.lk=0;o.type=k;
   const [hw,hd]=m.wallsRect,fl=makeCabFloor(b,hw,hd);fl.userData.isFloor=true;scene.add(fl);o.meshes.push(fl);
   // Chaises berçantes sur la galerie (le camp)
   (s.rockers||[]).forEach(x=>{const p=lw(b,x,hd+1.4),ch=makeRocker();ch.g.position.set(p.x,H(p.x,p.z)+0.18,p.z);ch.g.rotation.y=b.rot||0;shadows(ch.g);scene.add(ch.g);o.meshes.push(ch.g);o.seat(p.x,p.z,b.rot||0,0.36,ch.rock,'chaise');});
@@ -175,7 +176,7 @@ function footOf(s){const r=1.7,out=[],hw=s.W/2-r*0.7,hd=s.D/2-r*0.7,nx=Math.max(
 Object.keys(CAB_TYPES).forEach(k=>{const s=CAB_TYPES[k],m=cabBuild(k,s);
   SOCK[k]=[m.mx,m.top,0];SOCK_KINDS.push(k);
   KINDS[k]={name:s.name,art:s.art,price:s.price,icon:s.icon,dist:Math.max(s.W,s.D)/2+3,foot:footOf(s),model:()=>cabModel(k),create:createCabin(k),init:()=>({mode:'auto'}),near:b=>b,nearR:Math.max(s.W,s.D)/2+2,
-    fixed:!!s.fixed,rect:[s.W/2,s.D/2],doorX:m.doorX,camH:s.walls==='a'?2.9:s.H,camW:s.walls==='a'?s.W/2-0.9:s.W/2,cabinKw:s.kw,desc:s.desc+` Mât électrique et lanternes (${fmtK(s.kw)} kW) compris. Pose-la sur un terrain presque plat.`};
+    fixed:!!s.fixed,rect:[s.W/2,s.D/2],doorX:m.doorX,camH:s.walls==='a'?2.9:s.H,camW:s.walls==='a'?s.W/2-0.9:s.W/2,cabinKw:s.kw,desc:s.desc+` Lanternes (${fmtK(s.kw)} kW) comprises; le mât électrique s'achète à part (bouton Meubles, dedans). Pose-la sur un terrain presque plat.`};
   if(!s.fixed)KIND_IDS.push(k);m.g.traverse(o=>{if(o.geometry)o.geometry.dispose();});});
 
 // Terrain presque plat : les quatre coins à moins de 0,7 m du centre
@@ -213,7 +214,8 @@ const MODE_NEXT={auto:'on',on:'off',off:'auto'},MODE_TXT={auto:'Auto',on:'Ouvert
   if(!near)return r;
   const b=near.b,net=ELEC.nets.get(b.id),m=b.mode||'auto';
   if(!r.act)r.act={label:`💡 Lumières : ${MODE_TXT[m]} (changer)`,fn:()=>{b.mode=MODE_NEXT[m];toast(`💡 ${KINDS[b.k].name} : lumières ${MODE_TXT[b.mode].toLowerCase()}`);}};
-  const st=net?`⚡ ${fmtK(net.prod)} kW produits`+(net.cap?` · batteries ${fmtK(net.stored)}/${fmtK(net.cap)} kWh`:''):'⚡ pas branché';
+  let st=net?`⚡ ${fmtK(net.prod)} kW produits`+(net.cap?` · batteries ${fmtK(net.stored)}/${fmtK(net.cap)} kWh`:''):'⚡ pas branché';
+  if(!b.mast)st='⚡ pas de mât électrique (Meubles, dedans)';
   r.info=(r.info?r.info+' · ':'')+`${KINDS[b.k].name} · ${st}`;
   return r;};}
 

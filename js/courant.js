@@ -32,7 +32,7 @@ KIND_IDS.push('batterie');
 /* ----- Réseaux : on regroupe les prises reliées par des fils ----- */
 const ELEC={nets:new Map(),t:0};
 function computeNets(){
-  const nodes=S.builds.filter(b=>b._o&&SOCK_KINDS.includes(b.k));
+  const nodes=S.builds.filter(b=>b._o&&SOCK_KINDS.includes(b.k)&&(!KINDS[b.k].cabinKw||b.mast));
   const par=new Map();nodes.forEach(n=>par.set(n.id,n.id));
   const find=x=>{while(par.get(x)!==x){par.set(x,par.get(par.get(x)));x=par.get(x);}return x;};
   S.wires.forEach(w=>{if(par.has(w.a)&&par.has(w.b))par.set(find(w.a),find(w.b));});

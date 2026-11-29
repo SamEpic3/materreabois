@@ -4,7 +4,7 @@
    - On prend le bout du fil près du dévidoir, on marche en le déroulant, et on le branche sur un poteau, l'éolienne ou un panneau.
    Un fil relie deux prises; la longueur déroulée est retirée du dévidoir. */
 const SPOOL_LEN=150,SPOOL_PRICE=260,WIRE_MAX=25,POLE_PRICE=85,POLE_H=7;
-const SOCK_KINDS=['poteau','eolienne','solaire'];     // les prises (le mât de la cabane viendra plus tard)
+const SOCK_KINDS=['poteau','eolienne','solaire'];     // les prises (les cabanes seulement une fois leur mât acheté)
 S.spools=[];   // {id,x,z,rot,len,on:null|{t:'v'|'t',id}}
 S.wires=[];    // {id,a,b}  (a et b : identifiants de constructions)
 P.wire=null;   // fil en main : {from:{spool:id}|{build:id}, spool:id}
@@ -32,7 +32,7 @@ const spoolById=id=>S.spools.find(s=>s.id===id);
 const wireLen=(a,b)=>socketPos(a).distanceTo(socketPos(b));
 function nearSocket(){
   let best=null,bd=1e9;
-  const list=S.builds.filter(b=>b._o&&SOCK_KINDS.includes(b.k));
+  const list=S.builds.filter(b=>b._o&&SOCK_KINDS.includes(b.k)&&(!KINDS[b.k].cabinKw||b.mast));
   list.forEach(b=>{const rc=KINDS[b.k]&&KINDS[b.k].rect;let d,r;
     if(rc){const c=Math.cos(b.rot||0),sn=Math.sin(b.rot||0),dx=P.x-b.x,dz=P.z-b.z,lx=c*dx-sn*dz,lz=sn*dx+c*dz;d=Math.hypot(Math.max(0,Math.abs(lx)-rc[0]),Math.max(0,Math.abs(lz)-rc[1]));r=3.5;}
     else{d=Math.hypot(P.x-b.x,P.z-b.z);r=KINDS[b.k].nearR+0.4;}

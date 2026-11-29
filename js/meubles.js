@@ -281,6 +281,12 @@ function confirmFurn(){
   endFurn();
 }
 function sellFurn(f){const v=Math.floor(FURN[f.k].price/2);dropFurn(f);const i=S.furn.indexOf(f);if(i>=0)S.furn.splice(i,1);S.money+=v;toast(`${FURN[f.k].icon} ${FURN[f.k].name} vendu : +${v} $`);}
+const MAST_PRICE=450;
+function buyMast(b,on){
+  if(on){if(S.money<MAST_PRICE){toast(`Il te manque ${MAST_PRICE-S.money} $`);return;}S.money-=MAST_PRICE;sfxCash();b.mast=true;toast('🗼 Mât électrique installé : branche-le avec des fils');}
+  else{S.money+=MAST_PRICE/2;unplugWires(b);b.mast=false;toast(`🗼 Mât retiré : +${MAST_PRICE/2} $`);}
+  despawnBuild(b);spawnBuild(b);
+}
 function installStove(b){
   const F=FURN.poele;
   if(S.furn.some(f=>f.cab===b.id&&f.k==='poele')){toast('Il y a déjà un poêle dans cette cabane');return;}
@@ -308,6 +314,9 @@ function openFurn(){PROJ_MODE='furn';renderProjects();$('proj').classList.remove
     mine.forEach(f=>{cnt[f.k]=(cnt[f.k]||0)+1;const n=mine.filter(x=>x.k===f.k).length>1?' n° '+cnt[f.k]:'';
       const btns=FURN[f.k].fixed?[]:[['Déplacer',false,()=>startFurn(f.k,f)]];btns.push(['Vendre',false,()=>{sellFurn(f);renderProjects();}]);
       row(FURN[f.k].icon,FURN[f.k].name+n,`vaut ${Math.floor(FURN[f.k].price/2)} $`,'',btns);});}
+  if(KINDS[b.k].cabinKw){sec('Électricité');
+    row('🗼','Mât électrique',MAST_PRICE+' $','Une prise sur le toit : relie-la par des fils à une éolienne, un panneau solaire ou une batterie pour allumer les lanternes de la cabane.',
+      b.mast?[['Vendre ('+MAST_PRICE/2+' $)',false,()=>{buyMast(b,false);renderProjects();}]]:[['Installer',S.money<MAST_PRICE,()=>{buyMast(b,true);renderProjects();}]]);}
   sec('À acheter');
   FURN_IDS.forEach(k=>{const F=FURN[k];
     if(F.fixed)row(F.icon,F.name,F.price+' $',F.desc,[['Installer',S.money<F.price||mine.some(f=>f.k===k),()=>{installStove(b);renderProjects();}]]);
