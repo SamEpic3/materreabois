@@ -229,7 +229,7 @@ function furnDrag(p,q){
     p.fz=Math.hypot(sx-p.sx,sy-p.sy)<230;
   }
   if(!p.fz)return false;
-  const dist=Math.hypot(activeCam.position.x-w.x,activeCam.position.z-w.z)+1,wpp=2*dist*Math.tan(activeCam.fov*Math.PI/360)/viewH(),k=wpp*0.5,
+  const dist=Math.hypot(activeCam.position.x-w.x,activeCam.position.z-w.z)+1,wpp=2*dist*Math.tan(activeCam.fov*Math.PI/360)/viewH(),k=wpp*0.4,
     dx=(q.x-p.x)*k,dy=(q.y-p.y)*k*1.5,b=f.cab,cs=Math.cos(b.rot||0),sn=Math.sin(b.rot||0),
     dwx=camRight.x*dx-camFwd.x*dy,dwz=camRight.z*dx-camFwd.z*dy;
   f.x+=cs*dwx-sn*dwz;f.z+=sn*dwx+cs*dwz;return true;
