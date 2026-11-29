@@ -224,17 +224,20 @@ function camBoxes(){
     else if(b.k==='evapo')out.push({x:b.x,z:b.z,rot:b.rot||0,hw:SUC_W/2,hd:SUC_D/2,top:H(b.x,b.z)+SUC_H+SUC_RISE});});
   return out;
 }
-function camWallPush(t,cx,cy,cz){
-  if(S.inside||S.inShack)return {x:cx,y:cy,z:cz};
+let camPushK=1;
+function camWallPush(t,cx,cy,cz,dt){
   const sx=t.x,sy=t.y+1.5,sz=t.z,boxes=camBoxes().filter(q=>Math.hypot(q.x-cx,q.z-cz)<Math.max(q.hw,q.hd)*1.5+3||Math.hypot(q.x-sx,q.z-sz)<Math.max(q.hw,q.hd)*1.5+3);
-  if(!boxes.length)return {x:cx,y:cy,z:cz};
-  const m=0.4,inb=(q,x,y,z)=>{if(y>q.top)return false;const c=Math.cos(q.rot),s=Math.sin(q.rot),dx=x-q.x,dz=z-q.z,lx=c*dx-s*dz,lz=s*dx+c*dz;return Math.abs(lx)<q.hw+m&&Math.abs(lz)<q.hd+m;};
-  const N=40;let last=1;
-  for(let i=1;i<=N;i++){const k=i/N,x=sx+(cx-sx)*k,y=sy+(cy-sy)*k,z=sz+(cz-sz)*k;
-    if(boxes.some(q=>inb(q,x,y,z)&&!inb(q,sx,sy,sz))){last=(i-1)/N;break;}}
-  if(last>=1)return {x:cx,y:cy,z:cz};
-  const D=Math.hypot(cx-sx,cy-sy,cz-sz);last=Math.max(last,Math.min(1,0.55/D));
-  // Près du mur la caméra se rapproche et monte un peu pour regarder par-dessus l'épaule du joueur
-  const lift=1.4*(1-clamp(last*D/4,0,1));
-  return {x:sx+(cx-sx)*last,y:sy+(cy-sy)*last+lift,z:sz+(cz-sz)*last};
+  if(S.inside||S.inShack||!boxes.length){camPushK=1;return {x:cx,y:cy,z:cz};}
+  const inb=(q,x,y,z,m)=>{if(y>q.top)return false;const c=Math.cos(q.rot),s=Math.sin(q.rot),dx=x-q.x,dz=z-q.z,lx=c*dx-s*dz,lz=s*dx+c*dz;return Math.abs(lx)<q.hw+m&&Math.abs(lz)<q.hd+m;};
+  const hit=k=>{const x=sx+(cx-sx)*k,y=sy+(cy-sy)*k,z=sz+(cz-sz)*k;return boxes.some(q=>inb(q,x,y,z,0.4)&&!inb(q,sx,sy,sz,0));};
+  let target=1;
+  if(hit(1)||boxes.some(q=>{for(let i=1;i<20;i++)if(hit(i/20))return true;return false;})){
+    let lo=0,hi=1;for(let i=1;i<=20;i++)if(hit(i/20)){hi=i/20;lo=(i-1)/20;break;}
+    for(let i=0;i<7;i++){const mid=(lo+hi)/2;if(hit(mid))hi=mid;else lo=mid;}
+    target=lo;}
+  const D=Math.hypot(cx-sx,cy-sy,cz-sz);target=Math.max(target,Math.min(1,0.55/D));
+  // Se rapproche tout de suite, s'éloigne doucement : pas de saccades en longeant un mur
+  camPushK=target<camPushK?target:camPushK+(target-camPushK)*Math.min(1,(dt||0.016)*5);
+  const k=camPushK,lift=1.4*(1-clamp(k*D/4,0,1));
+  return {x:sx+(cx-sx)*k,y:sy+(cy-sy)*k+lift,z:sz+(cz-sz)*k};
 }
