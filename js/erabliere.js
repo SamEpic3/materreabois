@@ -101,8 +101,6 @@ dropModel=function(it){
   if(it.id==='chaudiere'){const g=new T.Group(),m=makeTapBucket();m.position.set(0,-0.08,-0.2);g.add(m);return g;}
   return _dropModelE(it);
 };
-// Partie gratuite : 4 chaudières pour commencer
-if(!INV[1])INV[1]={id:'chaudiere',n:4};
 
 /* Seau tenu : c'est le seau de la case choisie */
 const handPail=makePail();handPail.position.set(0,-0.98,0.05);handPail.visible=false;player.armR.add(handPail);
