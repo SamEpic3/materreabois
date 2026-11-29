@@ -2,16 +2,18 @@
    Chacun suit un trajet aller-retour sur une grille de cases libres, avec des pauses. Le trajet est calculé
    à partir d'une graine fixe et de l'heure (Date.now) : tous les joueurs voient les mêmes citoyens aux mêmes
    endroits, sans rien envoyer par le réseau. */
-const CIT_N=8,CIT_STEP=3,CIT_SPEED=1.15;
+const CIT_N=3,CIT_STEP=3,CIT_SPEED=1.15;
 const CIT_AREA={x0:-36,x1:45,z0:166,z1:240};
 function citRng(seed){let a=seed>>>0;return ()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};}
 const citFree=new Map();   // "i,j" → {x,z}
 function citKey(i,j){return i+','+j;}
 function citBuildGrid(){
   citFree.clear();
-  for(let j=0;(CIT_AREA.z0+j*CIT_STEP)<=CIT_AREA.z1;j++)for(let i=0;(CIT_AREA.x0+i*CIT_STEP)<=CIT_AREA.x1;i++){
-    const x=CIT_AREA.x0+i*CIT_STEP,z=CIT_AREA.z0+j*CIT_STEP;
-    if(landAt(x,z)==='village'&&!hits(x,z,0.8)&&waterDepth(x,z)<0.2)citFree.set(citKey(i,j),{i,j,x,z});
+  // Seulement les trottoirs (monde.js : SIDEWALKS) : un côté = une colonne (i=0 gauche, i=10 droite), les cases voisines le long de la rue
+  for(let j=0;j<24;j++){const lz=-32+j*CIT_STEP;
+    SIDEWALKS.forEach(s=>{if(lz<s.z0+0.5||lz>s.z1-0.5)return;
+      const p=vpos(s.lx,lz);
+      if(!hits(p.x,p.z,0.4)&&waterDepth(p.x,p.z)<0.2){const i=s.lx<0?0:10;citFree.set(citKey(i,j),{i,j,x:p.x,z:p.z});}});
   }
 }
 // Trajet d'un citoyen : marche au hasard de 12 à 20 cases, puis retour par le même chemin
@@ -62,7 +64,7 @@ function citAt(c,T){
 let citReady=false;
 {const _uc=updateCamp;updateCamp=function(dt){
   _uc(dt);
-  if(!citReady){if(!(typeof landAt==='function'))return;citReady=true;citBuildGrid();if(citFree.size>20)for(let i=0;i<CIT_N;i++){const c=makeCitizen(i);if(c.route)citizens.push(c);}}
+  if(!citReady){if(!(typeof landAt==='function'))return;citReady=true;citBuildGrid();if(citFree.size>6)for(let i=0;i<CIT_N;i++){const c=makeCitizen(i);if(c.route)citizens.push(c);}}
   if(!citizens.length)return;
   const T=Date.now()/1000;
   citizens.forEach(c=>{

@@ -14,6 +14,9 @@ const CAB_W=12,CAB_D=9,CAB_H=3.4,CAB_DOOR_X=2.4,CAB_CHIM={x:4.6,z:-1.7};
 // Village le long d'une rue : repère local (lx vers la droite, lz vers le camp) et rectangle aplani
 const VIL_A=Math.atan2(CAMP.x-VILLAGE.x,CAMP.z-VILLAGE.z),VIL_S=Math.sin(VIL_A),VIL_C=Math.cos(VIL_A);
 function vilLocal(x,z){const dx=x-VILLAGE.x,dz=z-VILLAGE.z;return [dx*VIL_C-dz*VIL_S,dx*VIL_S+dz*VIL_C];}
+// Trottoirs du village (repère local) : de la rue (±4,4) jusqu'à ±7,4; coupés devant les stationnements et la station-service
+const SIDEWALK_IN=4.4,SIDEWALK_OUT=7.4;
+const SIDEWALKS=[{lx:-5.9,z0:-33,z1:-21.5},{lx:-5.9,z0:10.4,z1:37},{lx:5.9,z0:-33,z1:14},{lx:5.9,z0:34,z1:37}];
 const VIL_RECTS=[{x0:-19,x1:29,z0:-32,z1:12},{x0:-36,x1:33,z0:8,z1:38}];   // rue et maisons / scierie et concessionnaire
 function vilOut(x,z){const [a,b]=vilLocal(x,z);let m=1e9;for(const R of VIL_RECTS)m=Math.min(m,Math.hypot(Math.max(R.x0-a,0,a-R.x1),Math.max(R.z0-b,0,b-R.z1)));return m;}
 const CAP=6;
@@ -562,7 +565,7 @@ const VIL_POOL=new T.MeshBasicMaterial({map:canvasTex(64,64,(c,w,h)=>{const g=c.
   }
 
   /* ===== Maisons : déclin coloré, volets, galerie, cheminée ===== */
-  [[-12,-28,'#4f6f8f','#2e4458','#8e2b22',0,LEFT],[12,-14,'#efe9dc','#c9c0ae','#8e2b22',2,RIGHT]].forEach(([lx,lz,wc,lc,dc,k,r])=>{
+  [[-14,-28,'#4f6f8f','#2e4458','#8e2b22',0,LEFT],[14,-14,'#efe9dc','#c9c0ae','#8e2b22',2,RIGHT]].forEach(([lx,lz,wc,lc,dc,k,r])=>{
     const h=new T.Group();h.add(new T.Mesh(new T.BoxGeometry(6,3.0,5).translate(0,1.5,0),texMat(sidingTex(wc,lc),1,14)));
     h.add(new T.Mesh(mergeGeos([gable(6,5,3.0,1.6,3),gable(6,5,3.0,1.6,-3)]),texMat(sidingTex(wc,lc),1,7)));
     roofTex(h,6,5,3.8,texMat(shingleTex('#3a3430','#262220'),9,7),0.6,0.45);
@@ -677,6 +680,12 @@ const VIL_POOL=new T.MeshBasicMaterial({map:canvasTex(64,64,(c,w,h)=>{const g=c.
     asph.wrapS=asph.wrapT=T.RepeatWrapping;
     const am=new T.MeshLambertMaterial({map:asph,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
     const rects=[[-4.4,4.4,-37.4,37],[-17.5,-4.4,-21.5,-5.5],[4.4,18,14,34]];
+    // Trottoirs : au même niveau que l'asphalte, entre la rue et les bâtiments (sauf devant les stationnements et la station-service)
+    const wk=SIDEWALKS.map(s=>{const x0=s.lx<0?-SIDEWALK_OUT:SIDEWALK_IN,x1=s.lx<0?-SIDEWALK_IN:SIDEWALK_OUT,g=new T.PlaneGeometry(x1-x0,s.z1-s.z0).rotateX(-Math.PI/2).translate((x0+x1)/2,0.045,(s.z0+s.z1)/2);
+      const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*(x1-x0)/1.6,uv.getY(i)*(s.z1-s.z0)/1.6);return g;});
+    const conc=canvasTex(128,128,(c,w,h)=>{c.fillStyle='#a3a099';c.fillRect(0,0,w,h);for(let i=0;i<900;i++){const v=140+Math.random()*40|0;c.fillStyle=`rgba(${v},${v-2},${v-8},0.35)`;c.fillRect(Math.random()*w,Math.random()*h,2,2);}c.strokeStyle='#7d7a73';c.lineWidth=3;c.strokeRect(0,0,w,h);});
+    conc.wrapS=conc.wrapT=T.RepeatWrapping;
+    const walk=new T.Mesh(mergeGeos(wk),new T.MeshLambertMaterial({map:conc,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));walk.receiveShadow=true;
     const gs=rects.map(([x0,x1,z0,z1])=>{const g=new T.PlaneGeometry(x1-x0,z1-z0).rotateX(-Math.PI/2).translate((x0+x1)/2,0.04,(z0+z1)/2);
       const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*(x1-x0)/6,uv.getY(i)*(z1-z0)/6);return g;});
     const road=new T.Mesh(mergeGeos(gs),am);road.receiveShadow=true;
@@ -688,7 +697,7 @@ const VIL_POOL=new T.MeshBasicMaterial({map:canvasTex(64,64,(c,w,h)=>{const g=c.
     // stationnement du concessionnaire, de chaque côté du cercle de vente
     [14.2,17,19.8,28.2,31,33.8].forEach(z=>lineW.push(new T.PlaneGeometry(5.8,0.12).rotateX(-Math.PI/2).translate(14.5,0.06,z)));
     const lm=(c)=>new T.MeshBasicMaterial({color:c,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});
-    const lines=new T.Group();lines.add(new T.Mesh(mergeGeos(lineY),lm(0xe8c23a)),new T.Mesh(mergeGeos(lineW),lm(0xf2f2f2)),road);
+    const lines=new T.Group();lines.add(new T.Mesh(mergeGeos(lineY),lm(0xe8c23a)),new T.Mesh(mergeGeos(lineW),lm(0xf2f2f2)),road,walk);
     const q=vpos(0,0);lines.position.set(q.x,VIL_H,q.z);lines.rotation.y=VROT;scene.add(lines);
     // La route asphaltée (est-ouest) : un ruban qui suit le relief, ligne jaune pointillée et lignes blanches de côté
     PATHS.filter(P=>P.kind==='route'&&P.id!=='rue').forEach(P=>{

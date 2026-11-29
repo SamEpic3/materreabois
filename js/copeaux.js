@@ -4,7 +4,7 @@
    Les copeaux sont comptés en m³ apparents. */
 const SILO_CAP=60,SILO_H=7,SILO_R=1.6,SILO_PRICE=6000,SILO_LINK=14,BLOW_RATE=3;   // m³ ; m ; $ ; m ; m³/s
 const BENNE_CAP=6,CHIP_PRICE=25;                                                  // m³ ; $ par m³ (prix de base)
-const CHIP_SALE={x:7,z:190};                                                      // poste d'achat, au village (côté ouest de la cour à bois)
+const CHIP_SALE=vpos(-26,11.5);                                                    // poste d'achat, au village : côté gauche de la scierie (celui de la porte)
 
 /* ----- Silo ----- */
 function makeSiloModel(){
@@ -61,10 +61,8 @@ VEH_SHOP.push({id:'benne',kind:'trailer',name:'Remorque benne',price:4500,desc:`
   const g=new T.Group(),steel=new T.MeshPhongMaterial({color:0x7d878c,shininess:40,flatShading:true}),wood=mat(0x7a5a3a),pileM=new T.MeshPhongMaterial({color:0xe3c28e,flatShading:true});
   g.add(new T.Mesh(mergeGeos([new T.BoxGeometry(3,0.12,3).translate(0,0.06,0),new T.BoxGeometry(0.12,1.0,3).translate(-1.44,0.6,0),new T.BoxGeometry(0.12,1.0,3).translate(1.44,0.6,0),new T.BoxGeometry(3,1.0,0.12).translate(0,0.6,-1.44)]),steel));
   g.add(new T.Mesh(new T.ConeGeometry(1.2,0.7,8).translate(0,0.45,0),pileM));
-  g.add(new T.Mesh(mergeGeos([new T.BoxGeometry(0.1,1.8,0.1).translate(-1.7,0.9,1.6),new T.BoxGeometry(1.2,0.5,0.06).translate(-1.7,1.9,1.6)]),wood));
   g.position.set(CHIP_SALE.x,H(CHIP_SALE.x,CHIP_SALE.z),CHIP_SALE.z);g.rotation.y=-Math.PI/2;shadows(g);scene.add(g);
   addCol(CHIP_SALE.x,CHIP_SALE.z,1.6);
-  label('Achat de copeaux',CHIP_SALE.x,H(CHIP_SALE.x,CHIP_SALE.z)+3.4,CHIP_SALE.z,20);
 }
 const chipPrice=()=>Math.round(CHIP_PRICE*mkt('copeaux')*100)/100;
 
