@@ -31,7 +31,7 @@ function makeChipper(){
   return {g,wheels,cargo};
 }
 TSPECS.dechiq={name:'déchiqueteuse',label:'Déchiqueteuse',build:makeChipper,tl:2.25,cols:[[0.45,0.62],[-0.9,0.7]],hl:1.4,hw:0.75,cap:0,r:2.2,wr:0.36,tilt:0.04,chipper:true,slots:[]};
-VEH_SHOP.push({id:'dechiq',kind:'trailer',name:'Déchiqueteuse à copeaux',price:9000,desc:'Attelle-la au pick-up ou au VTT. Passe-lui des billots, des tiges ou des cimes par la goulotte arrière : elle en fait des copeaux. (Comment entreposer les copeaux : à venir!)'});
+VEH_SHOP.push({id:'dechiq',kind:'trailer',name:'Déchiqueteuse à copeaux',price:9000,desc:'Attelle-la au pick-up ou au VTT. Passe-lui des billots, des tiges ou des cimes par la goulotte arrière : elle en fait des copeaux. Un silo à copeaux, à moins de 14 m, se remplit tout seul.'});
 
 /* ----- Alimenter la machine ----- */
 function chipIntake(t){return {x:t.x-Math.sin(t.th)*1.9,z:t.z-Math.cos(t.th)*1.9};}

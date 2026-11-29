@@ -2,7 +2,7 @@
 const FIREWOOD_FT=2;          // $ par pied de bois de chauffage (prix de base)
 const SYRUP_L=30;             // $ par litre de sirop (prix de base)
 const MKT_PERIOD=300;         // les prix changent toutes les 5 minutes
-const MKT_KEYS=['erable','bouleau','epinette','sapin','chauffage','sirop'];
+const MKT_KEYS=['erable','bouleau','epinette','sapin','chauffage','sirop','copeaux'];
 S.mkt={};S.mktPrev={};
 MKT_KEYS.forEach(k=>{S.mkt[k]=1;S.mktPrev[k]=1;});
 S.mktNext=MKT_PERIOD;
@@ -33,6 +33,7 @@ function renderBoard(){
     <tr><td>Bois de chauffage</td><td></td><td class="num">${(FIREWOOD_FT*mkt('chauffage')).toFixed(2).replace('.',',')} $</td><td>${trend('chauffage')}</td></tr>
     <tr><td>Bois de chauffage fendu</td><td></td><td class="num">${(FIREWOOD_FT*SPLIT_BONUS*mkt('chauffage')).toFixed(2).replace('.',',')} $</td><td>${trend('chauffage')}</td></tr>
     <tr><td>Bois de chauffage fendu sec</td><td></td><td class="num">${(FIREWOOD_FT*SPLIT_BONUS*1.6*mkt('chauffage')).toFixed(2).replace('.',',')} $</td><td>${trend('chauffage')}</td></tr>
+    <tr><td>Copeaux (poste d'achat, le m³)</td><td></td><td class="num">${(CHIP_PRICE*mkt('copeaux')).toFixed(2).replace('.',',')} $</td><td>${trend('copeaux')}</td></tr>
     <tr><td>Sirop d'érable (magasin)</td><td class="num">${syrupPrice()} $ / L</td><td></td><td>${trend('sirop')}</td></tr></table>
     <p>Billot de sciage : 7 pi 10 po et plus, payé au pied (un 12 pi vaut 1,5 fois un 8 pi). Plus court : bois de chauffage. Le bois de chauffage mi-sec se vend ×1,3 et le sec ×1,6.</p>`;
 }
