@@ -25,7 +25,8 @@ function armchairModel(){const g=new T.Group(),c=mat(0x7a3b2e);
   g.add(mesh([bx(0.57,0.12,0.6,0,0.48,0.08)],mat(0x9a5040)));g.add(mesh(legs4(0.8,0.75,0.1,0.07),FW));return g;}
 function stoveModel(){const g=new T.Group();
   g.add(mesh([bx(0.62,0.56,0.46,0,0.62,0),bx(0.7,0.05,0.52,0,0.92,0),bx(0.66,0.04,0.5,0,0.31,0),...legs4(0.6,0.42,0.3,0.06),bx(0.06,0.08,0.06,-0.2,1.0,-0.1),bx(0.5,0.03,0.03,0,0.5,0.25),bx(0.03,0.28,0.03,0.17,0.62,0.25),bx(0.12,0.05,0.04,0.25,0.62,0.26)],FDK));
-  g.add(new T.Mesh(new T.BoxGeometry(0.3,0.26,0.02).translate(-0.05,0.64,0.235),new T.MeshBasicMaterial({color:0x5a2a14})));
+  const dm=new T.MeshBasicMaterial({color:0x241812});g.add(new T.Mesh(new T.BoxGeometry(0.3,0.26,0.02).translate(-0.05,0.64,0.235),dm));
+  const sp=new T.Sprite(new T.SpriteMaterial({map:GLOW_TEX,blending:T.AdditiveBlending,depthWrite:false,transparent:true,opacity:0,color:0xff8a3a}));sp.scale.setScalar(1.5);sp.position.set(-0.05,0.64,0.5);g.add(sp);g.userData.door=dm;g.userData.glow=sp;
   g.add(mesh([new T.CylinderGeometry(0.06,0.06,0.95,8).translate(0,1.4,-0.1),new T.CylinderGeometry(0.06,0.06,0.78,8).rotateX(Math.PI/2).translate(0,1.88,-0.5),new T.SphereGeometry(0.075,8,6).translate(0,1.88,-0.1)],FMT));
   return g;}
 function shelfModel(){const g=new T.Group(),cols=[0xa8503a,0x3a6a8a,0x6a8a3a,0xc9a84a,0x7a4a8a];
@@ -51,7 +52,7 @@ const FURN={
   table:{name:'Table',icon:'🪑',price:140,model:tableModel,circ:[[-0.4,0,0.42],[0.4,0,0.42]],desc:'Une table en bois pour quatre.'},
   chaise:{seat:0.46,name:'Chaise',icon:'🪑',price:45,model:chairModel,circ:[[0,0,0.24]],desc:'Une chaise de bois à dossier.'},
   fauteuil:{seat:0.5,name:'Fauteuil',icon:'🛋️',price:210,model:armchairModel,circ:[[0,0,0.42]],desc:'Un gros fauteuil rembourré.'},
-  poele:{name:'Poêle à bois',icon:'🔥',price:420,model:stoveModel,circ:[[-0.17,0,0.3],[0.17,0,0.3]],fixed:true,desc:'Un poêle en fonte, installé tout seul à côté de la cheminée. Un seul par cabane (décoratif pour l\'instant).'},
+  poele:{name:'Poêle à bois',icon:'🔥',price:420,model:stoveModel,circ:[[-0.17,0,0.3],[0.17,0,0.3]],fixed:true,desc:'Un poêle en fonte, installé tout seul à côté de la cheminée. Un seul par cabane : apporte-lui une bûche pour le chauffer.'},
   etagere:{name:'Étagère',icon:'📚',price:130,model:shelfModel,circ:[[-0.4,0,0.26],[0,0,0.26],[0.4,0,0.26]],desc:'Une étagère garnie de livres.'},
   coffre:{name:'Coffre',icon:'🧰',price:95,model:chestModel,circ:[[-0.22,0,0.3],[0.22,0,0.3]],desc:'Un coffre de bois cerclé de fer.'},
   commode:{name:'Commode',icon:'🗄️',price:160,model:dresserModel,circ:[[-0.3,0,0.3],[0.3,0,0.3]],desc:'Une commode à trois tiroirs.'},
@@ -83,6 +84,19 @@ function stovePos(b){
   if(s&&s.chim)return [-W/2+1.2,-D/4+0.85];
   const [hw,hd]=usableHalf(b);return [-hw+0.55,-hd+0.55];
 }
+// Où sort la fumée : au-dessus de la cheminée (ou du toit au-dessus du poêle)
+function smokeAt(b,f){
+  const s=CAB_TYPES[b.k];let y,lx=f.x,lz=f.z;
+  if(s.walls==='a'){const hw=s.W/2+0.15;y=hw*Math.tan(1.05)-Math.abs(lx)*Math.tan(1.05)+0.7;}
+  else{const p=s.pitch,L=s.D/2/Math.cos(p)+0.6,ridge=s.H-0.2+L*Math.sin(p)+0.1;if(s.chim){y=ridge+1.0;lz=-s.D/4;}else y=s.H+0.9;}
+  const w=lw(b,lx,lz);return {x:w.x,y:H(w.x,w.z)+y,z:w.z};
+}
+function nearStoveF(){
+  const b=curCab();if(!b)return null;
+  const f=S.furn.find(m=>m.cab===b.id&&m.k==='poele');if(!f||!f._m||!f._m.visible)return null;
+  const w=furnWorld(b,f);return Math.hypot(P.x-w.x,P.z-w.z)<1.7?f:null;
+}
+{const _ce=carryExtras;carryExtras=function(){const r=_ce();if(r)return r;const f=nearStoveF();if(f)return {act:{label:`Mettre la bûche dans le poêle (+${fuelOf(P.carry)} s)`,fn:()=>feed(f,STOVE_MAX,'Poêle')}};return null;};}
 /* ----- Sièges et lits ----- */
 function seatSync(f,w){
   const F=FURN[f.k];if(!F.seat)return;
@@ -140,7 +154,7 @@ function wakeSpot(f){
 /* ----- Affichage des meubles posés ----- */
 function spawnFurn(f){f._m=FURN[f.k].model();f._m.visible=false;shadows(f._m);scene.add(f._m);f._cols=[];f._sig='';}
 function dropFurn(f){seatDrop(f);if(f._m){scene.remove(f._m);f._m=null;}(f._cols||[]).forEach(removeCol);f._cols=[];}
-function updateFurn(){
+function updateFurn(dt){
   const stoves={};
   for(let i=S.furn.length-1;i>=0;i--){
     const f=S.furn[i];if(!FURN[f.k]){S.furn.splice(i,1);continue;}
@@ -158,6 +172,11 @@ function updateFurn(){
       (f._cols||[]).forEach(removeCol);f._cols=[];
       if(held)seatDrop(f);
       else{FURN[f.k].circ.forEach(([cx,cz,r])=>{const c=Math.cos(w.ry),s=Math.sin(w.ry);f._cols.push(addCol(w.x+c*cx+s*cz,w.z-s*cx+c*cz,r));});seatSync(f,w);}
+    }
+    if(f.k==='poele'){
+      f.fuel=Math.max(0,(f.fuel||0)-dt);const on=f.fuel>0,fl=0.8+0.2*Math.sin(S.time*11+1)*Math.sin(S.time*7);
+      f._m.userData.door.color.setRGB(on?1*fl:0.14,on?0.45*fl:0.09,on?0.12*fl:0.07);f._m.userData.glow.material.opacity=on?0.65*fl:0;
+      f._pt=(f._pt||0)-dt;if(on&&f._pt<=0&&f._m.visible){f._pt=0.45;const q=smokeAt(b,f);spawnPuffAt(q.x,q.y,q.z,false);}
     }
     if(f.k==='lampe'){const lit=SKY.day<0.55&&b&&ELEC.nets.get(b.id)&&ELEC.nets.get(b.id).powered;f._lk=(f._lk||0)+((lit?1:0)-(f._lk||0))*0.1;
       f._m.userData.glow.material.opacity=0.85*f._lk;f._m.userData.shade.emissive.setRGB(0.5*f._lk,0.4*f._lk,0.15*f._lk);}
@@ -250,7 +269,7 @@ function installStove(b){
   if(S.money<F.price){toast(`Il te manque ${F.price-S.money} $`);return;}
   const sp=stovePos(b),why=furnProblem({cab:b,k:'poele',x:sp[0],z:sp[1],rot:0,moving:null},true);
   if(why){toast(why);return;}
-  S.money-=F.price;sfxCash();S.furn.push({id:uid(),cab:b.id,k:'poele',x:sp[0],z:sp[1],rot:0});toast('🔥 Poêle à bois : installé à côté de la cheminée !');
+  S.money-=F.price;sfxCash();S.furn.push({id:uid(),cab:b.id,k:'poele',x:sp[0],z:sp[1],rot:0,fuel:0});toast('🔥 Poêle à bois : installé à côté de la cheminée !');
 }
 
 /* ----- Panneau : catalogue et meubles installés ----- */
@@ -284,6 +303,7 @@ function openFurn(){PROJ_MODE='furn';renderProjects();$('proj').classList.remove
       info:p.ok?`${FURN[p.k].icon} ${FURN[p.k].name} : ${isTouch?'glisse-le':'WASD ou glisser'} pour le placer, ⟲ ⟳ pour le tourner`:`${FURN[p.k].icon} ${p.why}`};}
   const r=_ctx();
   if(S.mode!=='foot'||!S.inShack||!curCab())return r;
+  { const sf=nearStoveF();if(sf&&!r.info&&!P.carry)r.info=`Poêle à bois : ${fmtFire(sf.fuel||0)} · apporte une bûche pour le chauffer`; }
   const bd=nearBed(),night=S.wx.clock>=DAY_LEN-20,meub={label:'🛋️ Meubles',fn:openFurn};
   if(bd&&night){r.act={label:'Dormir jusqu\'au matin',fn:()=>sleepOn(bd)};r.act2=meub;return r;}
   if(bd&&!r.info)r.info=`Il est ${clockText()} : trop tôt pour se coucher (la nuit tombe vers 20 h)`;
@@ -295,13 +315,13 @@ document.addEventListener('keydown',e=>{if(e.code==='Escape'&&P.furn)cancelFurn(
   const pb=$('placeBtns'),f=S.mode==='furn';
   pb.classList.toggle('hidden',!(f||(isTouch&&S.mode==='place')));pb.classList.toggle('furn',f);
   if(f!==pb._f){pb._f=f;$('plL').innerHTML=f?`⟲ Pivoter${isTouch?'':' (F)'}`:'⟲';$('plR').innerHTML=f?`⟳ Pivoter${isTouch?'':' (R)'}`:'⟳';}};}
-{const _uc=updateCamp;updateCamp=function(dt){_uc(dt);updateFurn();stepFurn(dt);};}
+{const _uc=updateCamp;updateCamp=function(dt){_uc(dt);updateFurn(dt);stepFurn(dt);};}
 
 
 /* ----- Réseau : les lampes comptent dans la consommation ----- */
 /* ----- Sauvegarde et multijoueur ----- */
-{const _fs=flatSnapshot;flatSnapshot=function(){const f=_fs();f.furn=S.furn.map(m=>({id:m.id,cab:m.cab,k:m.k,x:r3(m.x),z:r3(m.z),rot:r3(m.rot)}));return f;};}
-function loadFurn(d){S.furn.slice().forEach(dropFurn);S.furn.length=0;(d.furn||[]).forEach(m=>{if(FURN[m.k])S.furn.push({id:m.id,cab:m.cab,k:m.k,x:m.x,z:m.z,rot:m.rot});});}
-COLS.push({c:'mb',items:()=>S.furn.map(m=>[m.id,m]),key:m=>`${m.cab}|${m.k}|${rd(m.x,50)},${rd(m.z,50)},${rd(m.rot,50)}`,ser:m=>({cab:m.cab,k:m.k,x:rd(m.x,1000),z:rd(m.z,1000),rot:rd(m.rot,1000)}),
-  set:(id,d)=>{if(!FURN[d.k])return;const f=S.furn.find(m=>m.id===id);if(f){Object.assign(f,{cab:d.cab,x:d.x,z:d.z,rot:d.rot});f._sig='';}else S.furn.push({id,cab:d.cab,k:d.k,x:d.x,z:d.z,rot:d.rot});},
+{const _fs=flatSnapshot;flatSnapshot=function(){const f=_fs();f.furn=S.furn.map(m=>({id:m.id,cab:m.cab,k:m.k,x:r3(m.x),z:r3(m.z),rot:r3(m.rot),fuel:r3(m.fuel||0)}));return f;};}
+function loadFurn(d){S.furn.slice().forEach(dropFurn);S.furn.length=0;(d.furn||[]).forEach(m=>{if(FURN[m.k])S.furn.push({id:m.id,cab:m.cab,k:m.k,x:m.x,z:m.z,rot:m.rot,fuel:m.fuel||0});});}
+COLS.push({c:'mb',items:()=>S.furn.map(m=>[m.id,m]),key:m=>`${m.cab}|${m.k}|${rd(m.x,50)},${rd(m.z,50)},${rd(m.rot,50)}|${rd(m.fuel||0,5)}`,ser:m=>({cab:m.cab,k:m.k,x:rd(m.x,1000),z:rd(m.z,1000),rot:rd(m.rot,1000),fuel:rd(m.fuel||0,10)}),
+  set:(id,d)=>{if(!FURN[d.k])return;const f=S.furn.find(m=>m.id===id);if(f){Object.assign(f,{cab:d.cab,x:d.x,z:d.z,rot:d.rot,fuel:d.fuel||0});f._sig='';}else S.furn.push({id,cab:d.cab,k:d.k,x:d.x,z:d.z,rot:d.rot,fuel:d.fuel||0});},
   del:id=>{const i=S.furn.findIndex(m=>m.id===id);if(i>=0){dropFurn(S.furn[i]);S.furn.splice(i,1);}},get:id=>S.furn.find(m=>m.id===id)});

@@ -2,7 +2,7 @@
 /* ---------- Actions ---------- */
 const TRAILER_SLOTS=[[-0.44,0.22],[0,0.22],[0.44,0.22],[-0.22,0.6],[0.22,0.6],[0,0.98]];
 const pieces=[],falling=[],chips=[];
-const FT=0.3048,INCH=0.0254,CARRY_MAX=8*FT+2*INCH,SAW_MIN=7*FT+10*INCH,CRANE_MAX=12*FT+2*INCH;
+const FT=0.3048,INCH=0.0254,CARRY_MAX=8*FT+2.5*INCH,SAW_MIN=7*FT+10*INCH,CRANE_MAX=12*FT+2*INCH;
 function ftin(m){const t=Math.round(m/INCH);return `${Math.floor(t/12)} pi ${t%12} po`;}
 function priceOf(c){return c.len>=SAW_MIN?Math.round(SPECIES[c.sp].p*mkt(c.sp)*c.len/(8*FT)):Math.max(1,Math.round(c.len/FT*FIREWOOD_FT*mkt('chauffage')*splitFactor(c)));}
 function kindOf(len){return len>CRANE_MAX?'trop long : recoupe ou débusqueuse':len>CARRY_MAX?'billot long (grue) ✔':len>=SAW_MIN?'billot de sciage ✔':'bois de chauffage';}
@@ -24,7 +24,7 @@ function projOn(pc){
   const d=(P.x-b.x)*fx+(P.z-b.z)*fz,dc=clamp(d,0,pc.len);
   return {d,dist:Math.hypot(P.x-(b.x+fx*dc),P.z-(b.z+fz*dc))};
 }
-function nearestPiece(){let best=null,bd=1.0,bp=null;for(const pc of pieces){const pr=projOn(pc);if(pr.dist<bd){bd=pr.dist;best=pc;bp=pr;}}return best?{pc:best,d:bp.d}:null;}
+function nearestPiece(){let best=null,bs=1.0,bp=null;for(const pc of pieces){const pr=projOn(pc);if(pr.dist>=1.0)continue;const sc=pr.dist-(carryable(pc)?0.25:0);if(sc<bs||!best){bs=sc;best=pc;bp=pr;}}return best?{pc:best,d:bp.d}:null;}
 function carryable(pc){return !pc.crown&&pc.len<=CARRY_MAX;}
 function cutRange(pc){return [0.3,pc.len-(pc.crown?1.0:0.3)];}
 function nearestTree(maxD){
