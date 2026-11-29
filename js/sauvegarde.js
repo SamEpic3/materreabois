@@ -33,7 +33,7 @@ function flatSnapshot(){
     mkt:S.mkt,mktPrev:S.mktPrev,mktNext:S.mktNext,
     inv:INV.map(s=>s?{id:s.id,n:s.n,w:s.w?s.w.map(r3):undefined,d:cloneD(s.d)}:null),hot:S.hot,
     drops:S.drops.map(d=>({id:d.id,it:d.it,x:r3(d.x),z:r3(d.z)})),
-    player:{...(()=>{const q=savedSpot();return {x:r3(q.x),z:r3(q.z)};})(),rot:r3(P.rot),carry:P.carry?cOf(P.carry):null,pail:null},   // le seau est dans l'inventaire
+    player:{...(()=>{const q=savedSpot();return {x:r3(q.x),z:r3(q.z)};})(),rot:r3(P.rot),energy:r3(S.energy),carry:P.carry?cOf(P.carry):null,pail:null},   // le seau est dans l'inventaire
     trees:treeList.map((t,i)=>!t.alive?[i,1,t.stumpGone?1:0]:t.work>0?[i,0,r3(t.work)]:null).filter(Boolean),
     campStumps:campStumps.map((s,i)=>s.gone?[i,1]:s.work>0?[i,0,r3(s.work)]:null).filter(Boolean),
     rocks:ROCKS.filter(r=>r.moved).map(r=>[r.i,r3(r.x),r3(r.z)]),
@@ -107,7 +107,7 @@ function loadGame(given){
     if(c.abri)addBuild('abri',cp.abri||{x:CAMP.x-13.6,z:CAMP.z-3.2,rot:Math.atan2(13.6,3.2)},{logs:d.shed||[]});
     if(c.sucres||!d.campPos)addBuild('sucres',cp.sucres||{x:CAMP.x-10,z:CAMP.z-7,rot:0},{fuel:b.fuel||0,sap:b.sap||0,syrup:b.syrup||0});
   }
-  if(d.player){P.x=d.player.x;P.z=d.player.z;P.rot=d.player.rot;if(d.player.carry)setCarry(d.player.carry);if(d.player.pail)setPail(d.player.pail);}
+  if(d.player){P.x=d.player.x;P.z=d.player.z;P.rot=d.player.rot;if(typeof d.player.energy==='number')S.energy=clamp(d.player.energy,0,100);if(d.player.carry)setCarry(d.player.carry);if(d.player.pail)setPail(d.player.pail);}
   // anciennes sauvegardes : les chaudières comptées deviennent des objets d'inventaire
   if(typeof d.taps==='number'&&d.taps>0)giveItem({id:'chaudiere',n:d.taps});
   showOthers();

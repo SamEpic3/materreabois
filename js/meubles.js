@@ -132,7 +132,7 @@ function everyoneAsleep(){
 let wasNightSleeping=false;
 function updateCabin(dt){
   if(S.mode!=='sleep')return;
-  if(S.wx.clock>=DAY_LEN-20){wasNightSleeping=true;if(leadsWorld()&&everyoneAsleep()&&!fadeEl.classList.contains('on')){fadeThrough(()=>{S.wx.clock=20;S.wx.day=(S.wx.day||0)+1;},500);}}
+  if(S.wx.clock>=DAY_LEN-20){wasNightSleeping=true;if(leadsWorld()&&everyoneAsleep()&&!fadeEl.classList.contains('on')){fadeThrough(()=>{S.wx.clock=20;S.wx.day=(S.wx.day||0)+1;S.energy=100;},500);}}
   else if(wasNightSleeping){wasNightSleeping=false;wakeUp('☀️ Bon matin !');}
 }
 function sleepContext(){return {enter:'Se lever',wake:true,info:othersOnline()&&!everyoneAsleep()?'😴 En attente que tout le monde soit couché…':'😴 Zzz…'};}

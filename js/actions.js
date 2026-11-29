@@ -168,7 +168,7 @@ function updateYardSales(dt){
 }
 function swing(tx,tz,onStrike){
   if(P.cool>0||P.swing>0)return false;
-  P.swing=0.0001;P.swingDur=Math.min(0.75,TOOL.delay*0.92);P.struck=false;P.onStrike=onStrike;P.cool=TOOL.delay;P.target=null;marker.visible=false;
+  const ek=typeof energyK==='function'?energyK():1;P.swing=0.0001;P.swingDur=Math.min(0.75,TOOL.delay*0.92)/ek;P.struck=false;P.onStrike=onStrike;P.cool=TOOL.delay/ek;P.target=null;marker.visible=false;
   P.rot=Math.atan2(tx-P.x,tz-P.z);sfxSwing(TOOL.kind,P.x,P.z,P.swingDur);return true;
 }
 function chop(t){swing(t.x,t.z,()=>strikeTree(t));}

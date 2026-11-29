@@ -33,7 +33,7 @@ function updateHUD(){
   if(c.act)ba.textContent=c.act.label+(isTouch?'':' (Espace)');
   const cooling=!!(c.act&&c.act.cool&&(P.cool>0));
   ba.classList.toggle('cool',cooling);
-  ba.style.setProperty('--p',cooling&&TOOL?(100*(1-P.cool/TOOL.delay)).toFixed(0)+'%':'100%');
+  ba.style.setProperty('--p',cooling&&TOOL?(100*clamp(1-P.cool/TOOL.delay,0,1)).toFixed(0)+'%':'100%');
   const b2=$('btnAct2');b2.classList.toggle('hidden',!c.act2);
   if(c.act2)b2.textContent=c.act2.label+(isTouch?'':' (F)');
   b2.classList.toggle('cool',!!(c.act2&&P.cool>0));
