@@ -219,20 +219,20 @@ function stepFurn(dt){
   const w=furnWorld(b,p);p.ghost.position.set(w.x,w.y,w.z);p.ghost.rotation.y=w.ry;
   const m=p.ok?ghostOk:ghostBad;p.ghost.traverse(o=>{if(o.isMesh&&o.material!==m)o.material=m;});
 }
-// Glisser le meuble au doigt (ou à la souris) : il suit le point touché sur le plancher
-function floorHit(cx,cy,y){ndc.set(cx/viewW()*2-1,-(cy/viewH())*2+1);ray.setFromCamera(ndc,activeCam);const out=new T.Vector3();return ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),-y),out)?out:null;}
+// Glisser : déplacement relatif et amorti (le meuble suit le doigt sans le suivre à la lettre : plus précis, et le doigt ne le cache pas)
 function furnDrag(p,q){
   const f=P.furn;if(!f)return false;
   const w=furnWorld(f.cab,f);
   if(p.fz===undefined){
     if(Math.hypot(q.x-p.sx,q.y-p.sy)<10)return false;
     const v=new T.Vector3(w.x,w.y+0.5,w.z).project(activeCam),sx=(v.x+1)/2*viewW(),sy=(1-v.y)/2*viewH();
-    if(Math.hypot(sx-p.sx,sy-p.sy)<150){const h=floorHit(p.sx,p.sy,w.y);p.fz=h?{ox:w.x-h.x,oz:w.z-h.z}:{ox:0,oz:0};}else p.fz=false;
+    p.fz=Math.hypot(sx-p.sx,sy-p.sy)<230;
   }
   if(!p.fz)return false;
-  const h=floorHit(q.x,q.y,w.y);if(!h)return true;
-  const b=f.cab,cs=Math.cos(b.rot||0),sn=Math.sin(b.rot||0),dx=h.x+p.fz.ox-b.x,dz=h.z+p.fz.oz-b.z;
-  f.x=cs*dx-sn*dz;f.z=sn*dx+cs*dz;return true;
+  const dist=Math.hypot(activeCam.position.x-w.x,activeCam.position.z-w.z)+1,wpp=2*dist*Math.tan(activeCam.fov*Math.PI/360)/viewH(),k=wpp*0.5,
+    dx=(q.x-p.x)*k,dy=(q.y-p.y)*k*1.5,b=f.cab,cs=Math.cos(b.rot||0),sn=Math.sin(b.rot||0),
+    dwx=camRight.x*dx-camFwd.x*dy,dwz=camRight.z*dx-camFwd.z*dy;
+  f.x+=cs*dwx-sn*dwz;f.z+=sn*dwx+cs*dwz;return true;
 }
 function confirmFurn(){
   const p=P.furn;if(!p)return;
