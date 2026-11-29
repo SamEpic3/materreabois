@@ -2,7 +2,7 @@
    (chaudières, bouilloire, feux, arbres plantés) continue pendant l'absence. */
 const SAVE_VER=2;   // v2 : monde et joueurs séparés (v1 encore lue)
 // Signature de la forêt de départ : si le code du monde change, on ne réapplique pas l'état des arbres.
-const MAP_TAG='carte2:';   // nouvelle carte : les anciennes parties ne se chargent plus (nouvelle partie)
+const MAP_TAG='carte3:';   // nouvelle carte : les anciennes parties ne se chargent plus (nouvelle partie)
 const WORLD_SIG=MAP_TAG+`${ORIG_TREE_N}-${campStumps.length}-${Math.round(treeList[0].x*1000)}-${Math.round(treeList[ORIG_TREE_N-1].z*1000)}`;   // forêt de départ seulement
 let saveOff=false;
 const r3=v=>Math.round(v*1000)/1000;
@@ -10,7 +10,6 @@ function cOf(c){const o={sp:c.sp,len:r3(c.len),ra:r3(c.ra),rb:r3(c.rb)};if(c.spl
 function contSnap(c){return {logs:c.load.map(m=>cOf(m.userData.c)),pails:(c.pails||[]).map(p=>({kind:p.kind,L:p.L}))};}
 // Où on revient en rouvrant le jeu : à côté du véhicule qu'on conduisait (ou dont on était passager), sinon là où on est
 function savedSpot(){
-  if(S.inside)return {x:CABIN_DOOR.x,z:CABIN_DOOR.z+0.5};
   const v=S.mode==='vtt'?V:S.mode==='pass'?P.ride:null;
   if(v&&vehicles.includes(v)&&!v.spec.boat){const sx=Math.cos(v.th),sz=-Math.sin(v.th),d=v.spec.side||1.5;
     for(const s of [1,-1]){const x=v.x+sx*d*s,z=v.z+sz*d*s;if(!hits(x,z,0.35)&&waterDepth(x,z)<0.3)return {x,z};}
@@ -46,7 +45,7 @@ function flatSnapshot(){
     tapsOn:taps.map(tp=>({tree:tp.t.planted?'p'+planted.indexOf(tp.t):treeList.indexOf(tp.t),sap:tp.sap,a:r3(tp.mesh.rotation.y)})),
     planted:planted.map(t=>({id:t.id,type:t.type,x:r3(t.x),z:r3(t.z),s:r3(t.s),rot:r3(t.rot),plantedAt:t.plantedAt,growMs:t.growMs,work:t.work})),
     lands:S.lands,order:S.order,ordGot:S.ordGot,ordNext:r3(S.ordNext),becInit:!!S.becInit,
-    camp:S.camp,stove:stove.fuel,wx:{clock:r3(S.wx.clock),type:S.wx.type,left:r3(S.wx.left),day:S.wx.day||0},
+    wx:{clock:r3(S.wx.clock),type:S.wx.type,left:r3(S.wx.left),day:S.wx.day||0},
     carcs:S.carcs.map(c=>({id:c.id,kind:c.kind,x:r3(c.x),z:r3(c.z),rot:r3(c.rot),buck:c.buck,work:r3(c.work||0)})),snares:S.snares.map(s=>({id:s.id,x:r3(s.x),z:r3(s.z),rot:r3(s.rot),caught:!!s.caught,wait:r3(s.wait)})),
     hunt:Object.assign({},S.hunt),
     builds:S.builds.map(b=>{const o={};for(const k in b){if(k==='_o')continue;o[k]=k==='logs'?b.logs.map(cOf):typeof b[k]==='number'?r3(b[k]):b[k];}return o;})
@@ -99,10 +98,7 @@ function loadGame(given){
   pails.forEach(p=>scene.remove(p.mesh));pails.length=0;(d.pails||[]).forEach(p=>addGroundPail(p.x,p.z,p.kind,p.L,p.id));
   (d.planted||[]).forEach(o=>addPlanted(o));
   (d.tapsOn||[]).forEach(o=>{const t=typeof o.tree==='string'?planted[+o.tree.slice(1)]:(same?treeList[o.tree]:null);if(t&&t.alive&&!tapOf(t))placeTap(t,o.a,o.sap);});
-  Object.keys(d.camp||{}).forEach(id=>{if(d.camp[id]&&BUILD[id])buildUpgrade(id);});
-  stove.fuel=d.stove||0;
   if(d.builds)d.builds.forEach(o=>{const {k,x,z,rot}=o;if(!KINDS[k])return;const st=Object.assign({},o);delete st.k;delete st.x;delete st.z;delete st.rot;addBuild(k,{x,z,rot},st);});
-  if(d.camp&&d.camp.eclMode)S.camp.eclMode=d.camp.eclMode;
   if(typeof loadWires==='function')loadWires(d);
   if(typeof loadFurn==='function')loadFurn(d);
   else{   // anciennes sauvegardes : une seule construction de chaque sorte
@@ -114,7 +110,6 @@ function loadGame(given){
   if(d.player){P.x=d.player.x;P.z=d.player.z;P.rot=d.player.rot;if(d.player.carry)setCarry(d.player.carry);if(d.player.pail)setPail(d.player.pail);}
   // anciennes sauvegardes : les chaudières comptées deviennent des objets d'inventaire
   if(typeof d.taps==='number'&&d.taps>0)giveItem({id:'chaudiere',n:d.taps});
-  evictCabin();
   showOthers();
   S.hot=clamp(d.hot||0,0,HOT_N-1);syncTool();
   // Ce qui a avancé pendant l'absence (48 h maximum)
@@ -125,7 +120,6 @@ function loadGame(given){
     if(isBoiler(b)){const burn=Math.min(b.fuel,away),e=Math.min(b.sap,boilRate(b)*burn);b.sap-=e;b.syrup+=e/SAP_PER_SYRUP;b.fuel-=burn;ev+=e;}
     else if(b.k==='feu')b.fuel=Math.max(0,b.fuel-away);else if(b.k==='bbq')b.on=false;
   });
-  stove.fuel=Math.max(0,stove.fuel-away);
   S.mktNext-=away;
   const grown=planted.filter(t=>t.plantedAt+t.growMs<=Date.now()&&t.plantedAt+t.growMs>d.t).length;
   return {away,sap,syrup:ev/SAP_PER_SYRUP,grown};

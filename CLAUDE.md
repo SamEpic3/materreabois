@@ -31,6 +31,7 @@ Jeu de navigateur coopératif 3D (Three.js r128, PWA) qu'on joue à deux frères
 - Véhicules : `vehicules.js` (modèles, `SPECS`/`TSPECS`), `physique.js` (conduite, `ground`), `poussee.js` (pousser),
   `plateau.js` (remorque à véhicule, véhicules soudés), `moto.js`, `klaxon.js`. Achats : `magasin.js` (`VEH_SHOP`, places du concessionnaire).
 - Constructions : `constructions.js` (`KINDS`), `camp.js` (barbecue, bouilloire…), `propane.js`, `evaporateur.js`, `sechage.js`.
+- Le camp est une cabane préfabriquée (type `camp` de `cabanes.js`, `fixed`, créée par `updateCamp` si absente); l'ancien intérieur `S.inside`/`cabane.js` n'existe plus.
 - Actions : `actions.js` / `interactions.js` → `context()` renvoie `{act, act2, info}` (deux boutons au maximum).
 - Inventaire : `inventaire.js` (`itemDef`, `itemIcon`, `itemLabel`, `giveItem`, `invTake`); un objet avec `d` ne s'empile pas.
 - Magasins : sections par `sec('Nom')`; le magasin général garde seulement les sections listées dans `STORE_SECS`.

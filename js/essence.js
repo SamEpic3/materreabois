@@ -161,7 +161,7 @@ function putAction(r,a){if(!r.act)r.act=a;else if(!r.act2)r.act2=a;}
 {const _ctx=context;context=function(){
   const r=_ctx();
   if(S.mode!=='foot'&&S.mode!=='vtt')return r;
-  if(S.mode==='foot'&&(S.inside||S.inShack||P.carry||P.pail))return r;
+  if(S.mode==='foot'&&(S.inShack||P.carry||P.pail))return r;
   const f=FUELING;
   if(f){r.act=r.act2=null;r.act={label:`Arrêter le plein (+${fuelTxt(f.added)} L · ${fuelCost(f.added)} $)`,fn:()=>endFuel('stop'),cool:true};r.info=`⛽ ${fuelTxt(GAS_PRICE)} $ le litre`;return r;}
   const held=S.mode==='foot'?heldItem():null,can=held&&held.id==='jerrican'?held:null;

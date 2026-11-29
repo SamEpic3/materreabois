@@ -69,7 +69,7 @@ KIND_IDS.push('eolienne','solaire');
 /* ----- Quand on s'approche : la production du moment ----- */
 {const _ctx=context;context=function(){
   const r=_ctx();
-  if(S.mode!=='foot'||S.inside||S.inShack)return r;
+  if(S.mode!=='foot'||S.inShack)return r;
   const e=buildNear('eolienne'),s=buildNear('solaire');
   if(e)r.info=(r.info?r.info+' · ':'')+`🌬️ Éolienne : ${fmtKw(powerOf(e))}`;
   else if(s){const k=sunK();r.info=(r.info?r.info+' · ':'')+`☀️ Panneau solaire : ${fmtKw(powerOf(s))}${k<0.02?' (pas de soleil)':''}`;}

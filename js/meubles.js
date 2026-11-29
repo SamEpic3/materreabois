@@ -97,6 +97,24 @@ function nearStoveF(){
   const w=furnWorld(b,f);return Math.hypot(P.x-w.x,P.z-w.z)<1.7?f:null;
 }
 {const _ce=carryExtras;carryExtras=function(){const r=_ce();if(r)return r;const f=nearStoveF();if(f)return {act:{label:`Mettre la bûche dans le poêle (+${fuelOf(P.carry)} s)`,fn:()=>feed(f,STOVE_MAX,'Poêle')}};return null;};}
+/* ----- Fondu au noir et sommeil : la nuit passe quand tout le monde est couché ----- */
+const fadeEl=document.createElement('div');fadeEl.id='fade';$('app').appendChild(fadeEl);
+function fadeThrough(fn,ms){fadeEl.classList.add('on');setTimeout(()=>{fn();setTimeout(()=>fadeEl.classList.remove('on'),60);},ms||260);}
+const SLEEP_Q=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(new T.Vector3(0,0,-1),new T.Vector3(-1,0,0),new T.Vector3(0,1,0)));
+function othersOnline(){return typeof NET!=='undefined'&&NET.on&&Object.keys(NET.online||{}).some(id=>id!==ME.id);}
+function everyoneAsleep(){
+  if(S.mode!=='sleep')return false;
+  if(!othersOnline())return true;
+  return Object.keys(NET.online).every(id=>id===ME.id||(NET.avatars[id]&&NET.avatars[id].p&&NET.avatars[id].p.m==='sleep'));
+}
+let wasNightSleeping=false;
+function updateCabin(dt){
+  if(S.mode!=='sleep')return;
+  if(S.wx.clock>=DAY_LEN-20){wasNightSleeping=true;if(leadsWorld()&&everyoneAsleep()&&!fadeEl.classList.contains('on')){fadeThrough(()=>{S.wx.clock=20;S.wx.day=(S.wx.day||0)+1;},500);}}
+  else if(wasNightSleeping){wasNightSleeping=false;wakeUp('☀️ Bon matin !');}
+}
+function sleepContext(){return {enter:'Se lever',wake:true,info:othersOnline()&&!everyoneAsleep()?'😴 En attente que tout le monde soit couché…':'😴 Zzz…'};}
+
 /* ----- Sièges et lits ----- */
 function seatSync(f,w){
   const F=FURN[f.k];if(!F.seat)return;
@@ -141,15 +159,15 @@ function wakeSpot(f){
   }
   return lw(b,first[0],first[1]);
 }
-{const _w=wakeUp;wakeUp=function(msg){
-  if(!P.bed){_w(msg);return;}
+function wakeUp(msg){
   const bd=P.bed;
   fadeThrough(()=>{
     S.mode='foot';player.g.rotation.set(0,P.rot,0);
-    const q=wakeSpot(bd.f);const p={x:q.x,z:q.z};pushOut(p,0.35);P.x=p.x;P.z=p.z;P.bed=null;updateToolVisual();
+    if(bd){const q=wakeSpot(bd.f);const p={x:q.x,z:q.z};pushOut(p,0.35);P.x=p.x;P.z=p.z;}
+    P.bed=null;updateToolVisual();
     if(msg)toast(msg);
   });
-};}
+}
 
 /* ----- Affichage des meubles posés ----- */
 function spawnFurn(f){f._m=FURN[f.k].model();f._m.visible=false;shadows(f._m);scene.add(f._m);f._cols=[];f._sig='';}

@@ -122,10 +122,6 @@ const COLS=[
      Object.assign(b,d);if(moved){spawnBuild(b);refreshCampDirt();}else if(b.k==='abri')refreshShed(b);},
    del:id=>{const b=S.builds.find(b=>b.id===id);if(!b)return;despawnBuild(b);S.builds.splice(S.builds.indexOf(b),1);refreshCampDirt();},
    get:id=>S.builds.find(b=>b.id===id)},
-  {c:'ca',items:()=>[['camp',S.camp]],key:()=>JSON.stringify(S.camp)+'|'+Math.round(stove.fuel/15),
-   ser:()=>({camp:Object.assign({},S.camp),stove:stove.fuel}),
-   set:(id,d)=>{Object.keys(d.camp||{}).forEach(u=>{if(d.camp[u])buildUpgrade(u);});if(d.camp&&d.camp.eclMode)S.camp.eclMode=d.camp.eclMode;stove.fuel=d.stove||0;},
-   del:()=>{},get:()=>S.camp},
   // Inventaire de chacun (personnel) : gardé sur le serveur pour le retrouver en revenant
   {c:'iv',items:()=>{const a=[[ME.id,{inv:INV,hot:S.hot}]];for(const id in S.others)if(S.others[id].inv)a.push([id,{inv:S.others[id].inv,hot:S.others[id].hot||0}]);return a;},
    key:o=>JSON.stringify(o.inv)+'|'+o.hot,ser:o=>({inv:o.inv.map(s=>s?{id:s.id,n:s.n,w:s.w,d:s.d}:null),hot:o.hot}),
@@ -259,9 +255,8 @@ function updateAvatars(dt){
     if(a.inVeh){a.inVeh.mesh.g.remove(f.g);scene.add(f.g);a.inVeh=null;legPose(f,'stand');f.armL.rotation.set(0,0,0);f.armR.rotation.set(0,0,0);a.x=a.tx;a.z=a.tz;}
     const ox=a.x,oz=a.z;a.x+=(a.tx-a.x)*k;a.z+=(a.tz-a.z)*k;a.rot+=wrapAng(a.trot-a.rot)*k;
     const spd=Math.hypot(a.x-ox,a.z-oz)/Math.max(dt,1e-3);
-    a.jy=lerp(a.jy||0,p.j||0,k);f.g.visible=true;f.g.position.set(a.x,walkH(a.x,a.z)+a.jy+(inCabin(a.x,a.z)?FLOOR_Y:0),a.z);f.g.rotation.set(0,a.rot,0);
+    a.jy=lerp(a.jy||0,p.j||0,k);f.g.visible=true;f.g.position.set(a.x,walkH(a.x,a.z)+a.jy,a.z);f.g.rotation.set(0,a.rot,0);
     if(p.m==='sleep'&&p.bd){f.g.position.set(p.bd[0],p.bd[1],p.bd[2]);f.g.quaternion.copy(bedQuat(p.bd[3]));a.l.position.set(p.bd[0],p.bd[1]+0.8,p.bd[2]);continue;}
-    if(p.m==='sleep'){const q=cabW(SLEEP_POS.x,SLEEP_POS.z);f.g.position.set(q.x,CAMP_H+SLEEP_POS.y,q.z);f.g.quaternion.copy(SLEEP_Q);a.l.position.set(q.x,CAMP_H+1.6,q.z);continue;}
     if(p.m==='sit'){legPose(f,'sit');f.g.position.y-=0.45;}
     else{a.phase+=dt*spd*3.2;const sw=Math.min(1,spd/2)*0.6*Math.sin(a.phase);f.legL.rotation.x=sw;f.legR.rotation.x=-sw;f.armL.rotation.x=-sw*0.8;f.armR.rotation.x=p.c?-2.6:sw*0.8;
       if(a.ar!==undefined){f.armR.rotation.x=a.ar;f.armL.rotation.x=a.ar;}}

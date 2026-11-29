@@ -35,7 +35,6 @@ function nearestTree(maxD){
 function cutLocked(){return !!(TOOL&&TOOL.cut)&&P.cut&&pieces.includes(P.cut.pc)&&Math.hypot(P.x-P.cut.x,P.z-P.cut.z)<1.8;}
 function context(){
   if(S.mode==='sleep')return sleepContext();
-  if(S.mode==='foot'&&S.inside)return insideContext();
   if(S.mode==='vtt')return driveContext();
   if(S.mode==='pass')return passContext();
   if(S.mode==='crane')return craneContext();
@@ -99,8 +98,7 @@ function context(){
   if(!act&&!info&&!P.carry&&!P.pail&&nearestStump(1.2))info='Souche : prends une pelle pour l\'arracher';
   let enter=null,enterVeh=null,enterCrane=null;
   let enterSeat=null,enterCabin=false,enterPass=null;
-  if(!P.carry&&!P.pail&&nearDoor()){enter='Entrer dans la cabane';enterCabin=true;}
-  else if(!P.carry){
+  if(!P.carry){
     const nv=nearestVehicle(),nc=P.pail?null:nearestCrane(),ns=P.pail?null:nearestSeat();
     const dv=nv?Math.hypot(P.x-nv.x,P.z-nv.z):1e9;
     if(ns&&ns.d<dv&&(!nc||ns.d<nc.d)){enter='S\'asseoir';enterSeat=ns.seat;}

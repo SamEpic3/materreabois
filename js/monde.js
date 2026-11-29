@@ -394,32 +394,7 @@ function stoneRing(n,R,size,seed){let sd=seed||5;const r=()=>{sd=(sd*16807)%2147
 const STONE_M=new T.MeshPhongMaterial({color:0x8d8a84,flatShading:true,vertexColors:true,shininess:3});
 const CABIN_LOG=new T.MeshPhongMaterial({map:barkTex('#8a6a48','#5a4128'),flatShading:true,shininess:4});
 const CABIN_WIN=new T.MeshBasicMaterial({color:0x8fa3ad});   // fenêtres de la cabane (s'allument quand le poêle chauffe)
-/* ---------- Camp : cabane, cour à bois, souches ---------- */
-const CABIN_ROOF=new T.Group();
-{
-  // Cabane en rondins : murs empilés, pignons en planches, toit de bardeaux, porte, fenêtres à carreaux, cheminée de pierres
-  // Le toit, les pignons et la cheminée sont à part (CABIN_ROOF) : on les cache pour voir l'intérieur d'en haut.
-  const g=new T.Group(),W=CAB_W,D=CAB_D,Hh=CAB_H,rg=CABIN_ROOF,PITCH=0.5;
-  g.add(new T.Mesh(logWalls(W,D,Hh,0.17),[CABIN_LOG,RING_M,RING_M]));
-  const plank=texMat(sidingTex('#7a5232','#4d3220',true),1,1);plank.map.repeat.set(14,1);
-  const rise=D/2*Math.tan(PITCH)-0.12;
-  rg.add(new T.Mesh(mergeGeos([gable(W,D+0.2,Hh+0.1,rise,W/2),gable(W,D+0.2,Hh+0.1,rise,-W/2),
-    new T.BoxGeometry(0.28,0.4,D+0.2).translate(W/2,Hh-0.02,0),new T.BoxGeometry(0.28,0.4,D+0.2).translate(-W/2,Hh-0.02,0)]),plank));   // planche qui ferme le haut des murs de côté
-  const sh=texMat(shingleTex('#5a2a22','#3e1c17'),16,14);roofTex(rg,W,D,Hh+1.14,sh,PITCH,0.6);
-  const dg=doorGeo(1.15,2.3,CAB_DOOR_X,D/2+0.19);const dark=mat(0x4d3220);
-  g.add(new T.Mesh(dg.door,mat(0x6a4426)),new T.Mesh(dg.frame,dark),new T.Mesh(dg.knob,mat(0x2a2a2a)));
-  const wf=[],wg=[];
-  [[-4.0,D/2+0.19,0,1.3],[-0.8,D/2+0.19,0,1.3],[-W/2-0.19,1.2,-Math.PI/2,1.0],[-W/2-0.19,-2.2,-Math.PI/2,1.0],[W/2+0.19,1.6,Math.PI/2,1.0],[-2.5,-D/2-0.19,Math.PI,1.0],[1.5,-D/2-0.19,Math.PI,1.0]]
-    .forEach(([x,z,ry,w])=>{const ww=windowGeo(w,0.95,x,1.75,z,ry);wf.push(ww.frame);wg.push(ww.glass);});
-  g.add(new T.Mesh(mergeGeos(wf),mat(0xe8e0cc)),new T.Mesh(mergeGeos(wg),CABIN_WIN));
-  rg.add(new T.Mesh(stoneStack(0.7,0.7,6.6,CAB_CHIM.x,0,CAB_CHIM.z,9),new T.MeshPhongMaterial({color:0x8d8a84,flatShading:true,vertexColors:true,shininess:3})));
-  g.add(new T.Mesh(mergeGeos([new T.BoxGeometry(W+0.4,0.2,D+0.4).translate(0,0.02,0),new T.BoxGeometry(1.5,0.16,0.55).translate(CAB_DOOR_X,0.08,D/2+0.5)]),mat(0x7a756c)));
-  g.position.set(CABIN.x,CAMP_H,CABIN.z);
-  bakeStatic(g);g.add(rg);shadows(g);scene.add(g);
-  // Murs : une rangée de petits cercles tout le tour (l'intérieur est géré à part)
-  for(let x=-W/2;x<=W/2+0.01;x+=0.6){addCol(CABIN.x+x,CABIN.z-D/2,0.42);addCol(CABIN.x+x,CABIN.z+D/2,0.42);}
-  for(let z=-D/2+0.6;z<D/2-0.01;z+=0.6){addCol(CABIN.x-W/2,CABIN.z+z,0.42);addCol(CABIN.x+W/2,CABIN.z+z,0.42);}
-}
+/* ---------- Camp : la cabane est une cabane préfabriquée (type « camp », cabanes.js) ---------- */
 // Cour à bois : anneau au sol
 // Anneau posé au sol qui suit le relief
 function groundRing(cx,cz,r0,r1,seg,color,opacity){

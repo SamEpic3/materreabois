@@ -181,7 +181,7 @@ function updateEngines(){
 function updateSound(dt,focus){
   AU.listener.x=focus.x;AU.listener.z=focus.z;
   if(!AU.ctx||AU.ctx.state!=='running')return;
-  const t=AU.ctx.currentTime,a=AU.amb,day=SKY.day,ins=S.inside?0.35:1;
+  const t=AU.ctx.currentTime,a=AU.amb,day=SKY.day,ins=S.inShack?0.35:1;
   const gust=0.5+0.5*Math.sin(S.time*0.23)*Math.sin(S.time*0.071+1);
   a.wind.g.gain.setTargetAtTime((0.035+0.05*gust*(0.6+SKY.cloud)+0.05*SKY.snow)*ins,t,0.5);a.wind.f.frequency.setTargetAtTime(260+260*gust,t,0.5);
   a.rain.g.gain.setTargetAtTime(0.11*SKY.rain*ins*ins,t,0.4);a.rainLow.g.gain.setTargetAtTime(0.1*SKY.rain,t,0.4);

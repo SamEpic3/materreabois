@@ -11,7 +11,9 @@ const CAB_TYPES={
   grande:{name:'Grande cabane en rondins',art:'la',icon:'🏠',price:15000,W:10.4,D:7.8,H:3.3,pitch:0.5,walls:'log',roof:'green',porch:2.4,chim:true,kw:0.9,gableP:true,
     desc:'Une grande cabane en rondins avec une galerie sur toute la façade, un toit vert et une grosse cheminée.'},
   pavillon:{name:'Pavillon de chasse',art:'le',icon:'🏰',price:28000,W:15,D:9.6,H:3.7,pitch:0.46,walls:'log',roof:'dark',porch:3.0,chim:true,chim2:true,kw:1.4,gableP:true,
-    desc:'Un immense pavillon en rondins : grande galerie, deux cheminées, assez de place pour toute la gang.'}
+    desc:'Un immense pavillon en rondins : grande galerie, deux cheminées, assez de place pour toute la gang.'},
+  camp:{name:'Camp',art:'le',icon:'🏕️',price:0,W:12,D:9,H:3.4,pitch:0.5,walls:'log',roof:'red',porch:2.8,chim:true,kw:1.0,gableP:true,fixed:true,rockers:[-4.6,-3.1],
+    desc:'La cabane du camp de départ.'}
 };
 const CAB_MATS={};
 function cabMat(key,mk){return CAB_MATS[key]||(CAB_MATS[key]=mk());}
@@ -158,6 +160,8 @@ function createCabin(k){return (b,o)=>{
   const s=CAB_TYPES[k],m=cabBuild(k,s);
   bakeStatic(m.g);o.add(m.g);o.roof=m.rg;o.glass=m.lamps.glass;o.glows=m.lamps.glows;o.lk=0;o.type=k;
   const [hw,hd]=m.wallsRect,fl=makeCabFloor(b,hw,hd);fl.userData.isFloor=true;scene.add(fl);o.meshes.push(fl);
+  // Chaises berçantes sur la galerie (le camp)
+  (s.rockers||[]).forEach(x=>{const p=lw(b,x,hd+1.4),ch=makeRocker();ch.g.position.set(p.x,H(p.x,p.z)+0.18,p.z);ch.g.rotation.y=b.rot||0;shadows(ch.g);scene.add(ch.g);o.meshes.push(ch.g);o.seat(p.x,p.z,b.rot||0,0.36,ch.rock,'chaise');});
   // Murs : des petits cercles tout le tour, sauf devant la porte
   const put=(x,z)=>{const c=lw(b,x,z);o.col(c.x,c.z,0.42);};
   if(m.aFrame){for(let z=-hd;z<=hd+0.01;z+=0.6){put(m.inW,z);put(-m.inW,z);}for(let x=-m.inW;x<=m.inW+0.01;x+=0.6){put(x,-hd);put(x,hd);}}
@@ -171,8 +175,8 @@ function footOf(s){const r=1.7,out=[],hw=s.W/2-r*0.7,hd=s.D/2-r*0.7,nx=Math.max(
 Object.keys(CAB_TYPES).forEach(k=>{const s=CAB_TYPES[k],m=cabBuild(k,s);
   SOCK[k]=[m.mx,m.top,0];SOCK_KINDS.push(k);
   KINDS[k]={name:s.name,art:s.art,price:s.price,icon:s.icon,dist:Math.max(s.W,s.D)/2+3,foot:footOf(s),model:()=>cabModel(k),create:createCabin(k),init:()=>({mode:'auto'}),near:b=>b,nearR:Math.max(s.W,s.D)/2+2,
-    rect:[s.W/2,s.D/2],doorX:m.doorX,camH:s.walls==='a'?2.9:s.H,camW:s.walls==='a'?s.W/2-0.9:s.W/2,cabinKw:s.kw,desc:s.desc+` Mât électrique et lanternes (${fmtK(s.kw)} kW) compris. Pose-la sur un terrain presque plat.`};
-  KIND_IDS.push(k);m.g.traverse(o=>{if(o.geometry)o.geometry.dispose();});});
+    fixed:!!s.fixed,rect:[s.W/2,s.D/2],doorX:m.doorX,camH:s.walls==='a'?2.9:s.H,camW:s.walls==='a'?s.W/2-0.9:s.W/2,cabinKw:s.kw,desc:s.desc+` Mât électrique et lanternes (${fmtK(s.kw)} kW) compris. Pose-la sur un terrain presque plat.`};
+  if(!s.fixed)KIND_IDS.push(k);m.g.traverse(o=>{if(o.geometry)o.geometry.dispose();});});
 
 // Terrain presque plat : les quatre coins à moins de 0,7 m du centre
 {const _pp=placeProblem;placeProblem=function(k,pos,moving){
@@ -188,6 +192,7 @@ function cabLit(b){const n=ELEC.nets.get(b.id);return !!(cabWants(b)&&n&&n.power
 const insideCab=b=>{const c=Math.cos(b.rot||0),s=Math.sin(b.rot||0),dx=P.x-b.x,dz=P.z-b.z,lx=c*dx-s*dz,lz=s*dx+c*dz,[hw,hd]=KINDS[b.k].rect;return Math.abs(lx)<hw-0.2&&Math.abs(lz)<hd-0.2;};
 {const _uc=updateCamp;updateCamp=function(dt){
   _uc(dt);
+  if(!S.builds.some(b=>b.k==='camp'))addBuild('camp',{x:CABIN.x,z:CABIN.z,rot:0},{id:'camp'});   // la cabane du camp existe toujours
   let best=null,bd=1e9;
   cabins().forEach(b=>{const o=b._o;
     const t=cabLit(b)?1:0;o.lk+=(t-o.lk)*Math.min(1,dt*3);
@@ -195,15 +200,14 @@ const insideCab=b=>{const c=Math.cos(b.rot||0),s=Math.sin(b.rot||0),dx=P.x-b.x,d
     if(o.lk>0.05){const d=Math.hypot(P.x-b.x,P.z-b.z);if(d<bd){bd=d;best=b;}}
   });
   // L'unique vraie lumière de la scène suit la cabane allumée la plus proche
-  if(best&&(!lightsOn()||bd<Math.hypot(P.x-(CABIN.x+CAB_DOOR_X),P.z-CABIN.z))){
-    const [hw,hd]=KINDS[best.k].rect,q=lw(best,SOCK[best.k][0]*0,hd+2.4);campLight.position.set(q.x,H(best.x,best.z)+2.9,q.z);campLight.intensity=1.3*best._o.lk;}
-  else if(lightsOn()||litK>0.02)campLight.position.set(CABIN.x+CAB_DOOR_X,CAMP_H+2.9,CABIN.z+CAB_D/2+2.6);
+  if(best){const [hw,hd]=KINDS[best.k].rect,q=lw(best,0,hd+2.4);campLight.position.set(q.x,H(best.x,best.z)+2.9,q.z);campLight.intensity=1.3*best._o.lk;}
+  else campLight.intensity=0;
 };}
 
 const MODE_NEXT={auto:'on',on:'off',off:'auto'},MODE_TXT={auto:'Auto',on:'Ouvert',off:'Fermé'};
 {const _ctx=context;context=function(){
   const r=_ctx();
-  if(S.mode!=='foot'||S.inside||S.inShack||P.carry||P.wire)return r;
+  if(S.mode!=='foot'||S.inShack||P.carry||P.wire)return r;
   const c=Math.cos,s=Math.sin;let near=null;
   cabins().forEach(b=>{const dx=P.x-b.x,dz=P.z-b.z,lx=c(b.rot||0)*dx-s(b.rot||0)*dz,lz=s(b.rot||0)*dx+c(b.rot||0)*dz,[hw,hd]=KINDS[b.k].rect,d=Math.hypot(Math.max(0,Math.abs(lx)-hw),Math.max(0,Math.abs(lz)-hd));if(d<2.2&&(!near||d<near.d))near={b,d};});
   if(!near)return r;
@@ -213,26 +217,11 @@ const MODE_NEXT={auto:'on',on:'off',off:'auto'},MODE_TXT={auto:'Auto',on:'Ouvert
   r.info=(r.info?r.info+' · ':'')+`${KINDS[b.k].name} · ${st}`;
   return r;};}
 
-/* ----- Réglage dans « Projets du camp » ----- */
-{const _rp=renderProjects;renderProjects=function(){
-  _rp();
-  if(PROJ_MODE==='cat')return;
-  const list=cabins();if(!list.length)return;
-  const L=$('projList'),h=document.createElement('div');h.className='shopSec';h.textContent='Lumières des cabanes';L.appendChild(h);
-  const cnt={};
-  list.forEach(b=>{cnt[b.k]=(cnt[b.k]||0)+1;
-    const net=ELEC.nets.get(b.id),d=document.createElement('div');d.className='item';
-    const st=!net||net.n<2?'Pas encore reliée à une source de courant.':`Réseau : ${fmtK(net.prod)} kW produits`+(net.cap?` · batteries ${fmtK(net.stored)} / ${fmtK(net.cap)} kWh`:'')+(cabLit(b)?` · lumières allumées (${fmtK(KINDS[b.k].cabinKw)} kW)`:cabWants(b)?' · plus de courant !':' · lumières éteintes');
-    d.innerHTML=`<div class="thumb emoji">${KINDS[b.k].icon}</div><div class="txt"><b>${KINDS[b.k].name}${list.filter(x=>x.k===b.k).length>1?' n° '+cnt[b.k]:''}</b><p class="stats">${st}</p></div>`;
-    const bar=document.createElement('div');bar.className='shopTabs';
-    [['off','Fermé'],['on','Ouvert'],['auto','Auto']].forEach(([m,t])=>{const act=(b.mode||'auto')===m,x=document.createElement('button');x.className='shopTab'+(act?' on':'');if(!act){x.style.opacity='0.45';x.style.filter='grayscale(1)';}x.textContent=t;x.onclick=()=>{b.mode=m;renderProjects();};bar.appendChild(x);});
-    d.appendChild(bar);L.appendChild(d);});};}
-
 /* ----- Caméra à la 3e personne : elle ne traverse pas les murs des cabanes (vue de l'extérieur) ----- */
 function camBoxes(){
   // Boîtes orientées : centre, axes locaux u (x) et v (z), demi-dimensions, hauteur du dessus
   const rot=(x,z,r,hw,hd,top)=>({x,z,ux:Math.cos(r),uz:-Math.sin(r),vx:Math.sin(r),vz:Math.cos(r),hw,hd,top});
-  const out=[rot(CABIN.x,CABIN.z,0,CAB_W/2,CAB_D/2,CAMP_H+6.2)];
+  const out=[];
   S.builds.forEach(b=>{if(!b._o)return;const r=b.rot||0,h=H(b.x,b.z);
     if(KINDS[b.k]&&KINDS[b.k].cabinKw)out.push(rot(b.x,b.z,r,KINDS[b.k].rect[0],KINDS[b.k].rect[1],h+SOCK[b.k][1]-2.8));
     else if(b.k==='evapo')out.push(rot(b.x,b.z,r,SUC_W/2,SUC_D/2,h+SUC_H+SUC_RISE));
@@ -244,7 +233,7 @@ function camBoxes(){
 let camPushK=1;
 function camWallPush(t,cx,cy,cz,dt){
   const sx=t.x,sy=t.y+1.5,sz=t.z,boxes=camBoxes().filter(q=>Math.hypot(q.x-cx,q.z-cz)<Math.max(q.hw,q.hd)*1.5+3||Math.hypot(q.x-sx,q.z-sz)<Math.max(q.hw,q.hd)*1.5+3);
-  if(S.inside||S.inShack||!boxes.length){camPushK=1;return {x:cx,y:cy,z:cz};}
+  if(S.inShack||!boxes.length){camPushK=1;return {x:cx,y:cy,z:cz};}
   const inb=(q,x,y,z,m)=>{if(y>q.top)return false;const dx=x-q.x,dz=z-q.z,lx=q.ux*dx+q.uz*dz,lz=q.vx*dx+q.vz*dz;return Math.abs(lx)<q.hw+m&&Math.abs(lz)<q.hd+m;};
   const hit=k=>{const x=sx+(cx-sx)*k,y=sy+(cy-sy)*k,z=sz+(cz-sz)*k;return boxes.some(q=>inb(q,x,y,z,0.4)&&!inb(q,sx,sy,sz,0));};
   let target=1;

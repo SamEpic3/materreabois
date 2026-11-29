@@ -25,20 +25,16 @@ KIND_IDS.push('poteau');
 
 // Prises : position locale [x,hauteur,z] du connecteur de chaque type de construction
 const MAST_TOP=8.9;   // le mât de la cabane est sur le faîte du toit (6 m)
-const SOCK={poteau:[0,POLE_H-0.3,0],eolienne:[0.24,4.6,0],solaire:[1.0,1.2,-0.58],cabane:[0,MAST_TOP,0]};
+const SOCK={poteau:[0,POLE_H-0.3,0],eolienne:[0.24,4.6,0],solaire:[1.0,1.2,-0.58]};
 function socketPos(b){const q=SOCK[b.k]||[0,1,0],p=lw(b,q[0],q[2]);return new T.Vector3(p.x,H(b.x,b.z)+q[1],p.z);}
-// Le mât de la cabane (projet du camp) : une prise sans construction, rangée à côté du mur de droite
-const MAST={lx:3.2,lz:0};
-function cabNode(){return S.camp&&S.camp.mat?{id:'cabane',k:'cabane',x:CABIN.x+MAST.lx,z:CABIN.z+MAST.lz,rot:0,_o:true}:null;}
-const buildById=id=>id==='cabane'?cabNode():S.builds.find(b=>b.id===id);
+const buildById=id=>S.builds.find(b=>b.id===id);
 const spoolById=id=>S.spools.find(s=>s.id===id);
 const wireLen=(a,b)=>socketPos(a).distanceTo(socketPos(b));
 function nearSocket(){
   let best=null,bd=1e9;
-  const list=S.builds.filter(b=>b._o&&SOCK_KINDS.includes(b.k)),cn=cabNode();if(cn)list.push(cn);
+  const list=S.builds.filter(b=>b._o&&SOCK_KINDS.includes(b.k));
   list.forEach(b=>{const rc=KINDS[b.k]&&KINDS[b.k].rect;let d,r;
-    if(b.k==='cabane'){d=Math.hypot(Math.max(0,Math.abs(P.x-CABIN.x)-CAB_W/2),Math.max(0,Math.abs(P.z-CABIN.z)-CAB_D/2));r=3.5;}
-    else if(rc){const c=Math.cos(b.rot||0),sn=Math.sin(b.rot||0),dx=P.x-b.x,dz=P.z-b.z,lx=c*dx-sn*dz,lz=sn*dx+c*dz;d=Math.hypot(Math.max(0,Math.abs(lx)-rc[0]),Math.max(0,Math.abs(lz)-rc[1]));r=3.5;}
+    if(rc){const c=Math.cos(b.rot||0),sn=Math.sin(b.rot||0),dx=P.x-b.x,dz=P.z-b.z,lx=c*dx-sn*dz,lz=sn*dx+c*dz;d=Math.hypot(Math.max(0,Math.abs(lx)-rc[0]),Math.max(0,Math.abs(lz)-rc[1]));r=3.5;}
     else{d=Math.hypot(P.x-b.x,P.z-b.z);r=KINDS[b.k].nearR+0.4;}
     if(d<r&&d<bd){bd=d;best=b;}});
   return best;
@@ -120,7 +116,7 @@ function hideHeld(){if(heldMesh){scene.remove(heldMesh);heldMesh.geometry.dispos
 function dropWire(msg){if(!P.wire)return;P.wire=null;hideHeld();if(msg)toast(msg);}
 function updateHeld(){
   if(!P.wire){hideHeld();return;}
-  if(S.mode!=='foot'||P.carry||P.cut||S.inside||S.inShack){dropWire('Tu as lâché le fil');return;}
+  if(S.mode!=='foot'||P.carry||P.cut||S.inShack){dropWire('Tu as lâché le fil');return;}
   const a=wireStart();if(!a){dropWire();return;}
   const hand=new T.Vector3(P.x,H(P.x,P.z)+1.0,P.z);
   hideHeld();heldMesh=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(wireCurve(a,hand,8)),16,0.02,4,false),WIRE_MAT);scene.add(heldMesh);
@@ -167,7 +163,7 @@ function unplugWires(b){
 
 {const _ctx=context;context=function(){
   const r=_ctx();
-  if(S.mode!=='foot'||S.inside||S.inShack||P.carry)return r;
+  if(S.mode!=='foot'||S.inShack||P.carry)return r;
   const put=(slot,a)=>{if(!r[slot]){r[slot]=a;return true;}return false;};
   const sp=spoolNear(2.6),sk=nearSocket();
   if(P.wire){

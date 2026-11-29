@@ -29,9 +29,8 @@ Le jeu commence avec 35 000 $ pour pouvoir tout tester.
 - **Faire le plein** : chaque véhicule a un réservoir (VTT 10 L, pick-up 70 L, débusqueuse 90 L, abatteuse 150 L, moto 7 L) qui se vide en avançant ou en reculant. À la station-service du village (à côté du magasin général), on approche un véhicule d'une pompe et on appuie sur le bouton : le véhicule reste immobile pendant le plein, puis l'essence (1,85 $ le litre) est payée; si le compte ne suffit pas, le réservoir se remplit jusqu'à 0 $. Le **jerrican rouge** (magasin général, 25 $, 20 L, non empilable) se remplit à la pompe et sert à dépanner un véhicule tombé à sec; le remplissage s'annule si on change d'outil ou si on s'éloigne.
 - **Suivre les prix** à la porte de la scierie : ils changent toutes les 5 minutes.
 - **Catalogue de constructions** (bouton 🏠 ou touche B, de n'importe où, à pied) : on achète et on place autant de constructions qu'on veut (feu de camp avec bûches pour s'asseoir et terre battue autour, abri à bois, bouilloire à sirop, barbecue, garage, bécosse). L'objet se tourne à l'angle voulu (F et R maintenus, ou ⟲ ⟳ sur téléphone; Maj pour affiner). Le paiement se fait seulement quand on confirme l'emplacement.
-- **Améliorer le camp** à la porte de la cabane (« Projets du camp ») :
-  - améliorations de la cabane, une seule fois chacune : galerie avec chaises berçantes, poêle à bois, nouvelle pièce;
-  - **Déplacer** et **Démolir** (remboursé à 50 %), dans le catalogue : on touche ou clique la construction. Le placement se fait en vue isométrique : WASD, flèches ou glisser l'écran pour bouger l'aperçu.
+- **Le camp** est une cabane préfabriquée comme les autres (galerie et chaises berçantes d'office, pas d'agrandissement). Il est vide au départ : on achète lit, poêle à bois, etc. au bouton « Meubles » dedans. Mât, fils et éclairage fonctionnent comme pour toutes les cabanes.
+- **Déplacer** et **Démolir** (remboursé à 50 %), dans le catalogue : on touche ou clique la construction. Le placement se fait en vue isométrique : WASD, flèches ou glisser l'écran pour bouger l'aperçu.
 - **Planter** des plants achetés au magasin, n'importe où de libre : ils poussent en 3 à 5 heures réelles.
 - **Essoucher** à la pelle (achetée au magasin) : la souche est arrachée et le terrain dégagé.
 - **Faire les sucres** : entailler les érables, vider les chaudières dans un seau, faire bouillir dans la bouilloire (à construire et placer, au feu de bois), vendre le sirop au magasin. Les seaux se rangent dans la petite remorque ou la boîte du pick-up (un seul type de chargement à la fois : bois ou seaux).
@@ -78,7 +77,7 @@ js/erabliere.js       Entailles, chaudières, seaux, feu et bouilloire
 js/vente.js           Vente de véhicules et de remorques
 js/fendeuse.js        Fendeuse à bûches (remorque) et bois fendu
 js/constructions.js   Constructions placées (feu, abri, bouilloire, barbecue) : placer, déplacer, démolir
-js/camp.js            Projets du camp, améliorations de la cabane, sièges, poêle
+js/camp.js            Catalogue de constructions, sièges (chaises berçantes), feux
 js/plantation.js      Plants, plantation et pousse en temps réel
 js/joueur.js          Déplacement et animations du joueur à pied
 js/physique.js        Physique des véhicules et des remorques

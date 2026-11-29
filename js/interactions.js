@@ -7,8 +7,6 @@ function doEnter(){
   if(c.enterPass){boardPassenger(c.enterPass);return;}
   if(c.exitShack){exitShack();return;}
   if(c.enterShack){enterShack(c.enterShack);return;}
-  if(c.exitCabin){exitCabin();return;}
-  if(c.enterCabin){enterCabin();return;}
   if(S.mode==='crane'){S.mode='foot';updateToolVisual();return;}
   if(S.mode==='sit'){standUp();return;}
   if(S.mode==='place'){cancelPlace();return;}

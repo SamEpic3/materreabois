@@ -145,7 +145,7 @@ function toggleRamps(t){t.ramps=!t.ramps;toast(t.ramps?'Rampes baissées : monte
 {const _ctx=context;context=function(){
   const r=_ctx();if(!r)return r;
   let t=null;
-  if(S.mode==='foot'&&!S.inside&&!P.carry&&!P.pail)t=nearRamp(P.x,P.z,2.6);
+  if(S.mode==='foot'&&!P.carry&&!P.pail)t=nearRamp(P.x,P.z,2.6);
   else if(S.mode==='vtt'&&V&&!V.spec.boat&&Math.abs(V.v)<0.8){t=nearRamp(V.x,V.z,V.spec.hl+3.2);if(t&&t.hitch===V)t=null;}
   if(t){const a={label:t.ramps?'Lever les rampes':'Baisser les rampes',fn:()=>toggleRamps(t)};
     if(!r.act)r.act=a;else if(!r.act2)r.act2=a;}

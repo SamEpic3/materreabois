@@ -42,7 +42,7 @@ function frame(){
       const cp=Math.cos(camPitch+0.075);
       pcam.lookAt(vg.localToWorld(_v.set(e[0]+Math.sin(camVehOff)*cp*12,e[1]+Math.sin(camPitch+0.075)*12-0.3,e[2]+Math.cos(camVehOff)*cp*12)));
     }else{
-      const ey=walkH(P.x,P.z)+1.68+P.jumpY+(S.inside?FLOOR_Y:0);pcam.position.set(P.x,ey,P.z);
+      const ey=walkH(P.x,P.z)+1.68+P.jumpY;pcam.position.set(P.x,ey,P.z);
       const cp=Math.cos(camPitch);
       pcam.lookAt(P.x+Math.sin(camYaw)*cp,ey+Math.sin(camPitch),P.z+Math.cos(camYaw)*cp);
     }
@@ -52,8 +52,7 @@ function frame(){
     const R=Math.hypot(dist0,ht0),ang=clamp(Math.atan2(ht0,dist0)+camTpTilt,0.03,1.35),dist=R*Math.cos(ang),ht=R*Math.sin(ang);
     let cx=camT.x-camFwd.x*dist,cz=camT.z-camFwd.z*dist;
     let cy=Math.max(camT.y+ht,H(cx,cz)+1.2);
-    if(S.inside){const l=cabL(cx,cz),w=cabW(clamp(l.x,-CAB_W/2+0.3,CAB_W/2-0.3),clamp(l.z,-CAB_D/2+0.3,CAB_D/2-0.3));cx=w.x;cz=w.z;cy=Math.min(cy,CAMP_H+CAB_H-0.25);}   // la caméra reste dans la cabane
-    else if(S.inShack){const q=shackCamClamp(cx,cy,cz);cx=q.x;cy=q.y;cz=q.z;}
+    if(S.inShack){const q=shackCamClamp(cx,cy,cz);cx=q.x;cy=q.y;cz=q.z;}
     else if(typeof camWallPush==='function'){const q=camWallPush(camT,cx,cy,cz,dt);cx=q.x;cy=q.y;cz=q.z;}
     pcam.position.set(cx,cy,cz);
     // Vue basse : on regarde un peu devant; plus la caméra monte, plus elle vise le joueur lui-même (pivot autour de lui)

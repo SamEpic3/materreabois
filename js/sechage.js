@@ -91,7 +91,7 @@ function makeMeterModel(){
 
 /* ----- Ce qu'on voit à l'écran ----- */
 {const _ctx=context;context=function(){
-  const r=_ctx();if(!r||S.mode!=='foot'||S.inside)return r;
+  const r=_ctx();if(!r||S.mode!=='foot')return r;
   // On porte une bûche : son état (et l'humidité exacte avec l'humidimètre)
   if(P.carry&&isFirewood(P.carry)&&!r.info)r.info=`Bûche ${dryTxt(P.carry,true)}`+(P.carry.split?' · fendue':'');
   // Près d'un abri ou d'une corde : combien de bûches sont sèches

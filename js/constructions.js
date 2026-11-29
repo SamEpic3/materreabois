@@ -1,5 +1,5 @@
 /* Constructions placées librement : feu de camp, abri à bois, bouilloire à sirop, barbecue.
-   On peut en avoir plusieurs, les déplacer et les démolir (à partir de « Projets du camp », à la porte de la cabane). */
+   On peut en avoir plusieurs, les déplacer et les démolir (à partir du catalogue, touche B). */
 S.builds=[];                       // {k, x, z, rot, ...état propre au type}
 const CAMPFIRE_MAX=900;
 // Abri à bois : deux rangées (2 cordes de 3 pi de profond), 8 bûches de large, 5 rangs de haut
@@ -297,14 +297,14 @@ const pickDot=new T.Mesh(new T.RingGeometry(0.12,0.25,16),new T.MeshBasicMateria
 pickDot.rotation.x=-Math.PI/2;pickDot.renderOrder=31;pickDot.visible=false;scene.add(pickDot);
 function startPick(action){
   closeProjects();
-  if(!S.builds.length){toast('Aucune construction à '+(action==='move'?'déplacer':'démolir'));return;}
+  if(!S.builds.some(b=>!KINDS[b.k].fixed)){toast('Aucune construction à '+(action==='move'?'déplacer':'démolir'));return;}
   S.mode='pick';P.pick={action,cx:P.x,cz:P.z,sel:null};enterMapMode();
 }
 function closePick(){P.pick=null;pickRing.visible=pickDot.visible=false;exitMapMode();}
 function footR(b){return KINDS[b.k].foot.reduce((m,f)=>Math.max(m,Math.hypot(f[0],f[1])+f[2]),0);}
 function updatePick(){
   const pk=P.pick;if(!pk){pickRing.visible=pickDot.visible=false;return;}
-  let best=null,bd=1e9;S.builds.forEach(b=>{const d=Math.hypot(pk.cx-b.x,pk.cz-b.z);if(d<footR(b)+0.5&&d<bd){bd=d;best=b;}});
+  let best=null,bd=1e9;S.builds.forEach(b=>{if(KINDS[b.k].fixed)return;const d=Math.hypot(pk.cx-b.x,pk.cz-b.z);if(d<footR(b)+0.5&&d<bd){bd=d;best=b;}});
   pk.sel=best;
   pickDot.visible=true;pickDot.position.set(pk.cx,H(pk.cx,pk.cz)+0.1,pk.cz);
   pickRing.visible=!!best;
@@ -320,7 +320,7 @@ function demolish(b){
   pendingDemo=null;
   despawnBuild(b);S.builds.splice(S.builds.indexOf(b),1);refreshCampDirt();
   S.money+=refundOf(b);J.demo(kdName(b.k),refundOf(b));toast(`${kd.icon} ${kd.name} démoli : +${refundOf(b)} $`);
-  if(!S.builds.length)closePick();
+  if(!S.builds.some(b=>!KINDS[b.k].fixed))closePick();
 }
 function pickContext(){
   const pk=P.pick,b=pk.sel;let act=null;
