@@ -25,7 +25,7 @@ function armchairModel(){const g=new T.Group(),c=mat(0x7a3b2e);
   g.add(mesh([bx(0.57,0.12,0.6,0,0.48,0.08)],mat(0x9a5040)));g.add(mesh(legs4(0.8,0.75,0.1,0.07),FW));return g;}
 function stoveModel(){const g=new T.Group();
   g.add(mesh([new T.CylinderGeometry(0.27,0.27,0.62,12).translate(0,0.6,0),new T.CylinderGeometry(0.3,0.3,0.05,12).translate(0,0.93,0),bx(0.3,0.3,0.04,0,0.6,0.27),...legs4(0.4,0.4,0.3,0.05)],FDK));
-  g.add(mesh([new T.CylinderGeometry(0.06,0.06,1.5,8).translate(0,1.68,0),new T.CylinderGeometry(0.09,0.09,0.06,8).translate(0,2.38,0)],FMT));
+  g.add(mesh([new T.CylinderGeometry(0.06,0.06,1.0,8).translate(0,1.43,0),new T.CylinderGeometry(0.06,0.06,0.9,8).rotateX(Math.PI/2).translate(0,1.93,-0.42),new T.SphereGeometry(0.075,8,6).translate(0,1.93,0)],FMT));
   const door=new T.Mesh(new T.BoxGeometry(0.24,0.2,0.02).translate(0,0.6,0.285),new T.MeshBasicMaterial({color:0x5a2a14}));g.add(door);return g;}
 function shelfModel(){const g=new T.Group(),cols=[0xa8503a,0x3a6a8a,0x6a8a3a,0xc9a84a,0x7a4a8a];
   g.add(mesh([bx(0.04,1.9,0.34,-0.58,0.95,0),bx(0.04,1.9,0.34,0.58,0.95,0),bx(1.2,1.9,0.02,0,0.95,-0.16),...[0.04,0.5,0.95,1.4,1.88].map(y=>bx(1.2,0.04,0.34,0,y,0))],FW));
@@ -79,7 +79,7 @@ function furnWorld(b,f){
 /* ----- Poêle : toujours à côté de la cheminée (ou dans le coin du fond s'il n'y en a pas) ----- */
 function stovePos(b){
   const kd=KINDS[b.k],W=kd.rect[0]*2,D=kd.rect[1]*2,s=typeof CAB_TYPES!=='undefined'?CAB_TYPES[b.k]:null;
-  if(s&&s.chim)return [-W/2+1.2,-D/4];
+  if(s&&s.chim)return [-W/2+1.2,-D/4+0.85];
   const [hw,hd]=usableHalf(b);return [-hw+0.55,-hd+0.55];
 }
 /* ----- Sièges et lits ----- */

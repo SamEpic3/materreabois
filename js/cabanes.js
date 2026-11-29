@@ -65,6 +65,12 @@ function buildGableCabin(s){
   const fx=openingsX(W,doorX,Math.max(2.6,W/4));fx.forEach(x=>{win(x,f+0.19,0,1.1);win(x,-f-0.19,Math.PI,1.1);});
   for(let z=-D/2+1.4;z<=D/2-1.4+0.01;z+=Math.max(2.6,D/3)){win(W/2+0.19,z,Math.PI/2,1.0);win(-W/2-0.19,z,-Math.PI/2,1.0);}
   g.add(new T.Mesh(mergeGeos(wf),mat(0xe8e0cc)),new T.Mesh(mergeGeos(wg),CABIN_WIN));
+  // Même porte et mêmes fenêtres vus de l'intérieur (les rondins les cachent autrement)
+  { const i=0.2,dgi=doorGeo(1.1,2.2,doorX,f-i,Math.PI);g.add(new T.Mesh(dgi.door,mat(0x6a4426)),new T.Mesh(dgi.frame,mat(0x4d3220)),new T.Mesh(dgi.knob,mat(0x2a2a2a)));
+    const wfi=[],wgi=[],wi=(x,z,ry2,w)=>{const ww=windowGeo(w,0.95,x,1.6,z,ry2);wfi.push(ww.frame);wgi.push(ww.glass);};
+    fx.forEach(x=>{wi(x,f-i,Math.PI,1.1);wi(x,-f+i,0,1.1);});
+    for(let z=-D/2+1.4;z<=D/2-1.4+0.01;z+=Math.max(2.6,D/3)){wi(W/2-i,z,-Math.PI/2,1.0);wi(-W/2+i,z,Math.PI/2,1.0);}
+    g.add(new T.Mesh(mergeGeos(wfi),mat(0xe8e0cc)),new T.Mesh(mergeGeos(wgi),CABIN_WIN)); }
   // Cheminée(s) de pierres, dans le toit
   const chim=[];if(s.chim)chim.push([-W/2+1.2,-D/4]);if(s.chim2)chim.push([W/2-1.2,-D/4]);
   chim.forEach(([cx,cz],i)=>rg.add(new T.Mesh(stoneStack(0.7,0.7,ridge+0.9,cx,0,cz,9+i),new T.MeshPhongMaterial({color:0x8d8a84,flatShading:true,vertexColors:true,shininess:3}))));
@@ -122,6 +128,11 @@ function buildAFrame(s){
   const wf=[],wg=[];[[-1.4,1.75,0.8,1.1],[1.4,1.75,0.8,1.1],[0,3.15,1.7,1.0],[0,4.4,0.6,0.8]].forEach(([x,y,w,h])=>{const ww=windowGeo(w,h,x,y,f+0.07,0);wf.push(ww.frame);wg.push(ww.glass);});
   const wb=windowGeo(1.4,1.0,0,2.0,-f-0.07,Math.PI);wf.push(wb.frame);wg.push(wb.glass);
   g.add(new T.Mesh(mergeGeos(wf),mat(0xe8e0cc)),new T.Mesh(mergeGeos(wg),CABIN_WIN));
+  { // Porte et fenêtres vues de l'intérieur (le mur du pignon les cache sinon)
+    const dgi=doorGeo(1.1,2.2,0,f-0.08,Math.PI);g.add(new T.Mesh(dgi.door,mat(0x6a4426)),new T.Mesh(dgi.frame,mat(0x4d3220)),new T.Mesh(dgi.knob,mat(0x2a2a2a)));
+    const wfi=[],wgi=[];[[-1.4,1.75,0.8,1.1],[1.4,1.75,0.8,1.1],[0,3.15,1.7,1.0],[0,4.4,0.6,0.8]].forEach(([x,y,w,h])=>{const ww=windowGeo(w,h,x,y,f-0.08,Math.PI);wfi.push(ww.frame);wgi.push(ww.glass);});
+    const wbi=windowGeo(1.4,1.0,0,2.0,-f+0.08,0);wfi.push(wbi.frame);wgi.push(wbi.glass);
+    g.add(new T.Mesh(mergeGeos(wfi),mat(0xe8e0cc)),new T.Mesh(mergeGeos(wgi),CABIN_WIN)); }
   // Terrasse devant
   const dep=s.porch,rp=[];g.add(new T.Mesh(new T.BoxGeometry(W,0.18,dep).translate(0,0.09,f+dep/2),deckMat()));
   [-W/2+0.1,W/2-0.1].forEach(x=>{rp.push(new T.BoxGeometry(0.07,0.07,dep-0.1).translate(x,0.95,f+dep/2));for(let z=f+0.2;z<f+dep-0.05;z+=0.22)rp.push(new T.BoxGeometry(0.04,0.62,0.04).translate(x,0.62,z));});
@@ -132,6 +143,7 @@ function buildAFrame(s){
   return {g,rg,lamps,cols,doorX:0,top:Hr+2.8,mx:0,wallsRect:[W/2,D/2],front:f,aFrame:true,inW:W/2-0.7};
 }
 
+CABIN_WIN.side=T.DoubleSide;   // les vitres se voient aussi de l'intérieur
 const cabBuild=(k,s)=>s.walls==='a'?buildAFrame(s):buildGableCabin(s);
 function cabModel(k){const m=cabBuild(k,CAB_TYPES[k]);return m.g;}
 
