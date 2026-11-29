@@ -450,6 +450,7 @@ function updateLabels(fx,fz){
 label('Camp',CABIN.x,CAMP_H+7.4,CABIN.z,14);
 /* ---------- Village ---------- */
 const VROT=Math.atan2(CAMP.x-VILLAGE.x,CAMP.z-VILLAGE.z);
+const VBOX=[];   // empreintes des bâtiments du village (repère du village) : sert à garder la caméra dehors
 const VF={x:Math.sin(VROT),z:Math.cos(VROT)},VR={x:Math.cos(VROT),z:-Math.sin(VROT)};
 function vpos(lx,lz){return {x:VILLAGE.x+VR.x*lx+VF.x*lz,z:VILLAGE.z+VR.z*lx+VF.z*lz};}
 function bldCols(lx,lz,hw,hd){for(let a=-hw+1.4;a<=hw-1.39;a+=Math.max(0.01,(2*hw-2.8)/Math.max(1,Math.round((2*hw-2.8)/2.4))))for(let b=-hd+1.4;b<=hd-1.39;b+=Math.max(0.01,(2*hd-2.8)/Math.max(1,Math.round((2*hd-2.8)/2.4)))){const p=vpos(lx+a,lz+b);addCol(p.x,p.z,1.55);}}
@@ -467,7 +468,7 @@ const VIL_POOL=new T.MeshBasicMaterial({map:canvasTex(64,64,(c,w,h)=>{const g=c.
   const colL=(lx,lz,r)=>{const p=vpos(lx,lz);addCol(p.x,p.z,r);};
   // Repère local d'un bâtiment (x, z) -> repère du village (lx, lz)
   const BL=(lx,lz,r)=>{const c=Math.round(Math.cos(r)),s=Math.round(Math.sin(r));const at=(x,z)=>[lx+x*c+z*s,lz-x*s+z*c];
-    return {at,c:(x,z,rad)=>{const q=at(x,z);colL(q[0],q[1],rad);},b:(x,z,hw,hd)=>{const q=at(x,z);s?bldCols(q[0],q[1],hd,hw):bldCols(q[0],q[1],hw,hd);}};};
+    return {at,c:(x,z,rad)=>{const q=at(x,z);colL(q[0],q[1],rad);},b:(x,z,hw,hd)=>{const q=at(x,z);VBOX.push(s?[q[0],q[1],hd,hw]:[q[0],q[1],hw,hd]);s?bldCols(q[0],q[1],hd,hw):bldCols(q[0],q[1],hw,hd);}};};
   const LEFT=Math.PI/2,RIGHT=-Math.PI/2;
   const wood=vmat(0x7a5232),trim=vmat(0xf6f1e4),dark=vmat(0x3b2a1e),gold=vmat(0xc9a84a),black=vmat(0x222222);
 

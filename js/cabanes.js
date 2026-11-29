@@ -218,17 +218,22 @@ const MODE_NEXT={auto:'on',on:'off',off:'auto'},MODE_TXT={auto:'Auto',on:'Ouvert
 
 /* ----- Caméra à la 3e personne : elle ne traverse pas les murs des cabanes (vue de l'extérieur) ----- */
 function camBoxes(){
-  const out=[{x:CABIN.x,z:CABIN.z,rot:0,hw:CAB_W/2,hd:CAB_D/2,top:CAMP_H+6.2}];
-  S.builds.forEach(b=>{if(!b._o)return;
-    if(KINDS[b.k]&&KINDS[b.k].cabinKw)out.push({x:b.x,z:b.z,rot:b.rot||0,hw:KINDS[b.k].rect[0],hd:KINDS[b.k].rect[1],top:H(b.x,b.z)+SOCK[b.k][1]-2.8});
-    else if(b.k==='evapo')out.push({x:b.x,z:b.z,rot:b.rot||0,hw:SUC_W/2,hd:SUC_D/2,top:H(b.x,b.z)+SUC_H+SUC_RISE});});
+  // Boîtes orientées : centre, axes locaux u (x) et v (z), demi-dimensions, hauteur du dessus
+  const rot=(x,z,r,hw,hd,top)=>({x,z,ux:Math.cos(r),uz:-Math.sin(r),vx:Math.sin(r),vz:Math.cos(r),hw,hd,top});
+  const out=[rot(CABIN.x,CABIN.z,0,CAB_W/2,CAB_D/2,CAMP_H+6.2)];
+  S.builds.forEach(b=>{if(!b._o)return;const r=b.rot||0,h=H(b.x,b.z);
+    if(KINDS[b.k]&&KINDS[b.k].cabinKw)out.push(rot(b.x,b.z,r,KINDS[b.k].rect[0],KINDS[b.k].rect[1],h+SOCK[b.k][1]-2.8));
+    else if(b.k==='evapo')out.push(rot(b.x,b.z,r,SUC_W/2,SUC_D/2,h+SUC_H+SUC_RISE));
+    else if(b.k==='garage')out.push(rot(b.x,b.z,r,GAR_W/2,GAR_D/2,h+GAR_H+2));
+    else if(b.k==='becosse')out.push(rot(b.x,b.z,r,0.8,0.8,h+2.6));});
+  VBOX.forEach(([lx,lz,hw,hd])=>{const p=vpos(lx,lz);out.push({x:p.x,z:p.z,ux:VR.x,uz:VR.z,vx:VF.x,vz:VF.z,hw,hd,top:VIL_H+11});});
   return out;
 }
 let camPushK=1;
 function camWallPush(t,cx,cy,cz,dt){
   const sx=t.x,sy=t.y+1.5,sz=t.z,boxes=camBoxes().filter(q=>Math.hypot(q.x-cx,q.z-cz)<Math.max(q.hw,q.hd)*1.5+3||Math.hypot(q.x-sx,q.z-sz)<Math.max(q.hw,q.hd)*1.5+3);
   if(S.inside||S.inShack||!boxes.length){camPushK=1;return {x:cx,y:cy,z:cz};}
-  const inb=(q,x,y,z,m)=>{if(y>q.top)return false;const c=Math.cos(q.rot),s=Math.sin(q.rot),dx=x-q.x,dz=z-q.z,lx=c*dx-s*dz,lz=s*dx+c*dz;return Math.abs(lx)<q.hw+m&&Math.abs(lz)<q.hd+m;};
+  const inb=(q,x,y,z,m)=>{if(y>q.top)return false;const dx=x-q.x,dz=z-q.z,lx=q.ux*dx+q.uz*dz,lz=q.vx*dx+q.vz*dz;return Math.abs(lx)<q.hw+m&&Math.abs(lz)<q.hd+m;};
   const hit=k=>{const x=sx+(cx-sx)*k,y=sy+(cy-sy)*k,z=sz+(cz-sz)*k;return boxes.some(q=>inb(q,x,y,z,0.4)&&!inb(q,sx,sy,sz,0));};
   let target=1;
   if(hit(1)||boxes.some(q=>{for(let i=1;i<20;i++)if(hit(i/20))return true;return false;})){
