@@ -70,7 +70,8 @@ const furnRad=k=>FURN[k].circ.reduce((m,c)=>Math.max(m,Math.hypot(c[0],c[1])+c[2
 const cabOf=id=>S.builds.find(b=>b.id===id&&b._o);
 const curCab=()=>S.inShack&&KINDS[S.inShack.k]&&KINDS[S.inShack.k].cabinKw?S.inShack:null;
 function lampLoad(b){const mine=S.furn.filter(f=>f.cab===b.id);return (SKY.day<0.55?mine.filter(f=>f.k==='lampe').length*LAMP_KW:0)+mine.filter(f=>f.k==='frigo').length*FURN.frigo.kw;}
-const cabPowered=b=>!!(b&&b.mast&&ELEC.nets.get(b.id)&&ELEC.nets.get(b.id).powered);
+const fridgeLoad=b=>S.furn.filter(f=>f.cab===b.id&&f.k==='frigo').length*FURN.frigo.kw;
+const cabPowered=b=>!!(b&&b.mast&&ELEC.nets.get(b.id)&&ELEC.nets.get(b.id).fridgeOn);   // frigo : prioritaire sur les lanternes
 
 /* ----- Rangement : coffre, commode (tout) et frigo (viande et poisson, branché) ----- */
 const FOOD_KINDS=['fish','cooked','meat'];

@@ -46,6 +46,8 @@ function stepNets(dt){
   const comps=computeNets(),host=leadsWorld();
   comps.forEach(c=>{
     c.load=c.cabins.reduce((t,b)=>t+(cabWants(b)?KINDS[b.k].cabinKw:0)+(typeof lampLoad==='function'?lampLoad(b):0),0);
+    c.fridgeLoad=typeof fridgeLoad==='function'?c.cabins.reduce((t,b)=>t+fridgeLoad(b),0):0;   // le frigo passe avant les lanternes
+    c.fridgeOn=c.prod>=c.fridgeLoad-1e-6&&(c.prod>0||c.stored>0.01)||c.stored>0.01;
     c.powered=c.load===0?(c.prod>0||c.stored>0.01):(c.prod>=c.load-1e-6||c.stored>0.01);
     if(!host||dt<=0)return;
     let e=(c.prod-c.load)*dt/HOUR_S;
