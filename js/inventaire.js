@@ -101,15 +101,20 @@ invEl.innerHTML=`<div class="card"><button id="invClose" class="xclose" title="F
   <h1>🎒 Inventaire <button id="invLook" class="lookBtn">👕 Apparence</button></h1><div class="money" id="invInfo">Touche un objet pour le prendre, puis une case pour le poser</div>
   <div class="invLbl">En main (1 à 6)</div><div class="invGrid" id="invHot"></div>
   <div class="invLbl">Rangement</div><div class="invGrid" id="invBag"></div>
+  <div id="invBoxWrap" class="hidden"><div class="invLbl" id="invBoxLbl"></div><div class="invGrid" id="invBox"></div></div>
   <div class="invBtns"><button id="invDrop" disabled>Déposer par terre</button><button id="invHalf" disabled>Séparer en deux</button></div></div>`;
 $('app').appendChild(invEl);
 const cursorEl=document.createElement('div');cursorEl.id='invCursor';cursorEl.className='hidden';$('app').appendChild(cursorEl);
-const INVC={item:null,from:-1,drag:false,downAt:-1};
+const INVC={item:null,from:-1,drag:false,downAt:-1,box:null};   // box : meuble de rangement ouvert {title,arr,ok(item),put,note}
+const slotGet=i=>i<INV_N?INV[i]:(INVC.box?INVC.box.arr[i-INV_N]:null);
+const slotSet=(i,v)=>{if(i<INV_N)INV[i]=v;else if(INVC.box)INVC.box.arr[i-INV_N]=v;};
+function boxAccepts(it){const b=INVC.box;if(!b)return false;if(!b.put){toast(b.note||'Impossible de ranger ici pour l\'instant');return false;}if(b.ok&&!b.ok(it)){toast(b.refuse||'Ça ne va pas là-dedans');return false;}return true;}
+function openBox(box){if(S.mode!=='foot'&&S.mode!=='sit')return;INVC.box=box;invEl.classList.remove('hidden');renderInv();for(const k in keys)keys[k]=false;}
 function invOpen(){return !invEl.classList.contains('hidden');}
 function openInv(){if(S.mode!=='foot'&&S.mode!=='sit')return;invEl.classList.remove('hidden');renderInv();for(const k in keys)keys[k]=false;}
 function closeInv(){
   if(INVC.item){const left=invAdd(INVC.item);if(left)dropItem(left,P.x,P.z);INVC.item=null;}
-  cursorEl.classList.add('hidden');invEl.classList.add('hidden');renderInv();
+  INVC.box=null;cursorEl.classList.add('hidden');invEl.classList.add('hidden');renderInv();
 }
 function renderInv(){
   renderHotbar();
@@ -117,6 +122,9 @@ function renderInv(){
   const fill=(el,a,b)=>{el.innerHTML='';for(let i=a;i<b;i++){const it=INV[i],s=document.createElement('div');s.className='islot'+(i===S.hot?' on':'');s.dataset.i=i;
     s.innerHTML=itemIcon(it)+(it&&it.n>1?`<span class="n">${it.n}</span>`:'');el.appendChild(s);}};
   fill($('invHot'),0,HOT_N);fill($('invBag'),HOT_N,INV_N);
+  {const bx=INVC.box,w=$('invBoxWrap');w.classList.toggle('hidden',!bx);
+   if(bx){$('invBoxLbl').textContent=bx.title;const el=$('invBox');el.innerHTML='';bx.arr.forEach((it,j)=>{const s=document.createElement('div');s.className='islot';s.dataset.i=INV_N+j;
+     s.innerHTML=itemIcon(it)+(it&&it.n>1?`<span class="n">${it.n}</span>`:'');el.appendChild(s);});}}
   const c=INVC.item;
   $('invDrop').disabled=!c;$('invHalf').disabled=!(c&&c.n>1);
   $('invInfo').textContent=c?`En main : ${itemLabel(c)}${c.w?' — '+fishInfo(c):''} · touche une case pour le poser`:'Touche un objet pour le prendre, puis une case pour le poser';
@@ -124,10 +132,11 @@ function renderInv(){
 }
 // Poser l'objet du curseur dans la case i (empile, ou échange)
 function placeAt(i){
-  const c=INVC.item,s=INV[i];if(!c)return;
-  if(!s){INV[i]=c;INVC.item=null;}
+  const c=INVC.item,s=slotGet(i);if(!c)return;
+  if(i>=INV_N&&!boxAccepts(c))return;
+  if(!s){slotSet(i,c);INVC.item=null;}
   else if(canStack(s,c)){const st=itemDef(s.id).stack,n=Math.min(st-s.n,c.n);s.n+=n;if(c.w)s.w=(s.w||[]).concat(c.w.splice(0,n));c.n-=n;if(c.n<=0)INVC.item=null;}
-  else{INV[i]=c;INVC.item=s;}
+  else{slotSet(i,c);INVC.item=s;}
   syncTool();renderInv();
 }
 function slotAt(x,y){const el=document.elementFromPoint(x,y);const s=el&&el.closest&&el.closest('.islot');return s?+s.dataset.i:-1;}
@@ -135,8 +144,8 @@ invEl.addEventListener('pointerdown',e=>{
   const i=slotAt(e.clientX,e.clientY);if(i<0)return;e.preventDefault();
   moveCursor(e);
   if(INVC.item){placeAt(i);INVC.drag=false;return;}
-  if(!INV[i])return;
-  INVC.item=INV[i];INV[i]=null;INVC.from=i;INVC.drag=true;INVC.downAt=i;syncTool();renderInv();
+  if(!slotGet(i))return;
+  INVC.item=slotGet(i);slotSet(i,null);INVC.from=i;INVC.drag=true;INVC.downAt=i;syncTool();renderInv();
 });
 function moveCursor(e){cursorEl.style.left=e.clientX+'px';cursorEl.style.top=e.clientY+'px';}
 addEventListener('pointermove',e=>{if(INVC.item)moveCursor(e);});
