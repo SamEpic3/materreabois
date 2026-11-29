@@ -193,6 +193,8 @@ function cabLit(b){const n=ELEC.nets.get(b.id);return !!(cabWants(b)&&n&&n.power
 const insideCab=b=>{const c=Math.cos(b.rot||0),s=Math.sin(b.rot||0),dx=P.x-b.x,dz=P.z-b.z,lx=c*dx-s*dz,lz=s*dx+c*dz,[hw,hd]=KINDS[b.k].rect;return Math.abs(lx)<hw-0.2&&Math.abs(lz)<hd-0.2;};
 {const _uc=updateCamp;updateCamp=function(dt){
   _uc(dt);
+  {const cs=S.builds.filter(b=>b.k==='camp');   // un seul camp : on garde celui qui a un mât
+   if(cs.length>1){const keep=cs.find(b=>b.mast)||cs[0];cs.forEach(b=>{if(b!==keep){despawnBuild(b);S.builds.splice(S.builds.indexOf(b),1);}});}}
   if(!S.builds.some(b=>b.k==='camp'))addBuild('camp',{x:CABIN.x,z:CABIN.z,rot:0},{id:'camp'});   // la cabane du camp existe toujours
   let best=null,bd=1e9;
   cabins().forEach(b=>{const o=b._o;

@@ -191,6 +191,7 @@ function despawnBuild(b){
   delete b._o;
 }
 function addBuild(k,pos,state){
+  if(state&&state.id){const old=S.builds.find(x=>x.id===state.id);if(old){despawnBuild(old);S.builds.splice(S.builds.indexOf(old),1);}}   // jamais deux constructions avec la même identité
   const b=Object.assign({k,x:pos.x,z:pos.z,rot:pos.rot||0},KINDS[k].init(),state||{});b.id=b.id||uid();
   S.builds.push(b);spawnBuild(b);refreshCampDirt();return b;
 }
