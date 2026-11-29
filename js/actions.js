@@ -72,6 +72,7 @@ function context(){
   }else if(cutLocked()){
     const k=P.cut;preview={pc:k.pc,d:k.d,locked:true};
     act={label:`Tronçonner (${Math.round(k.work*TOOL.cut)}/${TOOL.cut}) à ${ftin(k.d)}`,fn:cutStroke,cool:true};
+    act2=carryable(k.pc)&&!P.carry?{label:`Prendre (${ftin(k.pc.len)})`,fn:()=>{const q=k.pc;P.cut=null;pickUp(q);}}:{label:'Annuler la coupe',fn:()=>{P.cut=null;}};
     info=`Coupe à ${ftin(k.d)} : ${kindOf(k.d)}`;
   }else{
     const np=nearestPiece();
