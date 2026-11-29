@@ -4,6 +4,8 @@
    - On prend le bout du fil près du dévidoir, on marche en le déroulant, et on le branche sur un poteau, l'éolienne ou un panneau.
    Un fil relie deux prises; la longueur déroulée est retirée du dévidoir. */
 const SPOOL_LEN=150,SPOOL_PRICE=260,WIRE_MAX=25,POLE_PRICE=85,POLE_H=7;
+const TUBE_LEN=100,TUBE_PRICE=220,TUBE_MAX=30;   // dévidoir de tuyau (tubulure de l'érablière : tubulure.js)
+const spoolMax=s=>s&&s.kind==='tuyau'?TUBE_LEN:SPOOL_LEN;
 const SOCK_KINDS=['poteau','eolienne','solaire'];     // les prises (les cabanes seulement une fois leur mât acheté)
 S.spools=[];   // {id,x,z,rot,len,on:null|{t:'v'|'t',id}}
 S.wires=[];    // {id,a,b}  (a et b : identifiants de constructions)
@@ -42,9 +44,9 @@ function nearSocket(){
 
 /* ----- Dévidoir : bobine de bois couchée sur un support en A, arbre qui la traverse ----- */
 const SP_R=0.52;
-function makeSpoolModel(){
+function makeSpoolModel(kind){
   const g=new T.Group(),wood=new T.MeshPhongMaterial({color:0x9c7a4c,flatShading:true,shininess:4}),dark=new T.MeshPhongMaterial({color:0x6e5232,flatShading:true}),
-        steel=new T.MeshPhongMaterial({color:0x8e9296,shininess:50}),cab=new T.MeshPhongMaterial({color:0x1f2226,shininess:25,flatShading:true});
+        steel=new T.MeshPhongMaterial({color:0x8e9296,shininess:50}),cab=new T.MeshPhongMaterial({color:kind==='tuyau'?0x2f6fd0:0x1f2226,shininess:25,flatShading:true});
   // Deux triangles (supports en A) de chaque côté, reliés par des traverses au sol
   const fr=[];[-0.46,0.46].forEach(x=>{
     fr.push(new T.BoxGeometry(0.05,0.07,0.9).rotateX(0).translate(x,0.035,0));                                            // patin
@@ -62,10 +64,10 @@ function makeSpoolModel(){
   g.add(drum);g.userData.drum=drum;g.userData.wound=wound;
   return g;
 }
-function setSpoolLook(s){const w=s._m&&s._m.userData.wound;if(!w)return;const k=clamp(s.len/SPOOL_LEN,0,1),r=0.205+(SP_R-0.07-0.205)*k;w.scale.set(1,Math.max(0.01,r),Math.max(0.01,r));w.visible=s.len>0.5;}
+function setSpoolLook(s){const w=s._m&&s._m.userData.wound;if(!w)return;const k=clamp(s.len/spoolMax(s),0,1),r=0.205+(SP_R-0.07-0.205)*k;w.scale.set(1,Math.max(0.01,r),Math.max(0.01,r));w.visible=s.len>0.5;}
 function addSpool(o){
-  const s={id:o.id||uid(),x:o.x,z:o.z,rot:o.rot||0,len:o.len==null?SPOOL_LEN:o.len,on:o.on||null};
-  s._m=makeSpoolModel();shadows(s._m);scene.add(s._m);S.spools.push(s);setSpoolLook(s);s._sig='';return s;
+  const s={id:o.id||uid(),kind:o.kind||'fil',x:o.x,z:o.z,rot:o.rot||0,len:0,on:o.on||null};s.len=o.len==null?spoolMax(s):o.len;
+  s._m=makeSpoolModel(s.kind);shadows(s._m);scene.add(s._m);S.spools.push(s);setSpoolLook(s);s._sig='';return s;
 }
 function removeSpool(s){const i=S.spools.indexOf(s);if(i>=0)S.spools.splice(i,1);if(s._m&&s._m.parent)s._m.parent.remove(s._m);}
 function hostOf(on){
@@ -109,7 +111,7 @@ function updateWires(dt){
 let heldMesh=null;
 function wireStart(){
   const f=P.wire&&P.wire.from;if(!f)return null;
-  if(f.build){const b=buildById(f.build);return b?socketPos(b):null;}
+  if(f.build){if(P.wire.kind==='tuyau')return typeof tubeNodePos==='function'?tubeNodePos(f.build):null;const b=buildById(f.build);return b?socketPos(b):null;}
   const s=spoolById(f.spool);if(!s)return null;spoolWorld(s);return new T.Vector3(s.x,(s.on?H(s.x,s.z)+1.6:H(s.x,s.z)+0.65),s.z);
 }
 function hideHeld(){if(heldMesh){scene.remove(heldMesh);heldMesh.geometry.dispose();heldMesh=null;}}
@@ -119,14 +121,14 @@ function updateHeld(){
   if(S.mode!=='foot'||P.carry||P.cut||S.inShack){dropWire('Tu as lâché le fil');return;}
   const a=wireStart();if(!a){dropWire();return;}
   const hand=new T.Vector3(P.x,H(P.x,P.z)+1.0,P.z);
-  hideHeld();heldMesh=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(wireCurve(a,hand,8)),16,0.02,4,false),WIRE_MAT);scene.add(heldMesh);
+  const tub=P.wire.kind==='tuyau';hideHeld();heldMesh=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(tub?tubeCurve(a,hand,8):wireCurve(a,hand,8)),16,tub?0.035:0.02,5,false),tub?TUBE_MAT:WIRE_MAT);scene.add(heldMesh);
 }
 
 /* ----- Actions ----- */
-function spoolNear(r){let best=null,bd=r;S.spools.forEach(s=>{spoolWorld(s);const d=Math.hypot(P.x-s.x,P.z-s.z);if(d<bd){bd=d;best=s;}});return best;}
+function spoolNear(r,kind){let best=null,bd=r;S.spools.forEach(s=>{if(kind&&(s.kind||'fil')!==kind)return;spoolWorld(s);const d=Math.hypot(P.x-s.x,P.z-s.z);if(d<bd){bd=d;best=s;}});return best;}
 function grabWire(s){
   if(s.len<1){toast('Le dévidoir est vide');return;}
-  P.wire={from:{spool:s.id},spool:s.id};toast('Fil en main : marche pour le dérouler, puis branche-le sur une prise');
+  P.wire={from:{spool:s.id},spool:s.id,kind:s.kind||'fil'};toast(s.kind==='tuyau'?'Tuyau en main : marche pour le dérouler, puis branche-le sur la cuve ou une chaudière':'Fil en main : marche pour le dérouler, puis branche-le sur une prise');
 }
 function loadSpool(s,tg){s.on={t:tg.t,id:tg.id};toast(`Dévidoir chargé sur ${tg.name}`);}
 function unloadSpool(s){
@@ -153,12 +155,12 @@ function plugWire(b){
     if(d>sp.len){toast(`Il ne reste que ${Math.floor(sp.len)} m de fil, il en faut ${Math.ceil(d)} m`);return;}
     sp.len-=d;setSpoolLook(sp);toast(`Fil attaché (${Math.round(d)} m déroulés) · va vers une autre prise`);
   }
-  P.wire={from:{build:b.id},spool:w.spool};
+  P.wire={from:{build:b.id},spool:w.spool,kind:'fil'};
 }
 function unplugWires(b){
   const mine=S.wires.filter(w=>w.a===b.id||w.b===b.id);if(!mine.length)return;
   let back=0;mine.forEach(w=>{const a=buildById(w.a),c=buildById(w.b);if(a&&c)back+=wireLen(a,c);if(w._m)scene.remove(w._m);S.wires.splice(S.wires.indexOf(w),1);});
-  const sp=spoolNear(15);if(sp){sp.len=Math.min(SPOOL_LEN,sp.len+back);setSpoolLook(sp);toast(`Fil retiré : ${Math.round(back)} m rembobinés`);}else toast('Fil retiré (aucun dévidoir près d\'ici pour le rembobiner)');
+  const sp=spoolNear(15,'fil');if(sp){sp.len=Math.min(SPOOL_LEN,sp.len+back);setSpoolLook(sp);toast(`Fil retiré : ${Math.round(back)} m rembobinés`);}else toast('Fil retiré (aucun dévidoir près d\'ici pour le rembobiner)');
 }
 
 {const _ctx=context;context=function(){
@@ -167,20 +169,22 @@ function unplugWires(b){
   const put=(slot,a)=>{if(!r[slot]){r[slot]=a;return true;}return false;};
   const sp=spoolNear(2.6),sk=nearSocket();
   if(P.wire){
-    const w=P.wire,spl=spoolById(w.spool);
-    if(sk&&(!w.from.build||w.from.build!==sk.id)){r.act={label:'Brancher le fil ici',fn:()=>plugWire(sk)};}
+    const w=P.wire,spl=spoolById(w.spool),tub=w.kind==='tuyau',tk=tub?nearTubeNode():null;
+    if(tub&&tk&&(!w.from.build||w.from.build!==tk.id)){r.act={label:'Brancher le tuyau ici',fn:()=>plugTube(tk)};}
+    else if(tub){}
+    else if(sk&&(!w.from.build||w.from.build!==sk.id)){r.act={label:'Brancher le fil ici',fn:()=>plugWire(sk)};}
     else if(sp&&sp.id===w.spool&&!w.from.build){r.act={label:'Remettre le fil sur le dévidoir',fn:()=>dropWire('Fil remis sur le dévidoir')};}
     else if(sp&&sp.id===w.spool){r.act={label:'Rembobiner le fil',fn:()=>dropWire('Fil rembobiné')};}
-    if(!r.act2)r.act2={label:'Lâcher le fil',fn:()=>dropWire('Tu as lâché le fil')};
-    r.info=`🔌 Fil en main · il reste ${Math.floor(spl?spl.len:0)} m sur le dévidoir`;
+    if(!r.act2)r.act2={label:tub?'Lâcher le tuyau':'Lâcher le fil',fn:()=>dropWire(tub?'Tu as lâché le tuyau':'Tu as lâché le fil')};
+    r.info=`${tub?'💧 Tuyau':'🔌 Fil'} en main · il reste ${Math.floor(spl?spl.len:0)} m sur le dévidoir`;
     return r;
   }
   if(sp){
     const tg=sp.on?null:loadTarget(sp);
-    put('act',{label:'Prendre le bout du fil',fn:()=>grabWire(sp)});
+    put('act',{label:sp.kind==='tuyau'?'Prendre le bout du tuyau':'Prendre le bout du fil',fn:()=>grabWire(sp)});
     if(sp.on)r.act2=r.act2||{label:'Décharger le dévidoir',fn:()=>unloadSpool(sp)};
     else if(tg)r.act2=r.act2||{label:`Charger sur ${tg.name}`,fn:()=>loadSpool(sp,tg)};
-    r.info=`Dévidoir : ${Math.floor(sp.len)} m de fil`+(r.info?' · '+r.info:'');
+    r.info=`Dévidoir : ${Math.floor(sp.len)} m de ${sp.kind==='tuyau'?'tuyau':'fil'}`+(r.info?' · '+r.info:'');
   }else if(sk){
     const n=S.wires.filter(w=>w.a===sk.id||w.b===sk.id).length;
     if(n)put('act2',{label:`Enlever les fils (${n})`,fn:()=>unplugWires(sk)});
@@ -216,7 +220,7 @@ function spoolSpawn(){
 
 /* ----- Sauvegarde et multijoueur ----- */
 {const _fs=flatSnapshot;flatSnapshot=function(){const f=_fs();
-  f.spools=S.spools.map(s=>({id:s.id,x:r3(s.x),z:r3(s.z),rot:r3(s.rot),len:r3(s.len),on:s.on}));
+  f.spools=S.spools.map(s=>({id:s.id,kind:s.kind,x:r3(s.x),z:r3(s.z),rot:r3(s.rot),len:r3(s.len),on:s.on}));
   f.wires=S.wires.map(w=>({id:w.id,a:w.a,b:w.b}));return f;};}
 function loadWires(d){
   S.spools.slice().forEach(removeSpool);S.wires.forEach(w=>{if(w._m)scene.remove(w._m);});S.wires.length=0;
@@ -225,7 +229,7 @@ function loadWires(d){
 COLS.push(
   {c:'bo',items:()=>S.spools.map(s=>[s.id,s]),
    key:s=>`${s.on?s.on.t+s.on.id:rd(s.x,20)+','+rd(s.z,20)},${rd(s.len,2)},${rd(s.rot,50)}`,
-   ser:s=>({x:rd(s.x,1000),z:rd(s.z,1000),rot:rd(s.rot,1000),len:rd(s.len,100),on:s.on}),
+   ser:s=>({kind:s.kind,x:rd(s.x,1000),z:rd(s.z,1000),rot:rd(s.rot,1000),len:rd(s.len,100),on:s.on}),
    set:(id,d)=>{let s=spoolById(id);if(!s){addSpool(Object.assign({id},d));return;}s.len=d.len;s.on=d.on;if(!d.on){s.x=d.x;s.z=d.z;s.rot=d.rot;}setSpoolLook(s);},
    del:id=>{const s=spoolById(id);if(s)removeSpool(s);},get:id=>spoolById(id)},
   {c:'fi',items:()=>S.wires.map(w=>[w.id,w]),key:w=>w.a+'|'+w.b,ser:w=>({a:w.a,b:w.b}),

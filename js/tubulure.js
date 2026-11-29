@@ -1,0 +1,139 @@
+/* ===== Tubulure de l'érablière : tuyaux bleus, cuve, pompe à vide, osmose inverse ===== */
+const CUVE_CAP=2000,CUVE_PRICE=3500,VAC_PRICE=2500,VAC_KW=1.5,OSMO_PRICE=6000,OSMO_KW=3,VAC_BOOST=0.6,OSMO_BONUS=0.5,CUVE_FLOW=3;
+const TUBE_MAT=new T.MeshPhongMaterial({color:0x2f6fd0,shininess:30,flatShading:true});
+S.tubes=S.tubes||[];
+
+/* ----- Cuve ----- */
+function makeCuveModel(){
+  const g=new T.Group(),steel=new T.MeshPhongMaterial({color:0xc4cbd0,shininess:60,flatShading:true}),dark=new T.MeshPhongMaterial({color:0x2a2d30,flatShading:true}),
+        blue=new T.MeshPhongMaterial({color:0x2f6fd0,flatShading:true});
+  g.add(new T.Mesh(new T.CylinderGeometry(0.95,0.95,1.8,16).translate(0,1.2,0),steel));
+  g.add(new T.Mesh(new T.CylinderGeometry(0.2,0.95,0.3,16).translate(0,2.25,0),steel));
+  g.add(new T.Mesh(new T.BoxGeometry(0.1,0.1,0.1).translate(0,2.45,0),dark));
+  const lg=[];[0,1,2,3].forEach(i=>{const a=i*Math.PI/2+Math.PI/4;lg.push(new T.BoxGeometry(0.12,0.6,0.12).translate(Math.cos(a)*0.75,0.3,Math.sin(a)*0.75));});
+  g.add(new T.Mesh(mergeGeos(lg),dark));
+  g.add(new T.Mesh(new T.CylinderGeometry(0.07,0.07,0.3,8).rotateZ(Math.PI/2).translate(-1.0,1.0,0),blue));          // raccord des tuyaux (côté -x)
+  g.add(new T.Mesh(new T.BoxGeometry(0.3,0.3,0.15).translate(0.95,1.2,0),dark));                                       // boîtier électrique (côté +x)
+  g.add(new T.Mesh(new T.BoxGeometry(0.06,1.4,0.1).translate(0,1.3,0.97),dark));
+  const bar=new T.Mesh(new T.BoxGeometry(0.04,1,0.12).translate(0,0.5,0),new T.MeshBasicMaterial({color:0x6fb6ff}));bar.position.set(0,0.6,0.99);bar.scale.y=0.01;g.add(bar);g.userData.bar=bar;
+  return g;
+}
+SOCK.cuve=[1.05,1.2,0];SOCK_KINDS.push('cuve');
+KINDS.cuve={name:'Cuve à eau d\'érable',art:'la',price:CUVE_PRICE,icon:'🛢️',dist:2.6,foot:[[0,0,1.3]],model:makeCuveModel,
+  create:(b,o)=>{const g=makeCuveModel();o.add(g);o.bar=g.userData.bar;o.col(b.x,b.z,1.0);o.label('Cuve',3);},
+  init:()=>({sap:0,vac:false,osmo:false}),near:b=>b,nearR:3,
+  desc:`Reçoit l'eau d'érable des entailles reliées par des tuyaux bleus (${CUVE_CAP} L) et alimente les bouilloires et évaporateurs reliés. Achète-lui une pompe à vide et une osmose inverse : branche-la au fil.`};
+KIND_IDS.push('cuve');
+const cuves=()=>S.builds.filter(b=>b.k==='cuve'&&b._o);
+const cuveKw=b=>(b.vac?VAC_KW:0)+(b.osmo?OSMO_KW:0);
+const cuveOn=b=>{const n=ELEC.nets.get(b.id);return !!(n&&n.powered);};
+
+/* ----- Nœuds du réseau de tuyaux : entailles ('T'+arbre), cuves, chaudières ----- */
+function tubeNodePos(id){
+  if(id[0]==='T'){const t=treeFromRef(id.slice(1));return t&&t.alive?new T.Vector3(t.x,t.y+1.15,t.z):null;}
+  const b=buildById(id);if(!b||!b._o)return null;
+  if(b.k==='cuve'){const p=lw(b,-1.0,0);return new T.Vector3(p.x,H(b.x,b.z)+1.0,p.z);}
+  return new T.Vector3(b.x,H(b.x,b.z)+1.3,b.z);
+}
+function nearTubeNode(){
+  let best=null,bd=3.2;
+  taps.forEach(tp=>{const d=Math.hypot(P.x-tp.t.x,P.z-tp.t.z);if(d<Math.min(bd,2.0)){bd=d;best={id:'T'+treeRef(tp.t),what:'entaille'};}});
+  S.builds.forEach(b=>{if(!b._o||!(b.k==='cuve'||isBoiler(b)))return;const d=Math.hypot(P.x-b.x,P.z-b.z)-(b.k==='cuve'?1:1.6);if(d<bd){bd=d;best={id:b.id,what:b.k==='cuve'?'cuve':boilName(b)};}});
+  return best;
+}
+function tubeCurve(pa,pb,n){const pts=[],d=pa.distanceTo(pb),sag=Math.min(0.5,0.006*d);   // tendu
+  for(let i=0;i<=n;i++){const t=i/n,p=pa.clone().lerp(pb,t);p.y-=sag*4*t*(1-t);pts.push(p);}return pts;}
+const tubeLen=(a,b)=>{const pa=tubeNodePos(a),pb=tubeNodePos(b);return pa&&pb?pa.distanceTo(pb):0;};
+function plugTube(n){
+  const w=P.wire;if(!w)return;
+  const sp=spoolById(w.spool),from=wireStart(),to=tubeNodePos(n.id);if(!sp||!from||!to){dropWire();return;}
+  const d=from.distanceTo(to);
+  if(w.from.build){
+    if(w.from.build===n.id){toast('Choisis un autre point');return;}
+    if(S.tubes.some(x=>(x.a===w.from.build&&x.b===n.id)||(x.b===w.from.build&&x.a===n.id))){toast('Déjà relié');return;}
+    if(d>TUBE_MAX){toast(`Trop loin : ${Math.round(d)} m (maximum ${TUBE_MAX} m par tronçon)`);return;}
+    if(d>sp.len){toast(`Il ne reste que ${Math.floor(sp.len)} m de tuyau, il en faut ${Math.ceil(d)} m`);return;}
+    sp.len-=d;setSpoolLook(sp);S.tubes.push({id:uid(),a:w.from.build,b:n.id});
+    toast(`Tuyau branché (${Math.round(d)} m) · il reste ${Math.floor(sp.len)} m`);
+  }else{
+    if(d>sp.len){toast(`Il ne reste que ${Math.floor(sp.len)} m de tuyau, il en faut ${Math.ceil(d)} m`);return;}
+    sp.len-=d;setSpoolLook(sp);toast(`Tuyau attaché (${Math.round(d)} m déroulés) · va vers un autre point`);
+  }
+  P.wire={from:{build:n.id},spool:w.spool,kind:'tuyau'};
+}
+function unplugTubes(n){
+  const mine=S.tubes.filter(t=>t.a===n.id||t.b===n.id);if(!mine.length)return;
+  let back=0;mine.forEach(t=>{back+=tubeLen(t.a,t.b);if(t._m)scene.remove(t._m);S.tubes.splice(S.tubes.indexOf(t),1);});
+  const sp=spoolNear(15,'tuyau');if(sp){sp.len=Math.min(TUBE_LEN,sp.len+back);setSpoolLook(sp);toast(`Tuyau retiré : ${Math.round(back)} m rembobinés`);}else toast('Tuyau retiré (aucun dévidoir de tuyau près d\'ici)');
+}
+function updateTubes(dt){
+  for(let i=S.tubes.length-1;i>=0;i--){
+    const t=S.tubes[i],pa=tubeNodePos(t.a),pb=tubeNodePos(t.b);
+    if(!pa||!pb){if(t._m){scene.remove(t._m);t._m.geometry.dispose();t._m=null;t._sig='';}t._miss=(t._miss||0)+dt;if(t._miss>8)S.tubes.splice(i,1);continue;}
+    t._miss=0;const sig=`${pa.x.toFixed(2)},${pa.y.toFixed(2)},${pa.z.toFixed(2)},${pb.x.toFixed(2)},${pb.y.toFixed(2)},${pb.z.toFixed(2)}`;
+    if(t._sig!==sig){if(t._m){scene.remove(t._m);t._m.geometry.dispose();}
+      t._m=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(tubeCurve(pa,pb,8)),16,0.035,5,false),TUBE_MAT);t._m.castShadow=false;scene.add(t._m);t._sig=sig;}
+  }
+}
+
+/* ----- Écoulement de l'eau d'érable (hôte seulement) ----- */
+function flowSap(dt){
+  const par=new Map(),find=x=>{if(!par.has(x))par.set(x,x);while(par.get(x)!==x){par.set(x,par.get(par.get(x)));x=par.get(x);}return x;};
+  S.tubes.forEach(t=>{par.set(find(t.a),find(t.b));});
+  const comps=new Map(),get=r=>{let c=comps.get(r);if(!c){c={taps:[],cuves:[],boilers:[]};comps.set(r,c);}return c;};
+  S.tubes.forEach(t=>[t.a,t.b].forEach(id=>{
+    const c=get(find(id));
+    if(id[0]==='T'){const tr=treeFromRef(id.slice(1)),tp=tr&&tapOf(tr);if(tp&&!c.taps.includes(tp))c.taps.push(tp);}
+    else{const b=buildById(id);if(!b)return;if(b.k==='cuve'){if(!c.cuves.includes(b))c.cuves.push(b);}else if(isBoiler(b)&&!c.boilers.includes(b))c.boilers.push(b);}
+  }));
+  comps.forEach(c=>{
+    const boost=c.cuves.some(b=>b.vac&&cuveOn(b));
+    if(boost)c.taps.forEach(tp=>{tp.sap=Math.min(TAP_CAP*2,tp.sap+SAP_RATE*VAC_BOOST*dt);});
+    const give=(b,L)=>{const put=Math.min(L,boilCap(b)-b.sap);if(put<=0)return 0;b.sap+=put;return put;};
+    if(c.cuves.length){
+      c.taps.forEach(tp=>{c.cuves.forEach(cv=>{const m=Math.min(tp.sap,CUVE_CAP-(cv.sap||0));if(m>0){tp.sap-=m;cv.sap=(cv.sap||0)+m;}});});
+      c.boilers.forEach(bo=>c.cuves.forEach(cv=>{
+        const put=give(bo,Math.min(cv.sap||0,CUVE_FLOW*dt));if(put>0){cv.sap-=put;if(cv.osmo&&cuveOn(cv))bo.syrup+=put/SAP_PER_SYRUP*OSMO_BONUS;}}));
+    }else c.boilers.forEach(bo=>c.taps.forEach(tp=>{const put=give(bo,Math.min(tp.sap,CUVE_FLOW*dt));tp.sap-=put;}));
+  });
+}
+{const _uc=updateCamp;updateCamp=function(dt){
+  _uc(dt);
+  updateTubes(dt);if(leadsWorld())flowSap(dt);
+  cuves().forEach(b=>{const o=b._o;if(o&&o.bar)o.bar.scale.y=Math.max(0.01,clamp((b.sap||0)/CUVE_CAP,0,1)*1.2);});
+};}
+
+/* ----- Courant : la cuve est une prise qui consomme ----- */
+/* (courant.js lit cuveKw pour la charge du réseau) */
+
+/* ----- Actions ----- */
+{const _ctx=context;context=function(){
+  const r=_ctx();
+  if(S.mode!=='foot'||S.inShack||P.carry||P.wire)return r;
+  const n=nearTubeNode();
+  const cv=cuves().find(b=>Math.hypot(P.x-b.x,P.z-b.z)<3.4);
+  if(cv){
+    const on=cuveOn(cv);
+    r.info=`🛢️ Cuve : ${Math.round(cv.sap||0)} / ${CUVE_CAP} L`+(cv.vac?` · pompe ${on?'en marche':'sans courant'}`:'')+(cv.osmo?` · osmose ${on?'en marche':'sans courant'}`:'')+(r.info?' · '+r.info:'');
+    if(!cv.vac&&!r.act)r.act={label:`Installer une pompe à vide (${VAC_PRICE} $)`,fn:()=>{if(S.money<VAC_PRICE){toast('Pas assez d\'argent');return;}S.money-=VAC_PRICE;cv.vac=true;J.buy('pompe à vide',VAC_PRICE);toast(`Pompe à vide installée : +${Math.round(VAC_BOOST*100)} % d'eau, ${VAC_KW} kW`);sfxCash();}};
+    if(!cv.osmo&&!r.act2)r.act2={label:`Installer l'osmose inverse (${OSMO_PRICE} $)`,fn:()=>{if(S.money<OSMO_PRICE){toast('Pas assez d\'argent');return;}S.money-=OSMO_PRICE;cv.osmo=true;J.buy('osmose inverse',OSMO_PRICE);toast(`Osmose inverse installée : plus de sirop par litre, ${OSMO_KW} kW`);sfxCash();}};
+  }
+  if(n&&S.tubes.some(t=>t.a===n.id||t.b===n.id)&&!r.act2)r.act2={label:'Enlever les tuyaux ici',fn:()=>unplugTubes(n)};
+  return r;};}
+
+/* ----- Magasin général : dévidoir de tuyau ----- */
+{const _rs=renderShop;renderShop=function(){_rs();if(SHOP_MODE!=='store')return;
+  const L=$('shopList'),hs=[...L.querySelectorAll('.shopSec')].find(h=>h.textContent==='Quincaillerie');if(!hs)return;
+  let after=hs.nextSibling;while(after&&!(after.classList&&after.classList.contains('shopSec')))after=after.nextSibling;
+  const d=document.createElement('div');d.className='item';
+  d.innerHTML=imgTag(thumb('devidoirT',()=>makeSpoolModel('tuyau'),true))+`<div class="txt"><b>Dévidoir de tuyau d'érablière</b> — ${TUBE_PRICE} $<p>${TUBE_LEN} m de tuyau bleu pour relier les entailles à la cuve, et la cuve aux chaudières. Livré devant le magasin.</p></div>`;
+  const b=document.createElement('button');b.textContent='Acheter';b.disabled=S.money<TUBE_PRICE;
+  b.onclick=()=>{if(S.money<TUBE_PRICE)return;S.money-=TUBE_PRICE;addSpool(Object.assign(spoolSpawn(),{kind:'tuyau'}));J.buy('dévidoir de tuyau',TUBE_PRICE);toast('Dévidoir de tuyau livré devant le magasin !');sfxCash();renderShop();};
+  d.appendChild(b);L.insertBefore(d,after);};}
+
+/* ----- Sauvegarde et multijoueur ----- */
+{const _fs=flatSnapshot;flatSnapshot=function(){const f=_fs();f.tubes=S.tubes.map(t=>({id:t.id,a:t.a,b:t.b}));return f;};}
+{const _lw=loadWires;loadWires=function(d){_lw(d);S.tubes.forEach(t=>{if(t._m)scene.remove(t._m);});S.tubes.length=0;(d.tubes||[]).forEach(t=>S.tubes.push({id:t.id,a:t.a,b:t.b}));};}
+COLS.push({c:'tu',items:()=>S.tubes.map(t=>[t.id,t]),key:t=>t.a+'|'+t.b,ser:t=>({a:t.a,b:t.b}),
+  set:(id,d)=>{if(!S.tubes.some(t=>t.id===id))S.tubes.push({id,a:d.a,b:d.b});},
+  del:id=>{const i=S.tubes.findIndex(t=>t.id===id);if(i>=0){if(S.tubes[i]._m)scene.remove(S.tubes[i]._m);S.tubes.splice(i,1);}},get:id=>S.tubes.find(t=>t.id===id)});

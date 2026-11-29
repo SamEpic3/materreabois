@@ -22,7 +22,7 @@ Décisions prises avec l'utilisateur. Chaque phase se publie séparément (une v
 - **Pas de froid ni de chaleur pour l'instant.**
 - Sauvegarde et synchro (visible pour l'autre joueur : non requis).
 
-## Phase 4 — Érablière : tubulure et équipements électriques
+## Phase 4 — Érablière : tubulure et équipements électriques  → fait (v124 : sans l'évaporateur électrique)
 - **Tubulure** : tuyaux **bleus** (les fils restent noirs), même système prise à prise que `fil.js`. Une **ligne principale** va à une **cuve de collecte**; on pique les érables entaillés sur la ligne. Tuyaux **tendus** (comme les fils), le joueur passe au travers.
 - **Dévidoir de tuyau** : comme le dévidoir de fil, centre bleu.
 - **Équipements électriques** (consomment des kW sur le réseau existant) : pompe à vide, osmose inverse, évaporateur plus gros.
