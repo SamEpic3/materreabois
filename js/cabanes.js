@@ -215,3 +215,26 @@ const MODE_NEXT={auto:'on',on:'off',off:'auto'},MODE_TXT={auto:'Auto',on:'Ouvert
     const bar=document.createElement('div');bar.className='shopTabs';
     [['off','Fermé'],['on','Ouvert'],['auto','Auto']].forEach(([m,t])=>{const act=(b.mode||'auto')===m,x=document.createElement('button');x.className='shopTab'+(act?' on':'');if(!act){x.style.opacity='0.45';x.style.filter='grayscale(1)';}x.textContent=t;x.onclick=()=>{b.mode=m;renderProjects();};bar.appendChild(x);});
     d.appendChild(bar);L.appendChild(d);});};}
+
+/* ----- Caméra à la 3e personne : elle ne traverse pas les murs des cabanes (vue de l'extérieur) ----- */
+function camBoxes(){
+  const out=[{x:CABIN.x,z:CABIN.z,rot:0,hw:CAB_W/2,hd:CAB_D/2,top:CAMP_H+6.2}];
+  S.builds.forEach(b=>{if(!b._o)return;
+    if(KINDS[b.k]&&KINDS[b.k].cabinKw)out.push({x:b.x,z:b.z,rot:b.rot||0,hw:KINDS[b.k].rect[0],hd:KINDS[b.k].rect[1],top:H(b.x,b.z)+SOCK[b.k][1]-2.8});
+    else if(b.k==='evapo')out.push({x:b.x,z:b.z,rot:b.rot||0,hw:SUC_W/2,hd:SUC_D/2,top:H(b.x,b.z)+SUC_H+SUC_RISE});});
+  return out;
+}
+function camWallPush(t,cx,cy,cz){
+  if(S.inside||S.inShack)return {x:cx,y:cy,z:cz};
+  const sx=t.x,sy=t.y+1.5,sz=t.z,boxes=camBoxes().filter(q=>Math.hypot(q.x-cx,q.z-cz)<Math.max(q.hw,q.hd)*1.5+3||Math.hypot(q.x-sx,q.z-sz)<Math.max(q.hw,q.hd)*1.5+3);
+  if(!boxes.length)return {x:cx,y:cy,z:cz};
+  const m=0.4,inb=(q,x,y,z)=>{if(y>q.top)return false;const c=Math.cos(q.rot),s=Math.sin(q.rot),dx=x-q.x,dz=z-q.z,lx=c*dx-s*dz,lz=s*dx+c*dz;return Math.abs(lx)<q.hw+m&&Math.abs(lz)<q.hd+m;};
+  const N=40;let last=1;
+  for(let i=1;i<=N;i++){const k=i/N,x=sx+(cx-sx)*k,y=sy+(cy-sy)*k,z=sz+(cz-sz)*k;
+    if(boxes.some(q=>inb(q,x,y,z)&&!inb(q,sx,sy,sz))){last=(i-1)/N;break;}}
+  if(last>=1)return {x:cx,y:cy,z:cz};
+  const D=Math.hypot(cx-sx,cy-sy,cz-sz);last=Math.max(last,Math.min(1,0.55/D));
+  // Près du mur la caméra se rapproche et monte un peu pour regarder par-dessus l'épaule du joueur
+  const lift=1.4*(1-clamp(last*D/4,0,1));
+  return {x:sx+(cx-sx)*last,y:sy+(cy-sy)*last+lift,z:sz+(cz-sz)*last};
+}
