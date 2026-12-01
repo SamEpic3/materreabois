@@ -95,6 +95,9 @@ function makeEvaporateurModel(){
   core.add(new T.Mesh(mergeGeos([new T.CylinderGeometry(0.16,0.18,2.6,12).translate(0,2.15,-2.3),new T.ConeGeometry(0.3,0.2,12).translate(0,3.55,-2.3),new T.CylinderGeometry(0.03,0.03,0.2,6).translate(0,3.4,-2.3)]),dark));
   const blue=new T.MeshPhongMaterial({color:0x2f6fd0,flatShading:true});   // raccord de tuyau sur le réservoir (côté -x) : voir TUBE_PORT
   core.add(new T.Mesh(mergeGeos([new T.CylinderGeometry(0.07,0.07,0.4,10).rotateZ(Math.PI/2).translate(-2.17,1.4,-1.6),new T.CylinderGeometry(0.1,0.1,0.06,12).rotateZ(Math.PI/2).translate(-2.32,1.4,-1.6)]),blue));
+  // robinet de soutirage du sirop : devant, à droite (le réservoir à sirop s'y branche)
+  const brass=new T.MeshPhongMaterial({color:0xd4a017,shininess:60});
+  core.add(new T.Mesh(mergeGeos([new T.CylinderGeometry(0.045,0.045,0.3,10).rotateX(Math.PI/2).translate(0.42,0.76,0.88),new T.BoxGeometry(0.22,0.05,0.05).translate(0.42,0.86,0.9),new T.SphereGeometry(0.07,8,6).translate(0.42,0.76,0.76)]),brass));
   core.position.z=ESHIFT;g.add(core);g.userData.core=core;g.scale.setScalar(ES);return g;
 }
 function createEvaporateur(b,o){

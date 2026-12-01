@@ -39,7 +39,7 @@ function updateTanks(){
     if(sig!==o.pipeSig){
       o.pipeSig=sig;if(o.pipe){scene.remove(o.pipe);o.pipe=null;}
       if(ev){
-        const a=lw(t,0,-0.75),c=lw(ev,0,(0.93+0.65)*1.15+0.12),ya=H(a.x,a.z)+0.55,yc=H(c.x,c.z)+0.42;
+        const a=lw(t,0,-0.75),c=lw(ev,0.42*1.15,(1.05+0.65)*1.15),ya=H(a.x,a.z)+0.55,yc=H(c.x,c.z)+0.83;
         const curve=new T.CatmullRomCurve3([new T.Vector3(a.x,ya,a.z),new T.Vector3(a.x,ya-0.35,a.z),new T.Vector3((a.x+c.x)/2,Math.min(ya,yc)-0.42,(a.z+c.z)/2),new T.Vector3(c.x,yc-0.3,c.z),new T.Vector3(c.x,yc,c.z)]);
         o.pipe=new T.Mesh(new T.TubeGeometry(curve,24,0.04,6,false),new T.MeshPhongMaterial({color:0xd8962a,shininess:50}));scene.add(o.pipe);
       }
