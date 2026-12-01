@@ -151,9 +151,8 @@ function plugWire(b){
     S.wires.push({id:uid(),a:w.from.build,b:b.id});
     toast(`Fil branché (${Math.round(d)} m) · il reste ${Math.floor(sp.len)} m`);
   }else{
-    // Premier branchement : le fil déroulé depuis le dévidoir s'arrête ici, et on repart de cette prise
-    if(d>sp.len){toast(`Il ne reste que ${Math.floor(sp.len)} m de fil, il en faut ${Math.ceil(d)} m`);return;}
-    sp.len-=d;setSpoolLook(sp);toast(`Fil attaché (${Math.round(d)} m déroulés) · va vers une autre prise`);
+    // Premier branchement : le bout du fil est fixé ici, on repart de cette prise. Le trajet dévidoir → première prise ne relie rien : il ne consomme pas de fil.
+    toast(`Fil attaché · il reste ${Math.floor(sp.len)} m · va vers une autre prise`);
   }
   P.wire={from:{build:b.id},spool:w.spool,kind:'fil'};
 }

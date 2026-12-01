@@ -116,8 +116,8 @@ function plugTube(n){
     sp.len-=d;setSpoolLook(sp);S.tubes.push({id:uid(),a:w.from.build,b:n.id});
     toast(`Tuyau branché (${Math.round(d)} m) · il reste ${Math.floor(sp.len)} m`);
   }else{
-    if(d>sp.len){toast(`Il ne reste que ${Math.floor(sp.len)} m de tuyau, il en faut ${Math.ceil(d)} m`);return;}
-    sp.len-=d;setSpoolLook(sp);toast(`Tuyau attaché (${Math.round(d)} m déroulés) · va vers un autre point`);
+    // Premier branchement : le trajet dévidoir → premier point ne relie rien, il ne consomme pas de tuyau
+    toast(`Tuyau attaché · il reste ${Math.floor(sp.len)} m · va vers un autre point`);
   }
   P.wire={from:{build:n.id},spool:w.spool,kind:'tuyau'};
 }
