@@ -38,40 +38,61 @@ function makePompeModel(){
   g.add(new T.Mesh(new T.CylinderGeometry(0.26,0.26,0.6,14).rotateZ(Math.PI/2).translate(0.2,0.5,0),green));      // moteur
   g.add(new T.Mesh(new T.CylinderGeometry(0.3,0.3,0.34,14).rotateZ(Math.PI/2).translate(-0.28,0.5,0),steel));    // tête de pompe
   g.add(new T.Mesh(mergeGeos([new T.BoxGeometry(0.1,0.3,0.1).translate(0.2,0.27,0.22),new T.BoxGeometry(0.1,0.3,0.1).translate(0.2,0.27,-0.22),new T.BoxGeometry(0.1,0.3,0.1).translate(-0.28,0.27,0)]),dark));
-  g.add(new T.Mesh(new T.CylinderGeometry(0.07,0.07,0.4,8).rotateZ(Math.PI/2).translate(-0.62,0.5,0),blue));       // raccord de tuyau (côté -x)
+  g.add(new T.Mesh(new T.CylinderGeometry(0.07,0.07,0.4,10).rotateZ(Math.PI/2).translate(-0.62,0.5,0),blue));       // raccord de tuyau (côté -x) : le tuyau s'y branche (TUBE_PORT)
+  g.add(new T.Mesh(new T.CylinderGeometry(0.095,0.095,0.06,12).rotateZ(Math.PI/2).translate(-0.82,0.5,0),blue));    // collerette
   g.add(new T.Mesh(new T.BoxGeometry(0.26,0.26,0.14).translate(0.52,0.62,0),dark));                               // boîtier électrique (côté +x)
   shadows(g);return g;
 }
 function makeOsmoseModel(){
-  const g=new T.Group(),steel=new T.MeshPhongMaterial({color:0xc4cbd0,shininess:60,flatShading:true}),dark=new T.MeshPhongMaterial({color:0x2a2d30,flatShading:true}),
-        blue=new T.MeshPhongMaterial({color:0x2f6fd0,flatShading:true}),white=new T.MeshPhongMaterial({color:0xe9eef0,shininess:50,flatShading:true});
-  g.add(new T.Mesh(mergeGeos([new T.BoxGeometry(1.9,0.08,0.9).translate(0,0.5,0),new T.BoxGeometry(0.08,1.0,0.08).translate(-0.9,0.5,0.4),new T.BoxGeometry(0.08,1.0,0.08).translate(-0.9,0.5,-0.4),
-    new T.BoxGeometry(0.08,1.0,0.08).translate(0.9,0.5,0.4),new T.BoxGeometry(0.08,1.0,0.08).translate(0.9,0.5,-0.4),new T.BoxGeometry(1.9,0.08,0.9).translate(0,0.05,0)]),dark));   // châssis
-  [0.62,0.9,1.18].forEach((y,i)=>g.add(new T.Mesh(new T.CylinderGeometry(0.1,0.1,1.6,12).rotateZ(Math.PI/2).translate(0,y,i===1?0.12:-0.12),white)));  // membranes
-  g.add(new T.Mesh(new T.CylinderGeometry(0.07,0.07,0.4,8).rotateZ(Math.PI/2).translate(-1.1,0.35,0.3),blue));    // entrée (sève)
-  g.add(new T.Mesh(new T.CylinderGeometry(0.07,0.07,0.4,8).rotateZ(Math.PI/2).translate(-1.1,0.35,-0.3),blue));   // sortie (concentré)
-  g.add(new T.Mesh(new T.CylinderGeometry(0.04,0.04,0.3,8).translate(0.5,0.18,0.5),steel));                         // drain de l'eau retirée
-  g.add(new T.Mesh(new T.CylinderGeometry(0.09,0.09,0.04,14).rotateX(Math.PI/2).translate(0.3,1.4,0.46),steel));   // manomètre
-  g.add(new T.Mesh(new T.BoxGeometry(0.3,0.3,0.14).translate(1.05,0.9,0),dark));                                    // boîtier électrique
+  // Skid d'osmose inverse : 4 cuves de membranes verticales sur un châssis, rampes en haut et en bas.
+  // Un seul raccord de tuyau (bleu, à gauche, en bas) : voir TUBE_PORT. Le drain gris évacue l'eau retirée.
+  const g=new T.Group(),steel=new T.MeshPhongMaterial({color:0xc4cbd0,shininess:70,flatShading:true}),dark=new T.MeshPhongMaterial({color:0x2a2d30,flatShading:true}),
+        blue=new T.MeshPhongMaterial({color:0x2f6fd0,flatShading:true}),white=new T.MeshPhongMaterial({color:0xe6ecee,shininess:60}),grey=new T.MeshPhongMaterial({color:0x6b7378,flatShading:true});
+  const XS=[-0.6,-0.2,0.2,0.6],Y0=0.4,VH=1.3;
+  // châssis : plancher, 4 poteaux, deux longerons
+  const fr=[new T.BoxGeometry(2.0,0.08,0.7).translate(0,0.04,0)];
+  [[-0.95,-0.3],[-0.95,0.3],[0.95,-0.3],[0.95,0.3]].forEach(([x,z])=>fr.push(new T.BoxGeometry(0.07,1.95,0.07).translate(x,1.0,z)));
+  [0.3,1.9].forEach(y=>[-0.3,0.3].forEach(z=>fr.push(new T.BoxGeometry(1.95,0.05,0.05).translate(0,y,z))));
+  g.add(new T.Mesh(mergeGeos(fr),dark));
+  // cuves de membranes verticales : corps blanc, bouchons foncés, bagues d'acier
+  XS.forEach(x=>{
+    g.add(new T.Mesh(new T.CylinderGeometry(0.115,0.115,VH,16).translate(x,Y0+VH/2,0),white));
+    g.add(new T.Mesh(mergeGeos([new T.CylinderGeometry(0.135,0.135,0.07,16).translate(x,Y0+0.035,0),new T.CylinderGeometry(0.135,0.135,0.07,16).translate(x,Y0+VH-0.035,0),
+      ...[0.25,0.65,1.05].map(h=>new T.CylinderGeometry(0.122,0.122,0.025,16).translate(x,Y0+h,0))]),steel));
+    g.add(new T.Mesh(new T.CylinderGeometry(0.03,0.03,0.12,8).translate(x,0.34,0),steel));      // entrée basse
+    g.add(new T.Mesh(new T.CylinderGeometry(0.03,0.03,0.12,8).translate(x,Y0+VH+0.06,0),steel)); // sortie haute
+  });
+  // rampes : en bas (alimentation, avec le raccord bleu), en haut (eau retirée → drain)
+  g.add(new T.Mesh(new T.CylinderGeometry(0.05,0.05,1.5,10).rotateZ(Math.PI/2).translate(0,0.28,0),steel));
+  g.add(new T.Mesh(new T.CylinderGeometry(0.05,0.05,1.5,10).rotateZ(Math.PI/2).translate(0.05,Y0+VH+0.12,0),steel));
+  g.add(new T.Mesh(new T.CylinderGeometry(0.075,0.075,0.5,10).rotateZ(Math.PI/2).translate(-0.95,0.28,0),blue));         // tuyau d'arrivée : x de -1,2 à -0,7
+  g.add(new T.Mesh(new T.CylinderGeometry(0.1,0.1,0.07,12).rotateZ(Math.PI/2).translate(-1.17,0.28,0),blue));            // collerette du raccord
+  g.add(new T.Mesh(mergeGeos([new T.CylinderGeometry(0.03,0.03,1.7,8).translate(0.85,0.95,0.0),new T.CylinderGeometry(0.03,0.03,0.35,8).rotateX(Math.PI/2).translate(0.85,0.12,0.17)]),grey)); // drain
+  g.add(new T.Mesh(new T.CylinderGeometry(0.03,0.03,0.2,8).rotateZ(Math.PI/2).translate(0.78,Y0+VH+0.12,0),grey));
+  // manomètres sur la rampe haute et basse
+  [[-0.5,0.28],[0.5,Y0+VH+0.12]].forEach(([x,y])=>{g.add(new T.Mesh(new T.CylinderGeometry(0.06,0.06,0.04,14).rotateX(Math.PI/2).translate(x,y,0.12),steel));g.add(new T.Mesh(new T.CylinderGeometry(0.045,0.045,0.01,14).rotateX(Math.PI/2).translate(x,y,0.145),new T.MeshBasicMaterial({color:0xf2f2f2})));});
+  g.add(new T.Mesh(new T.BoxGeometry(0.3,0.4,0.14).translate(1.1,1.2,0),dark));                                              // boîtier électrique (côté +x)
   shadows(g);return g;
 }
 SOCK.pompevide=[0.62,0.7,0];SOCK_KINDS.push('pompevide');
-SOCK.osmose=[1.12,0.9,0];SOCK_KINDS.push('osmose');
+SOCK.osmose=[1.18,1.2,0];SOCK_KINDS.push('osmose');
 KINDS.pompevide={name:'Pompe à vide',art:'la',price:VAC_PRICE,icon:'🌀',dist:2.4,foot:[[0,0,0.7]],model:makePompeModel,
   create:(b,o)=>{const g=makePompeModel();o.add(g);o.col(b.x,b.z,0.65);o.label('Pompe à vide',2.2);},
   init:()=>({}),near:b=>b,nearR:2.4,
   desc:`Crée du vide dans les tuyaux : les érables à raccord coulent ${Math.round(VAC_BOOST*100)} % plus vite (${VAC_COVER} entailles par pompe, ${VAC_KW} kW). Relie-la au même réseau de tuyaux que les érables et au fil.`};
 KINDS.osmose={name:'Osmose inverse',art:'l\'',price:OSMO_PRICE,icon:'💧',dist:2.8,foot:[[-0.5,0,0.7],[0.5,0,0.7]],model:makeOsmoseModel,
-  create:(b,o)=>{const g=makeOsmoseModel();o.add(g);[-0.5,0.5].forEach(x=>{const p=lw(b,x,0);o.col(p.x,p.z,0.7);});o.label('Osmose inverse',2.4);},
+  create:(b,o)=>{const g=makeOsmoseModel();o.add(g);[-0.5,0.5].forEach(x=>{const p=lw(b,x,0);o.col(p.x,p.z,0.7);});o.label('Osmose inverse',2.7);},
   init:()=>({}),near:b=>b,nearR:2.8,
   desc:`Retire de l'eau de la sève : elle arrive ${OSMO_RATIO} fois plus concentrée à la bouilloire ou à l'évaporateur, qui bouillent beaucoup moins longtemps (${OSMO_FLOW} L/s par osmose, ${OSMO_KW} kW). L'eau retirée disparaît. Relie-la au même réseau de tuyaux et au fil.`};
 KIND_IDS.push('pompevide','osmose');
 
 /* ----- Nœuds du réseau de tuyaux : entailles ('T'+arbre), cuves, chaudières ----- */
+const TUBE_PORT={pompevide:[-0.84,0.5],osmose:[-1.2,0.28]};   // raccord de tuyau : [x dans le repère de l'objet, hauteur]
 function tubeNodePos(id){
   if(id[0]==='T'){const t=treeFromRef(id.slice(1));return t&&t.alive?new T.Vector3(t.x,t.y+1.15,t.z):null;}
   const b=buildById(id);if(!b||!b._o)return null;
   if(b.k==='cuve'){const p=lw(b,-1.0,0);return new T.Vector3(p.x,H(b.x,b.z)+1.0,p.z);}
+  if(TUBE_PORT[b.k]){const q=TUBE_PORT[b.k],p=lw(b,q[0],0);return new T.Vector3(p.x,H(b.x,b.z)+q[1],p.z);}
   return new T.Vector3(b.x,H(b.x,b.z)+1.3,b.z);
 }
 function nearTubeNode(){
