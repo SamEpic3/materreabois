@@ -1,5 +1,5 @@
 /* ===== Tubulure de l'érablière : tuyaux bleus, cuve, pompe à vide, osmose inverse ===== */
-const CUVE_CAP=2000,CUVE_PRICE=3500,VAC_PRICE=2500,VAC_KW=1.5,OSMO_PRICE=6000,OSMO_KW=3,VAC_BOOST=0.6,OSMO_RATIO=4,OSMO_FLOW=1.5,CUVE_FLOW=3,TAP_PRICE=12;
+const CUVE_CAP=2000,CUVE_PRICE=3500,VAC_PRICE=2500,VAC_KW=1.5,OSMO_PRICE=6000,OSMO_KW=3,VAC_BOOST=0.6,OSMO_RATIO=4,OSMO_FLOW=1.5,VAC_COVER=50,CUVE_FLOW=3,TAP_PRICE=12;
 const TUBE_MAT=new T.MeshPhongMaterial({color:0x2f6fd0,shininess:30,flatShading:true});
 S.tubes=S.tubes||[];
 
@@ -21,12 +21,51 @@ function makeCuveModel(){
 SOCK.cuve=[1.05,1.2,0];SOCK_KINDS.push('cuve');
 KINDS.cuve={name:'Cuve à eau d\'érable',art:'la',price:CUVE_PRICE,icon:'🛢️',dist:2.6,foot:[[0,0,1.3]],model:makeCuveModel,
   create:(b,o)=>{const g=makeCuveModel();o.add(g);o.bar=g.userData.bar;o.col(b.x,b.z,1.0);o.label('Cuve',3);},
-  init:()=>({sap:0,vac:false,osmo:false}),near:b=>b,nearR:3,
-  desc:`Reçoit l'eau d'érable des raccords de tubulure reliés par des tuyaux bleus (${CUVE_CAP} L) et alimente les bouilloires et évaporateurs reliés. Achète-lui une pompe à vide et une osmose inverse : branche-la au fil.`};
+  init:()=>({sap:0}),near:b=>b,nearR:3,
+  desc:`Reçoit l'eau d'érable des raccords de tubulure reliés par des tuyaux bleus (${CUVE_CAP} L) et alimente les bouilloires et évaporateurs reliés. La pompe à vide et l'osmose inverse se placent à part et se relient au même réseau de tuyaux.`};
 KIND_IDS.push('cuve');
 const cuves=()=>S.builds.filter(b=>b.k==='cuve'&&b._o);
-const cuveKw=b=>(b.vac?VAC_KW:0)+(b.osmo?OSMO_KW:0);
+const cuveKw=b=>b.k==='pompevide'?VAC_KW:b.k==='osmose'?OSMO_KW:(b.vac?VAC_KW:0)+(b.osmo?OSMO_KW:0);   // (cuves des anciennes parties : pompe/osmose intégrées)
+const isTubeEquip=b=>b&&(b.k==='cuve'||b.k==='pompevide'||b.k==='osmose');
+const EQUIP_NAME={cuve:'cuve',pompevide:'pompe à vide',osmose:'osmose inverse'};
 const cuveOn=b=>{const n=ELEC.nets.get(b.id);return !!(n&&n.powered);};
+
+/* ----- Pompe à vide et osmose inverse : équipements séparés, reliés au réseau de tuyaux et au courant ----- */
+function makePompeModel(){
+  const g=new T.Group(),steel=new T.MeshPhongMaterial({color:0xc4cbd0,shininess:60,flatShading:true}),dark=new T.MeshPhongMaterial({color:0x2a2d30,flatShading:true}),
+        blue=new T.MeshPhongMaterial({color:0x2f6fd0,flatShading:true}),green=new T.MeshPhongMaterial({color:0x3f6f4a,flatShading:true});
+  g.add(new T.Mesh(new T.BoxGeometry(1.1,0.12,0.7).translate(0,0.06,0),dark));
+  g.add(new T.Mesh(new T.CylinderGeometry(0.26,0.26,0.6,14).rotateZ(Math.PI/2).translate(0.2,0.5,0),green));      // moteur
+  g.add(new T.Mesh(new T.CylinderGeometry(0.3,0.3,0.34,14).rotateZ(Math.PI/2).translate(-0.28,0.5,0),steel));    // tête de pompe
+  g.add(new T.Mesh(mergeGeos([new T.BoxGeometry(0.1,0.3,0.1).translate(0.2,0.27,0.22),new T.BoxGeometry(0.1,0.3,0.1).translate(0.2,0.27,-0.22),new T.BoxGeometry(0.1,0.3,0.1).translate(-0.28,0.27,0)]),dark));
+  g.add(new T.Mesh(new T.CylinderGeometry(0.07,0.07,0.4,8).rotateZ(Math.PI/2).translate(-0.62,0.5,0),blue));       // raccord de tuyau (côté -x)
+  g.add(new T.Mesh(new T.BoxGeometry(0.26,0.26,0.14).translate(0.52,0.62,0),dark));                               // boîtier électrique (côté +x)
+  shadows(g);return g;
+}
+function makeOsmoseModel(){
+  const g=new T.Group(),steel=new T.MeshPhongMaterial({color:0xc4cbd0,shininess:60,flatShading:true}),dark=new T.MeshPhongMaterial({color:0x2a2d30,flatShading:true}),
+        blue=new T.MeshPhongMaterial({color:0x2f6fd0,flatShading:true}),white=new T.MeshPhongMaterial({color:0xe9eef0,shininess:50,flatShading:true});
+  g.add(new T.Mesh(mergeGeos([new T.BoxGeometry(1.9,0.08,0.9).translate(0,0.5,0),new T.BoxGeometry(0.08,1.0,0.08).translate(-0.9,0.5,0.4),new T.BoxGeometry(0.08,1.0,0.08).translate(-0.9,0.5,-0.4),
+    new T.BoxGeometry(0.08,1.0,0.08).translate(0.9,0.5,0.4),new T.BoxGeometry(0.08,1.0,0.08).translate(0.9,0.5,-0.4),new T.BoxGeometry(1.9,0.08,0.9).translate(0,0.05,0)]),dark));   // châssis
+  [0.62,0.9,1.18].forEach((y,i)=>g.add(new T.Mesh(new T.CylinderGeometry(0.1,0.1,1.6,12).rotateZ(Math.PI/2).translate(0,y,i===1?0.12:-0.12),white)));  // membranes
+  g.add(new T.Mesh(new T.CylinderGeometry(0.07,0.07,0.4,8).rotateZ(Math.PI/2).translate(-1.1,0.35,0.3),blue));    // entrée (sève)
+  g.add(new T.Mesh(new T.CylinderGeometry(0.07,0.07,0.4,8).rotateZ(Math.PI/2).translate(-1.1,0.35,-0.3),blue));   // sortie (concentré)
+  g.add(new T.Mesh(new T.CylinderGeometry(0.04,0.04,0.3,8).translate(0.5,0.18,0.5),steel));                         // drain de l'eau retirée
+  g.add(new T.Mesh(new T.CylinderGeometry(0.09,0.09,0.04,14).rotateX(Math.PI/2).translate(0.3,1.4,0.46),steel));   // manomètre
+  g.add(new T.Mesh(new T.BoxGeometry(0.3,0.3,0.14).translate(1.05,0.9,0),dark));                                    // boîtier électrique
+  shadows(g);return g;
+}
+SOCK.pompevide=[0.62,0.7,0];SOCK_KINDS.push('pompevide');
+SOCK.osmose=[1.12,0.9,0];SOCK_KINDS.push('osmose');
+KINDS.pompevide={name:'Pompe à vide',art:'la',price:VAC_PRICE,icon:'🌀',dist:2.4,foot:[[0,0,0.7]],model:makePompeModel,
+  create:(b,o)=>{const g=makePompeModel();o.add(g);o.col(b.x,b.z,0.65);o.label('Pompe à vide',2.2);},
+  init:()=>({}),near:b=>b,nearR:2.4,
+  desc:`Crée du vide dans les tuyaux : les érables à raccord coulent ${Math.round(VAC_BOOST*100)} % plus vite (${VAC_COVER} entailles par pompe, ${VAC_KW} kW). Relie-la au même réseau de tuyaux que les érables et au fil.`};
+KINDS.osmose={name:'Osmose inverse',art:'l\'',price:OSMO_PRICE,icon:'💧',dist:2.8,foot:[[-0.5,0,0.7],[0.5,0,0.7]],model:makeOsmoseModel,
+  create:(b,o)=>{const g=makeOsmoseModel();o.add(g);[-0.5,0.5].forEach(x=>{const p=lw(b,x,0);o.col(p.x,p.z,0.7);});o.label('Osmose inverse',2.4);},
+  init:()=>({}),near:b=>b,nearR:2.8,
+  desc:`Retire de l'eau de la sève : elle arrive ${OSMO_RATIO} fois plus concentrée à la bouilloire ou à l'évaporateur, qui bouillent beaucoup moins longtemps (${OSMO_FLOW} L/s par osmose, ${OSMO_KW} kW). L'eau retirée disparaît. Relie-la au même réseau de tuyaux et au fil.`};
+KIND_IDS.push('pompevide','osmose');
 
 /* ----- Nœuds du réseau de tuyaux : entailles ('T'+arbre), cuves, chaudières ----- */
 function tubeNodePos(id){
@@ -38,7 +77,7 @@ function tubeNodePos(id){
 function nearTubeNode(){
   let best=null,bd=3.2;
   taps.forEach(tp=>{if(!tp.tube)return;const d=Math.hypot(P.x-tp.t.x,P.z-tp.t.z);if(d<Math.min(bd,2.0)){bd=d;best={id:'T'+treeRef(tp.t),what:'entaille'};}});
-  S.builds.forEach(b=>{if(!b._o||!(b.k==='cuve'||isBoiler(b)))return;const d=Math.hypot(P.x-b.x,P.z-b.z)-(b.k==='cuve'?1:1.6);if(d<bd){bd=d;best={id:b.id,what:b.k==='cuve'?'cuve':boilName(b)};}});
+  S.builds.forEach(b=>{if(!b._o||!(isTubeEquip(b)||isBoiler(b)))return;const d=Math.hypot(P.x-b.x,P.z-b.z)-(isBoiler(b)?1.6:1);if(d<bd){bd=d;best={id:b.id,what:isBoiler(b)?boilName(b):EQUIP_NAME[b.k]};}});
   return best;
 }
 function tubeCurve(pa,pb,n){const pts=[],d=pa.distanceTo(pb),sag=Math.min(0.5,0.006*d);   // tendu
@@ -81,29 +120,35 @@ function updateTubes(dt){
 function tubeComps(){
   const par=new Map(),find=x=>{if(!par.has(x))par.set(x,x);while(par.get(x)!==x){par.set(x,par.get(par.get(x)));x=par.get(x);}return x;};
   S.tubes.forEach(t=>{par.set(find(t.a),find(t.b));});
-  const comps=new Map(),get=r=>{let c=comps.get(r);if(!c){c={taps:[],cuves:[],boilers:[]};comps.set(r,c);}return c;};
+  const comps=new Map(),get=r=>{let c=comps.get(r);if(!c){c={taps:[],cuves:[],boilers:[],pumps:[],osmos:[]};comps.set(r,c);}return c;};
   S.tubes.forEach(t=>[t.a,t.b].forEach(id=>{
     const c=get(find(id));
     if(id[0]==='T'){const tr=treeFromRef(id.slice(1)),tp=tr&&tapOf(tr);if(tp&&!c.taps.includes(tp))c.taps.push(tp);}
-    else{const b=buildById(id);if(!b)return;if(b.k==='cuve'){if(!c.cuves.includes(b))c.cuves.push(b);}else if(isBoiler(b)&&!c.boilers.includes(b))c.boilers.push(b);}
+    else{const b=buildById(id);if(!b)return;
+      if(b.k==='cuve'){if(!c.cuves.includes(b))c.cuves.push(b);}
+      else if(b.k==='pompevide'){if(!c.pumps.includes(b))c.pumps.push(b);}
+      else if(b.k==='osmose'){if(!c.osmos.includes(b))c.osmos.push(b);}
+      else if(isBoiler(b)&&!c.boilers.includes(b))c.boilers.push(b);}
   }));
   return comps;
 }
 /* Arrivée dans la bouilloire : le niveau reste bas (flotteur). Avec l'osmose, une partie de la sève (OSMO_FLOW L/s) passe par la membrane :
    l'eau retirée disparaît, il reste OSMO_RATIO fois moins de liquide, avec le même sucre. Le surplus passe tel quel (non concentré). */
-function feedBoiler(bo,src,dt,osm){
+function feedBoiler(bo,src,dt,osm){   // osm = {L:...} : litres que les osmoses du réseau peuvent encore traiter pendant ce pas
   const room=feedRoom(bo);if(room<=0.001||(src.sap||0)<=0)return 0;
-  const raw=Math.min(src.sap,CUVE_FLOW*dt),rO=osm?Math.min(raw,OSMO_FLOW*dt):0,need=rO/OSMO_RATIO+(raw-rO),f=need>room?room/need:1,used=raw*f;
-  addLiquid(bo,need*f,used/SAP_PER_SYRUP);src.sap-=used;return used;
+  const raw=Math.min(src.sap,CUVE_FLOW*dt),rO=osm?Math.min(raw,osm.L):0,need=rO/OSMO_RATIO+(raw-rO),f=need>room?room/need:1,used=raw*f;
+  if(osm)osm.L-=rO*f;addLiquid(bo,need*f,used/SAP_PER_SYRUP);src.sap-=used;return used;
 }
 function flowSap(dt){
   tubeComps().forEach(c=>{
-    const boost=c.cuves.some(b=>b.vac&&cuveOn(b));
-    if(boost)c.taps.forEach(tp=>{tp.sap=Math.min(tapCap(tp)*2,tp.sap+SAP_RATE*VAC_BOOST*dt);});
+    // pompes à vide : chacune (sous tension) aide VAC_COVER entailles; osmoses : OSMO_FLOW L/s chacune
+    const nVac=c.pumps.filter(cuveOn).length+c.cuves.filter(b=>b.vac&&cuveOn(b)).length,nOsm=c.osmos.filter(cuveOn).length+c.cuves.filter(b=>b.osmo&&cuveOn(b)).length;
+    c.taps.slice(0,nVac*VAC_COVER).forEach(tp=>{tp.sap=Math.min(tapCap(tp)*2,tp.sap+SAP_RATE*VAC_BOOST*dt);});
+    const osm=nOsm?{L:nOsm*OSMO_FLOW*dt}:null;
     if(c.cuves.length){
       c.taps.forEach(tp=>{c.cuves.forEach(cv=>{const m=Math.min(tp.sap,CUVE_CAP-(cv.sap||0));if(m>0){tp.sap-=m;cv.sap=(cv.sap||0)+m;}});});
-      c.boilers.forEach(bo=>c.cuves.forEach(cv=>feedBoiler(bo,cv,dt,!!(cv.osmo&&cuveOn(cv)))));
-    }else c.boilers.forEach(bo=>c.taps.forEach(tp=>feedBoiler(bo,tp,dt,false)));
+      c.boilers.forEach(bo=>c.cuves.forEach(cv=>feedBoiler(bo,cv,dt,osm)));
+    }else c.boilers.forEach(bo=>c.taps.forEach(tp=>feedBoiler(bo,tp,dt,osm)));
   });
 }
 // Pendant l'absence : les raccords reliés à une cuve l'ont remplie (le réseau était déjà en place, sans pompe : on reste prudent)
@@ -134,8 +179,11 @@ function tubeAway(away){
   if(cv){
     const on=cuveOn(cv);
     r.info=`🛢️ Cuve : ${Math.round(cv.sap||0)} / ${CUVE_CAP} L`+(cv.vac?` · pompe ${on?'en marche':'sans courant'}`:'')+(cv.osmo?` · osmose ${on?'en marche':'sans courant'}`:'')+(r.info?' · '+r.info:'');
-    if(!cv.vac&&!r.act)r.act={label:`Installer une pompe à vide (${VAC_PRICE} $)`,fn:()=>{if(S.money<VAC_PRICE){toast('Pas assez d\'argent');return;}S.money-=VAC_PRICE;cv.vac=true;J.buy('pompe à vide',VAC_PRICE);toast(`Pompe à vide installée : +${Math.round(VAC_BOOST*100)} % d'eau, ${VAC_KW} kW`);sfxCash();}};
-    if(!cv.osmo&&!r.act2)r.act2={label:`Installer l'osmose inverse (${OSMO_PRICE} $)`,fn:()=>{if(S.money<OSMO_PRICE){toast('Pas assez d\'argent');return;}S.money-=OSMO_PRICE;cv.osmo=true;J.buy('osmose inverse',OSMO_PRICE);toast(`Osmose inverse installée : la sève arrive ${OSMO_RATIO} fois plus concentrée à l\'évaporateur, ${OSMO_KW} kW`);sfxCash();}};
+  }
+  const eq=S.builds.find(b=>b._o&&(b.k==='pompevide'||b.k==='osmose')&&Math.hypot(P.x-b.x,P.z-b.z)<3);
+  if(eq){
+    const linked=S.tubes.some(t=>t.a===eq.id||t.b===eq.id),on=cuveOn(eq);
+    r.info=`${eq.k==='pompevide'?'🌀 Pompe à vide':'💧 Osmose inverse'} : ${on?'en marche':'sans courant (relie-la au fil)'}`+(linked?'':' · pas reliée aux tuyaux')+(r.info?' · '+r.info:'');
   }
   if(n&&S.tubes.some(t=>t.a===n.id||t.b===n.id)&&!r.act2)r.act2={label:'Enlever les tuyaux ici',fn:()=>unplugTubes(n)};
   return r;};}
