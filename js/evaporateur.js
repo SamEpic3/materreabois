@@ -33,6 +33,9 @@ function makeEvapoCore(){
   // Réservoir d'eau d'érable sur un support, à côté
   ev.add(new T.Mesh(new T.CylinderGeometry(0.42,0.42,0.8,16).translate(-1.55,1.4,-1.6),steel));
   ev.add(new T.Mesh(mergeGeos([[-1.85,-1.9],[-1.25,-1.9],[-1.85,-1.3],[-1.25,-1.3]].map(([x,z])=>new T.BoxGeometry(0.08,1.0,0.08).translate(x,0.5,z))),mat(0x6a4a30)));
+  // Raccord entre le réservoir et la casserole d'arrière : tuyau d'acier et vanne à boule
+  ev.add(new T.Mesh(mergeGeos([new T.CylinderGeometry(0.035,0.035,0.56,8).rotateZ(Math.PI/2).translate(-0.85,1.08,-1.6),new T.CylinderGeometry(0.035,0.035,0.2,8).translate(-1.14,1.0,-1.6)]),steel));
+  ev.add(new T.Mesh(mergeGeos([new T.SphereGeometry(0.07,10,8).translate(-0.85,1.08,-1.6),new T.BoxGeometry(0.2,0.025,0.03).translate(-0.85,1.19,-1.6)]),new T.MeshPhongMaterial({color:0xc0392b,shininess:40})));
   return ev;
 }
 function makeEvapoModel(){
