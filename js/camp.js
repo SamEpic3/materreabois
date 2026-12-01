@@ -27,7 +27,7 @@ const CAT_GROUPS=[
   ['Camp','🔥',['feu','bbq','becosse','garage']],
   ['Cabanes','🛖',['cabinette','chalet','cabane_a','grande','pavillon']],
   ['Bois','🪵',['abri','corde','silo']],
-  ['Érablière','🍁',['sucres','evapo','evaporateur','cuve','pompevide','osmose','resSirop']],
+  ['Érablière','🍁',['sucrerie_s','sucrerie_m','sucrerie_l','sucres','evapo','evaporateur','cuve','pompevide','osmose','resSirop']],
   ['Électricité','⚡',['eolienne','solaire','poteau','batterie']]];
 let CAT_TAB='Camp';
 let PROJ_MODE='cat';   // 'cat' : catalogue des constructions à placer (de partout); 'furn' : meubles d'une cabane (meubles.js)

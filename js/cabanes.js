@@ -12,6 +12,12 @@ const CAB_TYPES={
     desc:'Une grande cabane en rondins avec une galerie sur toute la façade, un toit vert et une grosse cheminée.'},
   pavillon:{name:'Pavillon de chasse',art:'le',icon:'🏰',price:28000,W:15,D:9.6,H:3.7,pitch:0.46,walls:'log',roof:'dark',porch:3.0,chim:true,chim2:true,kw:1.4,gableP:true,
     desc:'Un immense pavillon en rondins : grande galerie, deux cheminées, assez de place pour toute la gang.'},
+  sucrerie_s:{name:'Cabane à sucre (petite)',art:'la',icon:'🍁',price:5500,W:6.6,D:5.8,H:3.2,pitch:0.38,walls:'plank',wc:['#7b5236','#4b311f'],roof:'tin',porch:0,chim:false,kw:0.3,sugar:1,
+    desc:'Cabane à sucre préfabriquée : abrite 1 évaporateur avec son équipement (pompe, osmose, cuve, réservoir). Pose l\'équipement à l\'intérieur, où tu veux : tout se relie tout seul au raccord de tuyau (devant, à droite) et au mât.'},
+  sucrerie_m:{name:'Cabane à sucre (moyenne)',art:'la',icon:'🍁',price:9500,W:10,D:6.8,H:3.3,pitch:0.4,walls:'plank',wc:['#7b5236','#4b311f'],roof:'tin',porch:0,chim:false,kw:0.5,sugar:2,
+    desc:'Cabane à sucre préfabriquée : abrite jusqu\'à 2 évaporateurs avec leur équipement. Tout ce qu\'on pose à l\'intérieur se relie tout seul au raccord de tuyau (devant, à droite) et au mât.'},
+  sucrerie_l:{name:'Cabane à sucre (grande)',art:'la',icon:'🍁',price:17000,W:13.4,D:8.2,H:3.5,pitch:0.42,walls:'plank',wc:['#7b5236','#4b311f'],roof:'tin',porch:0,chim:false,kw:0.8,sugar:4,
+    desc:'Grande cabane à sucre préfabriquée : abrite jusqu\'à 4 évaporateurs avec leur équipement. Tout ce qu\'on pose à l\'intérieur se relie tout seul au raccord de tuyau (devant, à droite) et au mât.'},
   camp:{name:'Camp',art:'le',icon:'🏕️',price:0,W:12,D:9,H:3.4,pitch:0.5,walls:'log',roof:'red',porch:2.8,chim:true,kw:1.0,gableP:true,fixed:true,rockers:[-4.6,-3.1],
     desc:'La cabane du camp de départ.'}
 };

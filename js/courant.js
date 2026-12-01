@@ -35,7 +35,7 @@ function computeNets(){
   const nodes=S.builds.filter(b=>b._o&&SOCK_KINDS.includes(b.k)&&(!KINDS[b.k].cabinKw||b.mast));
   const par=new Map();nodes.forEach(n=>par.set(n.id,n.id));
   const find=x=>{while(par.get(x)!==x){par.set(x,par.get(par.get(x)));x=par.get(x);}return x;};
-  S.wires.forEach(w=>{if(par.has(w.a)&&par.has(w.b))par.set(find(w.a),find(w.b));});
+  S.wires.concat(typeof autoWires==='function'?autoWires():[]).forEach(w=>{if(par.has(w.a)&&par.has(w.b))par.set(find(w.a),find(w.b));});
   const comps=new Map();
   nodes.forEach(n=>{const r=find(n.id);let c=comps.get(r);if(!c){c={prod:0,stored:0,cap:0,batts:[],cabins:[],extra:[],load:0,n:0};comps.set(r,c);}
     c.n++;if(n.k==='eolienne'||n.k==='solaire')c.prod+=powerOf(n);else if(n.k==='batterie'){c.batts.push(n);c.cap+=BATT_KWH;c.stored+=n.kwh||0;}else if(n.k==='cuve'||n.k==='pompevide'||n.k==='osmose')c.extra.push(n);else if(KINDS[n.k]&&KINDS[n.k].cabinKw)c.cabins.push(n);});

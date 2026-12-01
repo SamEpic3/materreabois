@@ -140,9 +140,10 @@ function updateTubes(dt){
 // Réseaux de tuyaux : chaque groupe relié = {taps, cuves, boilers}
 function tubeComps(){
   const par=new Map(),find=x=>{if(!par.has(x))par.set(x,x);while(par.get(x)!==x){par.set(x,par.get(par.get(x)));x=par.get(x);}return x;};
-  S.tubes.forEach(t=>{par.set(find(t.a),find(t.b));});
+  const TUB=S.tubes.concat(typeof autoTubes==='function'?autoTubes():[]);   // + liens automatiques des cabanes à sucre
+  TUB.forEach(t=>{par.set(find(t.a),find(t.b));});
   const comps=new Map(),get=r=>{let c=comps.get(r);if(!c){c={taps:[],cuves:[],boilers:[],pumps:[],osmos:[]};comps.set(r,c);}return c;};
-  S.tubes.forEach(t=>[t.a,t.b].forEach(id=>{
+  TUB.forEach(t=>[t.a,t.b].forEach(id=>{
     const c=get(find(id));
     if(id[0]==='T'){const tr=treeFromRef(id.slice(1)),tp=tr&&tapOf(tr);if(tp&&!c.taps.includes(tp))c.taps.push(tp);}
     else{const b=buildById(id);if(!b)return;
