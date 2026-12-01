@@ -157,9 +157,12 @@ const cabBuild=(k,s)=>s.walls==='a'?buildAFrame(s):buildGableCabin(s);
 function cabModel(k){const m=cabBuild(k,CAB_TYPES[k]);return m.g;}
 
 // Plancher en planches qui suit le relief (coordonnées du monde)
+// Plancher PLAT : au niveau du point le plus haut du terrain sous la cabane (il ne suit jamais la pente)
+function cabFloorLevel(b,hw,hd){let m=-1e9;for(let i=0;i<=6;i++)for(let j=0;j<=6;j++){const w=lw(b,-hw+2*hw*i/6,-hd+2*hd*j/6);m=Math.max(m,H(w.x,w.z));}return m+0.07;}
 function makeCabFloor(b,hw,hd){
   const sx=Math.max(2,Math.ceil(hw*2/1.2)),sz=Math.max(2,Math.ceil(hd*2/1.2)),g=new T.PlaneGeometry(hw*2,hd*2,sx,sz).rotateX(-Math.PI/2),pos=g.attributes.position;
-  for(let i=0;i<pos.count;i++){const w=lw(b,pos.getX(i),pos.getZ(i));pos.setXYZ(i,w.x,H(w.x,w.z)+0.07,w.z);}
+  b._fl=cabFloorLevel(b,hw,hd);
+  for(let i=0;i<pos.count;i++){const w=lw(b,pos.getX(i),pos.getZ(i));pos.setXYZ(i,w.x,b._fl,w.z);}
   g.computeVertexNormals();
   const m=new T.Mesh(g,cabMat('floor'+Math.round(hw),()=>texMat(sidingTex('#a98558','#6b5033',true),Math.round(hw*2.2),1)));m.receiveShadow=true;return m;
 }
@@ -258,3 +261,12 @@ function camWallPush(t,cx,cy,cz,dt){
   const k=camPushK,lift=1.4*(1-clamp(k*D/4,0,1));
   return {x:sx+(cx-sx)*k,y:sy+(cy-sy)*k+lift,z:sz+(cz-sz)*k};
 }
+
+/* Niveau du plancher d'une cabane (plat) : on marche dessus, et l'équipement y est posé */
+function floorAt(x,z,m){
+  for(const b of S.builds){if(b._fl===undefined||!b._o||!KINDS[b.k]||!KINDS[b.k].rect)continue;
+    const c=Math.cos(b.rot||0),s=Math.sin(b.rot||0),dx=x-b.x,dz=z-b.z,lx=c*dx-s*dz,lz=s*dx+c*dz,[hw,hd]=KINDS[b.k].rect;
+    if(Math.abs(lx)<hw-(m===undefined?0.2:m)&&Math.abs(lz)<hd-(m===undefined?0.2:m))return b._fl;}
+  return null;
+}
+{const _w=walkH;walkH=function(x,z){const f=floorAt(x,z,0.05);return f!==null?f:_w(x,z);};}

@@ -91,6 +91,7 @@ function openStore(f){
 /* ----- Hauteur du plancher (il suit le relief par triangles) ----- */
 const _fray=new T.Raycaster(),_fdown=new T.Vector3(0,-1,0),_fo=new T.Vector3();
 function floorY(b,x,z){
+  if(b._fl!==undefined)return b._fl;
   const fl=b._o&&b._o.meshes.find(m=>m.userData.isFloor);
   if(fl){fl.updateMatrixWorld();_fo.set(x,H(x,z)+2,z);_fray.set(_fo,_fdown);const h=_fray.intersectObject(fl,false)[0];if(h)return h.point.y;}
   return H(x,z)+0.07;

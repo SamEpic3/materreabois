@@ -44,6 +44,8 @@ Jeu de navigateur coopératif 3D (Three.js r128, PWA) qu'on joue à deux frères
 
 - Cabanes à sucre (`cabsucre.js`, types `sucrerie_s/m/l` de `cabanes.js`, capacité `sugar` évaporateurs) : on pose l'équipement dedans comme n'importe où; `autoTubes()`/`autoWires()` relient tout ce qui est à l'intérieur au raccord de façade (`sucrePort`) et au mât; tuyaux de plafond dessinés par `updateCabPipes`; l’équipement se pose dedans par le panneau « Meubles et équipement » (pseudo-meubles `eq_*` de `FURN`, qui créent des constructions).
 
+- Cabanes préfabriquées : plancher PLAT (`b._fl` = point le plus haut du terrain dessous); `floorAt(x,z)` donne ce niveau, `walkH` le renvoie à l'intérieur et l'équipement posé dedans repose dessus (`o.baseY`).
+
 ## Pièges connus
 - Les essais tournent sans réseau : Three.js vient de `outils/three.min.js` (pas du CDN).
 - `removeVehicle` refuse le véhicule qu'on conduit : remettre `S.mode='foot'` avant.

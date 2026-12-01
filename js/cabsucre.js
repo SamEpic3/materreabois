@@ -28,14 +28,16 @@ function updateCabPipes(){
   sucreries().forEach(b=>{
     const o=b._o,eq=insideEq(b).filter(e=>isTubeEquip(e)||isBoiler(e));
     const sig=[b.x,b.z,b.rot||0].map(v=>Math.round(v*20)).join(',')+'|'+eq.map(e=>`${e.id}:${Math.round(e.x*20)},${Math.round(e.z*20)},${Math.round((e.rot||0)*20)}`).join(';');
+    eq.forEach(e=>{if(e._o&&e._o.baseY!==undefined&&b._fl!==undefined&&Math.abs(e._o.baseY-b._fl)>0.02){despawnBuild(e);spawnBuild(e);}});   // l'équipement repose sur le plancher plat
     if(o.cpSig===sig)return;o.cpSig=sig;
     if(o.cpipes){scene.remove(o.cpipes);o.cpipes.geometry.dispose();o.cpipes=null;}
     const [hw,hd]=KINDS[b.k].rect,h0=H(b.x,b.z),ceil=h0+CAB_TYPES[b.k].H-0.45,out=sucrePort(b),pin=lw(b,hw-0.9,hd-0.3);
-    const geos=[],vin=new T.Vector3(pin.x,out.y,pin.z),top=new T.Vector3(pin.x,ceil,pin.z);
+    const geos=[],vin=new T.Vector3(pin.x,out.y,pin.z),top=new T.Vector3(pin.x,ceil,pin.z),px=hw-0.9,pz=hd-0.3,loc=(x,z)=>{const c=Math.cos(b.rot||0),s=Math.sin(b.rot||0),dx=x-b.x,dz=z-b.z;return [c*dx-s*dz,s*dx+c*dz];};
     geos.push(cabPipeGeo([out,vin,top],0.05));
     {const o2=lw(b,hw-0.9,hd+0.42);geos.push(cabPipeGeo([new T.Vector3(o2.x,out.y,o2.z),out],0.085));geos.push(new T.CylinderGeometry(0.13,0.13,0.05,12).rotateX(Math.PI/2).rotateY(-(b.rot||0)).translate(o2.x,out.y,o2.z));}   // raccord de façade bien visible
-    eq.forEach((e,i)=>{const pe=tubeNodePos(e.id);if(!pe)return;const y=ceil-0.1*(i%3);
-      geos.push(cabPipeGeo([new T.Vector3(pin.x,y,pin.z),new T.Vector3(pe.x,y,pin.z),new T.Vector3(pe.x,y,pe.z),pe],0.035));});
+    eq.forEach((e,i)=>{const pe=tubeNodePos(e.id);if(!pe)return;const y=ceil-0.1*(i%3),[lx0,lz0]=loc(pe.x,pe.z),
+        lx=clamp(lx0,-hw+0.12,hw-0.12),lz=clamp(lz0,-hd+0.12,hd-0.12),A=lw(b,px,pz),B=lw(b,lx,pz),C=lw(b,lx,lz);   // tout le trajet en repère de la cabane : il ne sort jamais des murs
+      geos.push(cabPipeGeo([new T.Vector3(A.x,y,A.z),new T.Vector3(B.x,y,B.z),new T.Vector3(C.x,y,C.z),new T.Vector3(pe.x,pe.y,pe.z)],0.035));});
     const m=new T.Mesh(mergeGeos(geos),CAB_PIPE_MAT);scene.add(m);o.cpipes=m;
   });
 }

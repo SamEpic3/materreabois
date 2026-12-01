@@ -177,7 +177,7 @@ const KIND_IDS=['feu','abri','sucres','bbq','garage','becosse'];
 /* ----- Apparition et retrait ----- */
 function spawnBuild(b){
   const o={meshes:[],cols:[],seats:[],labels:[]};b._o=o;
-  o.add=g=>{g.position.set(b.x,H(b.x,b.z),b.z);g.rotation.y=b.rot||0;shadows(g);scene.add(g);o.meshes.push(g);return g;};
+  o.add=g=>{const y0=(!KINDS[b.k].cabinKw&&typeof floorAt==='function'?floorAt(b.x,b.z,0.1):null);const y=y0!==null?y0:H(b.x,b.z);if(o.baseY===undefined)o.baseY=y;g.position.set(b.x,y,b.z);g.rotation.y=b.rot||0;shadows(g);scene.add(g);o.meshes.push(g);return g;};
   o.col=(x,z,r)=>{o.cols.push(addCol(x,z,r));};
   o.seat=(x,z,rot,y,grp,kind)=>{const s={x,z,rot,y,grp,kind};seats.push(s);o.seats.push(s);};
   o.label=(text,h)=>{o.labels.push(label(text,b.x,H(b.x,b.z)+h,b.z));};

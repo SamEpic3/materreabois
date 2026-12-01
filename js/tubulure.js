@@ -91,8 +91,9 @@ const TUBE_PORT={pompevide:[-0.84,0.5,0],osmose:[-1.2,0.28,0],evaporateur:[-2.32
 function tubeNodePos(id){
   if(id[0]==='T'){const t=treeFromRef(id.slice(1));return t&&t.alive?new T.Vector3(t.x,t.y+1.15,t.z):null;}
   const b=buildById(id);if(!b||!b._o)return null;
-  if(b.k==='cuve'){const p=lw(b,-1.0,0);return new T.Vector3(p.x,H(b.x,b.z)+1.0,p.z);}
-  if(TUBE_PORT[b.k]){const q=TUBE_PORT[b.k],p=lw(b,q[0],q[2]);return new T.Vector3(p.x,H(b.x,b.z)+q[1],p.z);}
+  const y0=b._o.baseY!==undefined?b._o.baseY:H(b.x,b.z);   // posé dans une cabane : sur son plancher
+  if(b.k==='cuve'){const p=lw(b,-1.0,0);return new T.Vector3(p.x,y0+1.0,p.z);}
+  if(TUBE_PORT[b.k]){const q=TUBE_PORT[b.k],p=lw(b,q[0],q[2]);return new T.Vector3(p.x,y0+q[1],p.z);}
   return new T.Vector3(b.x,H(b.x,b.z)+1.3,b.z);
 }
 function nearTubeNode(){
