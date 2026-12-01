@@ -255,8 +255,16 @@ function makeCrown(t,x,z,rot){
 function updateFalling(dt){
   for(let i=falling.length-1;i>=0;i--){
     const f=falling[i];if(!f.snd){f.snd=1;sfxCreak(f.t.x,f.t.z);}f.time+=dt;
-    const k=Math.min(1,f.time/1.6);
-    f.g.quaternion.setFromAxisAngle(f.axis,(Math.PI/2-0.06)*k*k);
+    let k=Math.min(1,f.time/1.6);
+    // L'arbre s'arrête quand son tronc touche le terrain (bosse, pente) au lieu de passer au travers
+    if(!f.hit){
+      const a=(Math.PI/2-0.06)*k*k,tr=f.t,Lt=(tr.type==='bouleau'?0.9:1)*(6+5*(tr.s-0.8)),sa=Math.sin(a),ca=Math.cos(a);
+      let blocked=false;
+      if(a>0.15)for(let q=0.7;q<=Lt&&!blocked;q+=0.45){const x=tr.x+f.fx*q*sa,z=tr.z+f.fz*q*sa;if(tr.y+q*ca<H(x,z))blocked=true;}
+      if(blocked){f.hit=true;f.holdT=f.time;}else f.a=a;
+    }
+    f.g.quaternion.setFromAxisAngle(f.axis,f.a||0);
+    if(f.hit&&f.time-f.holdT>=0.12)k=1;
     if(k>=1){
       scene.remove(f.g);falling.splice(i,1);sfxThud(f.t.x+f.fx*4,f.t.z+f.fz*4);
       if(f.remote)continue;                     // l'autre joueur nous enverra la tige
@@ -279,7 +287,7 @@ const tape=new T.Mesh(new T.BoxGeometry(0.06,0.015,1),new T.MeshBasicMaterial({c
 tape.renderOrder=16;tape.visible=false;scene.add(tape);
 const _v=new T.Vector3();
 function updatePreview(pv){
-  if(!pv){cutRing.visible=tape.visible=false;return;}
+  if(!pv||!(TOOL&&TOOL.cut)){cutRing.visible=tape.visible=false;return;}   // lignes de coupe : seulement avec un outil de tronçonnage en main
   const pc=pv.pc,d=pv.d,r=pc.ra+(pc.rb-pc.ra)*d/pc.len;
   cutRing.visible=tape.visible=true;
   pc.mesh.localToWorld(_v.set(0,0,d-pc.len/2));cutRing.position.copy(_v);cutRing.quaternion.copy(pc.mesh.quaternion);

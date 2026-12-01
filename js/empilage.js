@@ -21,7 +21,10 @@ placePiece=function(pc){
   const fx=Math.sin(pc.rot),fz=Math.cos(pc.rot),h=pc.len/2,up=(pc.lift||0)+(pc.fy||0);
   const h0=H(pc.cx-fx*h,pc.cz-fz*h)+pc.ra,h1=H(pc.cx+fx*h,pc.cz+fz*h)+pc.rb;
   pc.mesh.rotation.order='YXZ';pc.mesh.rotation.set(-Math.asin(clamp((h1-h0)/pc.len,-0.9,0.9)),pc.rot,0);
-  pc.mesh.position.set(pc.cx,(h0+h1)/2+up,pc.cz);pc.mesh.updateMatrixWorld();
+  // Une bosse entre les deux bouts soulève le billot (il repose dessus au lieu de la traverser)
+  let ex=0;
+  if(!(pc.lift>0.01)&&pc.len>1.5)for(let q=1;q<=10;q++){const u=q/11,g=H(pc.cx+fx*pc.len*(u-0.5),pc.cz+fz*pc.len*(u-0.5))+pc.ra+(pc.rb-pc.ra)*u;ex=Math.max(ex,g-(h0+(h1-h0)*u));}
+  pc.mesh.position.set(pc.cx,(h0+h1)/2+up+ex,pc.cz);pc.mesh.updateMatrixWorld();
 };
 // Un billot ajouté sans hauteur connue (grue, débusqueuse, fendeuse…) se pose sur ce qu'il y a dessous
 {const _ap=addPiece;addPiece=function(pc){if(pc.lift===undefined)pc.lift=supportLift(pc,pc.cx,pc.cz,pc.rot,99);return _ap(pc);};}
