@@ -41,3 +41,51 @@ function updateCabPipes(){
 }
 {const _u=updateSugar;updateSugar=function(dt){_u(dt);updateCabPipes();};}
 {const _d=despawnBuild;despawnBuild=function(b){if(b._o&&b._o.cpipes){scene.remove(b._o.cpipes);b._o.cpipes=null;}return _d(b);};}
+
+/* ----- Équipement posé à l'intérieur, comme les meubles (bouton « Meubles et équipement ») ----- */
+const SUCRE_PLACEABLE=['evaporateur','pompevide','osmose','cuve','resSirop'];
+SUCRE_PLACEABLE.forEach(k=>{const kd=KINDS[k];FURN['eq_'+k]={eq:k,name:kd.name,icon:kd.icon,price:kd.price,model:()=>kd.model(),circ:kd.foot.map(f=>[f[0],f[1],f[2]]),desc:kd.desc};});
+const eqWorldCircles=(cab,e)=>KINDS[e.k].foot.map(([x,z,r])=>{const c=lw(e,x,z);return [c.x,c.z,r];});
+const eqSell=e=>Math.floor(KINDS[e.k].price/2);
+// collisions : l'équipement avec l'équipement et les meubles
+{const _fp=furnProblem;furnProblem=function(p,fixed){
+  const w=_fp(p,fixed);if(w)return w;
+  const F=FURN[p.k],cab=p.cab;if(!isSucrerie(cab))return '';
+  const c=Math.cos(p.rot),s=Math.sin(p.rot),mine=F.circ.map(([x,z,r])=>{const lx=p.x+c*x+s*z,lz=p.z-s*x+c*z,q=lw(cab,lx,lz);return [q.x,q.z,r];});
+  const others=insideEq(cab).filter(e=>!(p.moving&&p.moving._build===e));
+  for(const e of others)for(const [ox,oz,or] of eqWorldCircles(cab,e))for(const [x,z,r] of mine)if(Math.hypot(x-ox,z-oz)<r+or-0.05)return F.eq?'Il y a déjà un appareil ici':'Un appareil est dans le chemin';
+  if(F.eq==='evaporateur'){const cap=CAB_TYPES[cab.k].sugar,n=others.filter(e=>e.k==='evaporateur').length;if(n>=cap)return `Cette cabane ne peut contenir que ${cap} évaporateur${cap>1?'s':''}`;}
+  return '';};}
+// pose : on crée (ou on déplace) la construction au lieu d'un meuble
+{const _cf=confirmFurn;confirmFurn=function(){
+  const p=P.furn;if(!p||!FURN[p.k]||!FURN[p.k].eq)return _cf();
+  if(!p.ok){toast(p.why||'Impossible ici');return;}
+  const F=FURN[p.k],w=furnWorld(p.cab,p);
+  if(p.moving){const e=p.moving._build;e.x=w.x;e.z=w.z;e.rot=w.ry;despawnBuild(e);spawnBuild(e);toast(`${F.icon} ${F.name} : déplacé`);}
+  else{if(S.money<F.price){toast(`Il te manque ${F.price-S.money} $`);return;}S.money-=F.price;sfxCash();addBuild(F.eq,{x:w.x,z:w.z,rot:w.ry},{});toast(`${F.icon} ${F.name} : installé !`);}
+  endFurn();};}
+// liste : équipement installé et à acheter
+{const _rp=renderProjects;renderProjects=function(){
+  _rp();
+  if(PROJ_MODE!=='furn')return;const b=curCab();if(!b||!isSucrerie(b))return;
+  $('projTitle').textContent=`🛋️ Meubles et équipement · ${KINDS[b.k].name}`;
+  const L=$('projList');
+  const sec=t=>{const h=document.createElement('div');h.className='shopSec';h.textContent=t;L.appendChild(h);};
+  const row=(icon,name,price,desc,btns)=>{const d=document.createElement('div');d.className='item';
+    d.innerHTML=`<div class="thumb emoji">${icon}</div><div class="txt"><b>${name}</b> — ${price}<p>${desc}</p></div>`;
+    btns.forEach(([t,dis,fn])=>{const x=document.createElement('button');x.textContent=t;x.disabled=dis;x.onclick=fn;d.appendChild(x);});L.appendChild(d);};
+  const mine=insideEq(b);
+  if(mine.length){sec(`Équipement installé (${mine.length})`);
+    mine.forEach(e=>{const kd=KINDS[e.k],c=Math.cos(b.rot||0),s=Math.sin(b.rot||0),dx=e.x-b.x,dz=e.z-b.z;
+      row(kd.icon,kd.name,`vaut ${eqSell(e)} $`,'',[
+        ['Déplacer',false,()=>startFurn('eq_'+e.k,{x:c*dx-s*dz,z:s*dx+c*dz,rot:wrapAng((e.rot||0)-(b.rot||0)),_build:e})],
+        ['Vendre',false,()=>{despawnBuild(e);S.builds.splice(S.builds.indexOf(e),1);S.money+=eqSell(e);toast(`${kd.icon} ${kd.name} vendu : +${eqSell(e)} $`);renderProjects();}]]);});}
+  sec('Équipement à acheter');
+  const cap=CAB_TYPES[b.k].sugar,nEv=mine.filter(e=>e.k==='evaporateur').length;
+  SUCRE_PLACEABLE.forEach(k=>{const kd=KINDS[k],dis=S.money<kd.price||(k==='evaporateur'&&nEv>=cap);
+    row(kd.icon,kd.name,kd.price+' $',k==='evaporateur'?`${kd.desc} (${nEv}/${cap} dans cette cabane)`:kd.desc,[['Placer',dis,()=>{if(S.money>=kd.price)startFurn('eq_'+k);}]]);});
+};}
+// le bouton dit « Meubles et équipement » dans une cabane à sucre
+{const _ctx=context;context=function(){const r=_ctx();
+  if(S.mode==='foot'&&S.inShack&&isSucrerie(S.inShack)){[r.act,r.act2].forEach(a=>{if(a&&a.fn===openFurn)a.label='🛠️ Meubles et équipement';});}
+  return r;};}

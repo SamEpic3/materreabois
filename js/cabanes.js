@@ -69,12 +69,13 @@ function buildGableCabin(s){
   roofTex(rg,W,D,ry,roofMat(s.roof),p,over);
   // Porte, fenêtres
   const dg=doorGeo(1.1,2.2,doorX,f+0.19);g.add(new T.Mesh(dg.door,mat(0x6a4426)),new T.Mesh(dg.frame,mat(0x4d3220)),new T.Mesh(dg.knob,mat(0x2a2a2a)));
+  const wo=log?0:0.035;   // murs en planches : le verre était dans le même plan que le mur (scintillement) → on sort un peu les fenêtres
   const wf=[],wg=[],win=(x,z,ry2,w)=>{const ww=windowGeo(w,0.95,x,1.6,z,ry2);wf.push(ww.frame);wg.push(ww.glass);};
-  const fx=openingsX(W,doorX,Math.max(2.6,W/4));fx.forEach(x=>{win(x,f+0.19,0,1.1);win(x,-f-0.19,Math.PI,1.1);});
-  for(let z=-D/2+1.4;z<=D/2-1.4+0.01;z+=Math.max(2.6,D/3)){win(W/2+0.19,z,Math.PI/2,1.0);win(-W/2-0.19,z,-Math.PI/2,1.0);}
+  const fx=openingsX(W,doorX,Math.max(2.6,W/4));fx.forEach(x=>{win(x,f+0.19+wo,0,1.1);win(x,-f-0.19-wo,Math.PI,1.1);});
+  for(let z=-D/2+1.4;z<=D/2-1.4+0.01;z+=Math.max(2.6,D/3)){win(W/2+0.19+wo,z,Math.PI/2,1.0);win(-W/2-0.19-wo,z,-Math.PI/2,1.0);}
   g.add(new T.Mesh(mergeGeos(wf),mat(0xe8e0cc)),new T.Mesh(mergeGeos(wg),CABIN_WIN));
   // Même porte et mêmes fenêtres vus de l'intérieur (les rondins les cachent autrement)
-  { const i=0.2,dgi=doorGeo(1.1,2.2,doorX,f-i,Math.PI);g.add(new T.Mesh(dgi.door,mat(0x6a4426)),new T.Mesh(dgi.frame,mat(0x4d3220)),new T.Mesh(dgi.knob,mat(0x2a2a2a)));
+  { const i=0.2+wo,dgi=doorGeo(1.1,2.2,doorX,f-i,Math.PI);g.add(new T.Mesh(dgi.door,mat(0x6a4426)),new T.Mesh(dgi.frame,mat(0x4d3220)),new T.Mesh(dgi.knob,mat(0x2a2a2a)));
     const wfi=[],wgi=[],wi=(x,z,ry2,w)=>{const ww=windowGeo(w,0.95,x,1.6,z,ry2);wfi.push(ww.frame);wgi.push(ww.glass);};
     fx.forEach(x=>{wi(x,f-i,Math.PI,1.1);wi(x,-f+i,0,1.1);});
     for(let z=-D/2+1.4;z<=D/2-1.4+0.01;z+=Math.max(2.6,D/3)){wi(W/2-i,z,-Math.PI/2,1.0);wi(-W/2+i,z,Math.PI/2,1.0);}
