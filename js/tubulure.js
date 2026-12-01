@@ -87,12 +87,12 @@ KINDS.osmose={name:'Osmose inverse',art:'l\'',price:OSMO_PRICE,icon:'💧',dist:
 KIND_IDS.push('pompevide','osmose');
 
 /* ----- Nœuds du réseau de tuyaux : entailles ('T'+arbre), cuves, chaudières ----- */
-const TUBE_PORT={pompevide:[-0.84,0.5],osmose:[-1.2,0.28]};   // raccord de tuyau : [x dans le repère de l'objet, hauteur]
+const TUBE_PORT={pompevide:[-0.84,0.5,0],osmose:[-1.2,0.28,0],evaporateur:[-2.32*1.15,1.4*1.15,(-1.6+0.65)*1.15]};   // raccord de tuyau : [x, hauteur, z] dans le repère de l'objet (évaporateur : ES et ESHIFT d'evaporateur.js)   // raccord de tuyau : [x dans le repère de l'objet, hauteur]
 function tubeNodePos(id){
   if(id[0]==='T'){const t=treeFromRef(id.slice(1));return t&&t.alive?new T.Vector3(t.x,t.y+1.15,t.z):null;}
   const b=buildById(id);if(!b||!b._o)return null;
   if(b.k==='cuve'){const p=lw(b,-1.0,0);return new T.Vector3(p.x,H(b.x,b.z)+1.0,p.z);}
-  if(TUBE_PORT[b.k]){const q=TUBE_PORT[b.k],p=lw(b,q[0],0);return new T.Vector3(p.x,H(b.x,b.z)+q[1],p.z);}
+  if(TUBE_PORT[b.k]){const q=TUBE_PORT[b.k],p=lw(b,q[0],q[2]);return new T.Vector3(p.x,H(b.x,b.z)+q[1],p.z);}
   return new T.Vector3(b.x,H(b.x,b.z)+1.3,b.z);
 }
 function nearTubeNode(){

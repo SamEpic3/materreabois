@@ -17,6 +17,24 @@ function makeEvapoRoof(){
   { const [cx,cz]=EVP(0,-2.3),ch=Hh+SUC_RISE+1.6;g.add(new T.Mesh(new T.CylinderGeometry(0.22,0.25,ch-Hh+0.2,12).translate(cx,(ch+Hh-0.2)/2,cz),dark)); }
   return bakeStatic(g);
 }
+function makeEvapoCore(){
+  // Évaporateur (son propre repère) : arche de briques, deux casseroles, porte du foyer, réservoir
+  const ev=new T.Group();
+  const dark=mat(0x262422);
+  const brick=texMat(canvasTex(64,64,(c,w,h)=>{c.fillStyle='#8e4a34';c.fillRect(0,0,w,h);c.fillStyle='#c9bfae';for(let y=0;y<h;y+=16){c.fillRect(0,y,w,2);for(let x=(y/16)%2?0:16;x<w;x+=32)c.fillRect(x,y,2,16);}}),3,2);
+  const steel=new T.MeshPhongMaterial({color:0xb8bec2,shininess:80,specular:0x888888});
+  ev.add(new T.Mesh(new T.BoxGeometry(1.15,0.85,3.1).translate(0,0.425,-0.65),brick));
+  ev.add(new T.Mesh(mergeGeos([new T.BoxGeometry(1.25,0.05,1.25).translate(0,0.9,0.15),new T.BoxGeometry(1.25,0.05,1.7).translate(0,0.9,-1.4),
+    ...[[0.62,0.15,1.25],[-0.62,0.15,1.25],[0.62,-1.4,1.7],[-0.62,-1.4,1.7]].map(([x,z,l])=>new T.BoxGeometry(0.04,0.28,l).translate(x,1.04,z)),
+    ...[0.78,-0.48,-2.25].map(z=>new T.BoxGeometry(1.25,0.28,0.04).translate(0,1.04,z)),
+    new T.BoxGeometry(0.04,0.2,1.15).translate(0,1.0,0.15),new T.BoxGeometry(0.04,0.2,1.6).translate(0.2,1.0,-1.4),new T.BoxGeometry(0.04,0.2,1.6).translate(-0.2,1.0,-1.4),
+    new T.CylinderGeometry(0.03,0.03,0.2,8).rotateZ(Math.PI/2).translate(0.72,0.96,0.6)]),steel));
+  ev.add(new T.Mesh(mergeGeos([new T.BoxGeometry(0.7,0.5,0.05).translate(0,0.4,0.9),new T.BoxGeometry(0.06,0.06,0.08).translate(0.28,0.4,0.95)]),dark));
+  // Réservoir d'eau d'érable sur un support, à côté
+  ev.add(new T.Mesh(new T.CylinderGeometry(0.42,0.42,0.8,16).translate(-1.55,1.4,-1.6),steel));
+  ev.add(new T.Mesh(mergeGeos([[-1.85,-1.9],[-1.25,-1.9],[-1.85,-1.3],[-1.25,-1.3]].map(([x,z])=>new T.BoxGeometry(0.08,1.0,0.08).translate(x,0.5,z))),mat(0x6a4a30)));
+  return ev;
+}
 function makeEvapoModel(){
   const g=new T.Group(),W=SUC_W,D=SUC_D,Hh=SUC_H;
   const boards=texMat(sidingTex('#7b5236','#4b311f',true),1,1),trim=mat(0xe2d9c6),dark=mat(0x262422);
@@ -38,20 +56,8 @@ function makeEvapoModel(){
      new T.BoxGeometry(0.12,Math.hypot(DOOR/2-0.2,dh-0.7),0.05).rotateZ(-s*Math.atan2(DOOR/2-0.2,dh-0.7)).translate(cx,dh/2+0.1,pz+0.07));});
    g.add(new T.Mesh(mergeGeos(tr),mat(0x4a2e1a)));
    g.add(new T.Mesh(mergeGeos([-1,1].map(s=>new T.CylinderGeometry(0.025,0.025,0.3,6).translate(s*0.12,1.25,pz+0.12))),mat(0x2a2a2a)));}
-  // Évaporateur (son propre repère, agrandi de EVS) : arche de briques, deux casseroles, porte du foyer, réservoir
-  const ev=new T.Group();ev.scale.setScalar(EVS);ev.position.set(0,0,-0.6);
-  const brick=texMat(canvasTex(64,64,(c,w,h)=>{c.fillStyle='#8e4a34';c.fillRect(0,0,w,h);c.fillStyle='#c9bfae';for(let y=0;y<h;y+=16){c.fillRect(0,y,w,2);for(let x=(y/16)%2?0:16;x<w;x+=32)c.fillRect(x,y,2,16);}}),3,2);
-  const steel=new T.MeshPhongMaterial({color:0xb8bec2,shininess:80,specular:0x888888});
-  ev.add(new T.Mesh(new T.BoxGeometry(1.15,0.85,3.1).translate(0,0.425,-0.65),brick));
-  ev.add(new T.Mesh(mergeGeos([new T.BoxGeometry(1.25,0.05,1.25).translate(0,0.9,0.15),new T.BoxGeometry(1.25,0.05,1.7).translate(0,0.9,-1.4),
-    ...[[0.62,0.15,1.25],[-0.62,0.15,1.25],[0.62,-1.4,1.7],[-0.62,-1.4,1.7]].map(([x,z,l])=>new T.BoxGeometry(0.04,0.28,l).translate(x,1.04,z)),
-    ...[0.78,-0.48,-2.25].map(z=>new T.BoxGeometry(1.25,0.28,0.04).translate(0,1.04,z)),
-    new T.BoxGeometry(0.04,0.2,1.15).translate(0,1.0,0.15),new T.BoxGeometry(0.04,0.2,1.6).translate(0.2,1.0,-1.4),new T.BoxGeometry(0.04,0.2,1.6).translate(-0.2,1.0,-1.4),
-    new T.CylinderGeometry(0.03,0.03,0.2,8).rotateZ(Math.PI/2).translate(0.72,0.96,0.6)]),steel));
-  ev.add(new T.Mesh(mergeGeos([new T.BoxGeometry(0.7,0.5,0.05).translate(0,0.4,0.9),new T.BoxGeometry(0.06,0.06,0.08).translate(0.28,0.4,0.95)]),dark));
-  // Réservoir d'eau d'érable sur un support, à côté
-  ev.add(new T.Mesh(new T.CylinderGeometry(0.42,0.42,0.8,16).translate(-1.55,1.4,-1.6),steel));
-  ev.add(new T.Mesh(mergeGeos([[-1.85,-1.9],[-1.25,-1.9],[-1.85,-1.3],[-1.25,-1.3]].map(([x,z])=>new T.BoxGeometry(0.08,1.0,0.08).translate(x,0.5,z))),mat(0x6a4a30)));
+  // Évaporateur (son propre repère, agrandi de EVS)
+  const ev=makeEvapoCore();ev.scale.setScalar(EVS);ev.position.set(0,0,-0.6);
   g.add(ev);
   { const [cx,cz]=EVP(0,-2.3);g.add(new T.Mesh(new T.CylinderGeometry(0.22,0.25,SUC_H-1.1+0.2,12).translate(cx,(SUC_H-1.1+0.2)/2+1.1,cz),dark)); }   // cheminée (le haut est avec le toit)
   g.add(new T.Mesh(new T.BoxGeometry(SUC_W-0.2,0.04,SUC_D-0.2).translate(0,0.02,0),mat(0x7a6a55)));   // plancher
@@ -79,6 +85,33 @@ KINDS.evapo={name:'Cabane à sucre',art:'la',price:3500,icon:'🏚️',dist:8,fo
   init:()=>({fuel:0,sap:0,syrup:0}),near:b=>lw(b,...EVP(0,1.5)),nearR:1.7,
   desc:`Une vraie cabane à sucre avec un évaporateur : ${EVAPO.cap} L d'eau d'érable et ${EVAPO.rate} fois plus rapide que la bouilloire. On entre par la grande porte pour verser l'eau et chauffer.`};
 KIND_IDS.push('evapo');
+
+/* ----- Évaporateur seul (au bois) : le même appareil que dans la cabane, avec sa cheminée, à poser n'importe où ----- */
+const ES=1.15;                       // échelle de l'évaporateur seul
+const ESHIFT=0.65;                   // décalage pour centrer le modèle sur la construction
+function makeEvaporateurModel(){
+  const g=new T.Group(),core=makeEvapoCore(),dark=mat(0x262422);
+  // cheminée à l'arrière + chapeau, et petits supports de tuyau
+  core.add(new T.Mesh(mergeGeos([new T.CylinderGeometry(0.16,0.18,2.6,12).translate(0,2.15,-2.3),new T.ConeGeometry(0.3,0.2,12).translate(0,3.55,-2.3),new T.CylinderGeometry(0.03,0.03,0.2,6).translate(0,3.4,-2.3)]),dark));
+  const blue=new T.MeshPhongMaterial({color:0x2f6fd0,flatShading:true});   // raccord de tuyau sur le réservoir (côté -x) : voir TUBE_PORT
+  core.add(new T.Mesh(mergeGeos([new T.CylinderGeometry(0.07,0.07,0.4,10).rotateZ(Math.PI/2).translate(-2.17,1.4,-1.6),new T.CylinderGeometry(0.1,0.1,0.06,12).rotateZ(Math.PI/2).translate(-2.32,1.4,-1.6)]),blue));
+  core.position.z=ESHIFT;g.add(core);g.userData.core=core;g.scale.setScalar(ES);return g;
+}
+function createEvaporateur(b,o){
+  const g=makeEvaporateurModel(),core=g.userData.core;
+  const liquid=new T.Mesh(mergeGeos([new T.BoxGeometry(1.18,0.03,1.18).translate(0,0.98,0.15),new T.BoxGeometry(1.18,0.03,1.62).translate(0,0.98,-1.4)]),new T.MeshBasicMaterial({color:SAP_COL}));liquid.visible=false;core.add(liquid);
+  const fl=new T.Group();fl.visible=false;core.add(fl);
+  [0.27,0.37,0.47].forEach((y,i)=>{const c=new T.Mesh(new T.PlaneGeometry(0.5,0.035),new T.MeshBasicMaterial({color:[0xff7a1a,0xffb02e,0xffd35a][i]}));c.position.set(0,y,0.93);fl.add(c);});
+  const glow=new T.Mesh(new T.PlaneGeometry(1.0,0.5),new T.MeshBasicMaterial({color:0xff7a1a,transparent:true,opacity:0.18,depthWrite:false}));glow.rotation.x=-Math.PI/2;glow.position.set(0,0.03,1.2);fl.add(glow);
+  o.add(g);o.liquid=liquid;o.fl=fl;
+  [-1.9,-1.2,-0.5,0.2].forEach(z=>{const p=lw(b,0,(z+ESHIFT)*ES);o.col(p.x,p.z,0.62*ES);});
+  {const p=lw(b,-1.55*ES,(-1.6+ESHIFT)*ES);o.col(p.x,p.z,0.45*ES);}
+  o.label('Évaporateur',4.4);
+}
+KINDS.evaporateur={name:'Évaporateur',art:'l\'',price:2500,icon:'♨️',dist:4.6,foot:[[0,-1.5,1.1],[0,0,1.1],[0,1.5,1.1],[-1.8,-1.1,0.8]],model:makeEvaporateurModel,create:createEvaporateur,
+  init:()=>({fuel:0,sap:0,syrup:0}),near:b=>lw(b,0,1.95),nearR:1.8,
+  desc:`Évaporateur à l'arche de briques : ${EVAPO.cap} L d'eau d'érable et ${EVAPO.rate} fois plus rapide que la bouilloire, au bois. À poser dehors ou dans une cabane à sucre. Relie-le par un tuyau à la cuve pour qu'il se remplisse tout seul.`};
+KIND_IDS.push('evaporateur');
 
 /* ----- Entrer et sortir (comme au camp) : on peut entrer avec une bûche ou un seau ----- */
 S.inShack=null;

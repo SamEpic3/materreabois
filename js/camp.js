@@ -62,7 +62,7 @@ function carryExtras(){
   const sp=splitContext();if(sp)return sp;
   const ch=chipCarryContext();if(ch)return ch;
   const f=buildNear('feu');if(f)return {act:{label:`Mettre la bûche au feu de camp (+${fuelOf(c)} s)`,fn:()=>feed(f,CAMPFIRE_MAX,'Feu de camp')}};
-  const s=buildNear('sucres')||(KINDS.evapo?buildNear('evapo'):null);if(s)return {act:{label:`Mettre la bûche ${s.k==='evapo'?'dans le foyer de l\'évaporateur':'sous la bouilloire'} (+${fuelOf(c)} s)`,fn:()=>feed(s,boilFuelMax(s),s.k==='evapo'?'Évaporateur':'Bouilloire')}};
+  const s=nearestSugar();if(s)return {act:{label:`Mettre la bûche ${isEvap(s)?'dans le foyer de l\'évaporateur':'sous la bouilloire'} (+${fuelOf(c)} s)`,fn:()=>feed(s,boilFuelMax(s),isEvap(s)?'Évaporateur':'Bouilloire')}};
   const a=nearStack();
   if(a){
     if(c.len>SHED_MAXLEN)return {info:`Bûche de ${ftin(c.len)} : ${stackName(a)} prend des bûches de 3 pi maximum, recoupe-la`};

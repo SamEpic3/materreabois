@@ -9,11 +9,12 @@ const BRIX_SYRUP=66,C_FIN=0.2,FEED_FRAC=0.15;   // sirop = 66 °Bx; au-delà de 
 const PAN_CAP=60;                   // capacité de la bouilloire (eau d'érable)
 const FUEL_MAX=600;
 // Bouilloire ou évaporateur (cabane à sucre) : même fonctionnement, capacité et vitesse différentes
-const isBoiler=b=>b&&(b.k==='sucres'||b.k==='evapo');
-const boilCap=b=>b.k==='evapo'?EVAPO.cap:PAN_CAP;
-const boilRate=b=>BOIL_RATE*(b.k==='evapo'?EVAPO.rate:1);
-const boilFuelMax=b=>b.k==='evapo'?EVAPO.fuel:FUEL_MAX;
-const boilName=b=>b.k==='evapo'?'l\'évaporateur':'la bouilloire';
+const isEvap=b=>b&&(b.k==='evapo'||b.k==='evaporateur');   // cabane à sucre (ancienne) ou évaporateur seul
+const isBoiler=b=>b&&(b.k==='sucres'||isEvap(b));
+const boilCap=b=>isEvap(b)?EVAPO.cap:PAN_CAP;
+const boilRate=b=>BOIL_RATE*(isEvap(b)?EVAPO.rate:1);
+const boilFuelMax=b=>isEvap(b)?EVAPO.fuel:FUEL_MAX;
+const boilName=b=>isEvap(b)?'l\'évaporateur':'la bouilloire';
 /* Concentration : b.sap = litres de liquide dans la casserole, b.sug = sucre contenu (en litres de sirop pur).
    Eau d'érable brute = 1/40 (≈1,7 °Bx). L'eau qui bout fait monter la concentration; à 20 %, on soutire et on finit en sirop. */
 const sugOf=b=>{if(b.sug===undefined)b.sug=b.sap/SAP_PER_SYRUP;return b.sug;};
@@ -169,7 +170,7 @@ function setPail(p){
 }
 
 /* ----- Proximité ----- */
-function nearestSugar(){return nearestBuild('sucres',2.4)||(KINDS.evapo?buildNear('evapo'):null);}
+function nearestSugar(){return nearestBuild('sucres',2.4)||(KINDS.evapo?buildNear('evapo'):null)||(KINDS.evaporateur?buildNear('evaporateur'):null);}
 function nearStore(){return Math.hypot(P.x-STORE_DOOR.x,P.z-STORE_DOOR.z)<3;}
 function tapOf(t){return taps.find(x=>x.t===t)||null;}
 function nearestTap(){let b=null,bd=1.8;taps.forEach(tp=>{const d=Math.hypot(P.x-tp.t.x,P.z-tp.t.z);if(d<bd){bd=d;b=tp;}});return b;}
@@ -219,7 +220,7 @@ function treeContext(t){
 
 /* ----- Seau, feu et bouilloire ----- */
 function collectSap(tp){const take=Math.min(tp.sap,PAIL_CAP-P.pail.L);tp.sap-=take;P.pail.L+=take;P.pail.kind='eau';setPail(P.pail);toast(`+${fmtL(take)} d'eau d'érable (seau : ${fmtL(P.pail.L)})`);}
-function pourSap(b){const put=Math.min(P.pail.L,boilCap(b)-b.sap);if(put<=0.01){toast(b.k==='evapo'?'L\'évaporateur est plein':'La bouilloire est pleine');return;}addLiquid(b,put,put/SAP_PER_SYRUP);P.pail.L-=put;setPail(P.pail);toast(`Versé ${fmtL(put)} dans ${boilName(b)}`);}
+function pourSap(b){const put=Math.min(P.pail.L,boilCap(b)-b.sap);if(put<=0.01){toast(isEvap(b)?'L\'évaporateur est plein':'La bouilloire est pleine');return;}addLiquid(b,put,put/SAP_PER_SYRUP);P.pail.L-=put;setPail(P.pail);toast(`Versé ${fmtL(put)} dans ${boilName(b)}`);}
 function takeSyrup(b){const take=Math.min(b.syrup,PAIL_CAP-P.pail.L);b.syrup-=take;P.pail.L+=take;P.pail.kind='sirop';setPail(P.pail);toast(`+${fmtL(take)} de sirop 🍯`);}
 function sellSyrup(){const v=Math.round(P.pail.L*syrupPrice());S.money+=v;J.syrup(P.pail.L,v);orderProgress('sirop',Math.round(P.pail.L));toast(`+${v} $ — ${fmtL(P.pail.L)} de sirop vendu`);P.pail.L=0;setPail(P.pail);}
 function dropPail(){const p=P.pail;addGroundPail(P.x+Math.sin(P.rot)*0.7,P.z+Math.cos(P.rot)*0.7,p.kind,p.L);setPail(null);}
@@ -233,7 +234,7 @@ function pickPail(gp){if(!setPail({kind:gp.kind,L:gp.L}))return;scene.remove(gp.
 function fuelOf(c){return Math.round(c.len/FT*25);}
 function boilInfo(b){
   const fire=b.fuel>0?`feu : ${Math.floor(b.fuel/60)} min ${String(Math.floor(b.fuel%60)).padStart(2,'0')} s`:'feu éteint (apporte du bois)';
-  return `${b.k==='evapo'?'Évaporateur':'Bouilloire'} : ${fmtL(b.sap)}${b.sap>0.05?' à '+brixTxt(concOf(b)):' d\'eau'} · ${fmtL(b.syrup)} de sirop · ${fire}`;
+  return `${isEvap(b)?'Évaporateur':'Bouilloire'} : ${fmtL(b.sap)}${b.sap>0.05?' à '+brixTxt(concOf(b)):' d\'eau'} · ${fmtL(b.syrup)} de sirop · ${fire}`;
 }
 function pailContext(){
   const p=P.pail;let act=null,info=`Seau : ${pailTxt(p)}`;
@@ -284,6 +285,7 @@ function updateSugar(dt){
     if(o.liquid.visible){const r=(b.sap*Math.min(1,concOf(b)/C_FIN)*0.6+b.syrup*SAP_PER_SYRUP)/(b.sap+b.syrup*SAP_PER_SYRUP);o.liquid.material.color.set(SAP_COL).lerp(new T.Color(SYRUP_COL),r);}
     if(burning&&puff){const y=H(b.x,b.z);
       if(b.k==='evapo'){const ch=lw(b,...EVP(0,-2.3)),lt=lw(b,(Math.random()-0.5)*0.9,-0.6+(Math.random()-0.5)*3.6);spawnPuffAt(ch.x,y+SUC_H+SUC_RISE+1.7,ch.z,false);if(b.sap>0){spawnPuffAt(lt.x,y+SUC_H+SUC_RISE+0.8,lt.z,true);spawnPuffAt(lt.x,y+SUC_H+SUC_RISE+0.8,lt.z,true);}}
+      else if(b.k==='evaporateur'){const ch=lw(b,0,(-2.3+ESHIFT)*ES),lt=lw(b,(Math.random()-0.5)*0.8,(-0.8+ESHIFT+(Math.random()-0.5)*2.4)*ES);spawnPuffAt(ch.x,y+3.7*ES+0.1,ch.z,false);if(b.sap>0){spawnPuffAt(lt.x,y+1.5*ES,lt.z,true);spawnPuffAt(lt.x,y+1.5*ES,lt.z,true);}}
       else{spawnPuffAt(b.x+(Math.random()-0.5)*0.8,y+0.7,b.z+(Math.random()-0.5)*0.5,false);if(b.sap>0)spawnPuffAt(b.x+(Math.random()-0.5)*0.8,y+1.2,b.z+(Math.random()-0.5)*0.5,true);}}
   });
   for(let i=puffs.length-1;i>=0;i--){const p=puffs[i];p.life-=dt;p.m.position.y+=dt*0.9;p.m.position.x+=p.vx*dt;p.m.position.z+=p.vz*dt;p.m.scale.setScalar(0.5+(1-p.life/p.max)*1.6);p.m.material.opacity=Math.max(0,p.life/p.max)*0.5;if(p.life<=0){scene.remove(p.m);puffs.splice(i,1);}}
