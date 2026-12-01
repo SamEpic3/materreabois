@@ -7,7 +7,7 @@ const WORLD_SIG=MAP_TAG+`${ORIG_TREE_N}-${campStumps.length}-${Math.round(treeLi
 let saveOff=false;
 const r3=v=>Math.round(v*1000)/1000;
 function cOf(c){const o={sp:c.sp,len:r3(c.len),ra:r3(c.ra),rb:r3(c.rb)};if(c.split)o.split=c.split;if(c.hu!==undefined&&c.hu<44.9)o.hu=Math.round(c.hu*10)/10;return o;}
-function contSnap(c){return {logs:c.load.map(m=>cOf(m.userData.c)),pails:(c.pails||[]).map(p=>({kind:p.kind,L:p.L}))};}
+function contSnap(c){return {logs:c.load.map(m=>cOf(m.userData.c)),pails:(c.pails||[]).map(p=>({kind:p.kind,L:p.L,big:p.big?1:0}))};}
 // Où on revient en rouvrant le jeu : à côté du véhicule qu'on conduisait (ou dont on était passager), sinon là où on est
 function savedSpot(){
   const v=S.mode==='vtt'?V:S.mode==='pass'?P.ride:null;
@@ -41,7 +41,7 @@ function flatSnapshot(){
     pieces:pcs,
     vehicles:vehicles.map(v=>({id:v.id,type:v.type,x:r3(v.x),z:r3(v.z),th:r3(v.th),resale:v.resale,fuel:v.tank?r3(v.fuel):undefined,bed:v.bed?contSnap(v.bed):null,on:v.onTr||null})),
     trailers:trailers.map(t=>({id:t.id,kind:t.kind,x:r3(t.x),z:r3(t.z),th:r3(t.th),hitch:t.hitch?vehicles.indexOf(t.hitch):-1,resale:t.resale,boat:t.boat,chips:t.chips?r3(t.chips):undefined,rp:t.spec.plateau?(t.ramps?1:0):undefined,c:contSnap(t.c)})),
-    pails:pails.map(p=>({id:p.id,x:r3(p.x),z:r3(p.z),kind:p.kind,L:p.L})),
+    pails:pails.map(p=>({id:p.id,x:r3(p.x),z:r3(p.z),kind:p.kind,L:p.L,big:p.big?1:0})),
     tapsOn:taps.map(tp=>({tree:tp.t.planted?'p'+planted.indexOf(tp.t):treeList.indexOf(tp.t),sap:tp.sap,a:r3(tp.mesh.rotation.y),tube:tp.tube?1:0})),
     planted:planted.map(t=>({id:t.id,type:t.type,x:r3(t.x),z:r3(t.z),s:r3(t.s),rot:r3(t.rot),plantedAt:t.plantedAt,growMs:t.growMs,work:t.work})),
     lands:S.lands,order:S.order,ordGot:S.ordGot,ordNext:r3(S.ordNext),becInit:!!S.becInit,
@@ -55,7 +55,7 @@ function saveGame(){if(saveOff)return;Stockage.sauver(snapshot());}
 
 function fillCont(cont,o){
   (o.logs||[]).forEach((c,i)=>{const sl=(cont.slots||[])[i];if(!sl)return;const m=makePieceMesh(c);m.position.set(sl[0],sl[1],0);m.userData.c=c;cont.cargo.add(m);cont.load.push(m);});
-  (o.pails||[]).forEach((p,i)=>{const sl=(cont.pslots||[])[i];if(!sl)return;const m=makePail();m.position.set(sl[0],0,sl[1]);setPailLook(m,p);cont.cargo.add(m);cont.pails.push({kind:p.kind,L:p.L,mesh:m});});
+  (o.pails||[]).forEach((p,i)=>{const sl=(cont.pslots||[])[i];if(!sl)return;const m=p.big?makeBarrel():makePail();m.position.set(sl[0],0,sl[1]);setPailLook(m,p);cont.cargo.add(m);cont.pails.push({kind:p.kind,L:p.L,big:!!p.big,mesh:m});});
 }
 function clearAllVehicles(){
   vehicles.forEach(v=>scene.remove(v.mesh.g));vehicles.length=0;
@@ -95,7 +95,7 @@ function loadGame(given){
   (d.vehicles||[]).forEach(o=>{const v=makeVehicle(o.type,o.x,o.z,o.th,o.id);if(o.resale!==undefined)v.resale=o.resale;if(o.fuel!=null&&v.tank)v.fuel=Math.min(o.fuel,v.tank);if(o.bed&&v.bed)fillCont(v.bed,o.bed);if(o.on)v.onTr=o.on;});
   (d.trailers||[]).forEach(o=>{const t=makeTrailerObj(o.kind,o.x,o.z,o.th,o.id);if(o.resale!==undefined)t.resale=o.resale;if(o.boat!==undefined)t.boat=o.boat;if(o.chips)t.chips=o.chips;if(o.rp!==undefined&&t.spec.plateau)t.ramps=!!o.rp;if(o.hitch>=0&&vehicles[o.hitch])t.hitch=vehicles[o.hitch];fillCont(t.c,o.c||{});});
   V=vehicles[0]||null;
-  pails.forEach(p=>scene.remove(p.mesh));pails.length=0;(d.pails||[]).forEach(p=>addGroundPail(p.x,p.z,p.kind,p.L,p.id));
+  pails.forEach(p=>scene.remove(p.mesh));pails.length=0;(d.pails||[]).forEach(p=>addGroundPail(p.x,p.z,p.kind,p.L,p.id,!!p.big));
   (d.planted||[]).forEach(o=>addPlanted(o));
   (d.tapsOn||[]).forEach(o=>{const t=typeof o.tree==='string'?planted[+o.tree.slice(1)]:(same?treeList[o.tree]:null);if(t&&t.alive&&!tapOf(t))placeTap(t,o.a,o.sap,!!o.tube);});
   if(d.builds)d.builds.forEach(o=>{const {k,x,z,rot}=o;if(!KINDS[k])return;const st=Object.assign({},o);delete st.k;delete st.x;delete st.z;delete st.rot;addBuild(k,{x,z,rot},st);});

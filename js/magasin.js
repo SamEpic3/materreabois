@@ -110,6 +110,14 @@ function renderShop(){
       toast('Seau acheté : dans ton inventaire');renderShop();};
     d.appendChild(b);L.appendChild(d);
   }
+  {
+    const d=document.createElement('div');d.className='item';
+    d.innerHTML=imgTag(thumb('baril',()=>{const g=new T.Group(),m=makeBarrel();setPailLook(m,{kind:'sirop',L:0,big:true});g.add(m);return g;}))+`<div class="txt"><b>Baril de 200 L</b> — ${BARREL_PRICE} $<p>Pour transporter le sirop en grande quantité : on le remplit au réservoir à sirop ou à l'évaporateur. Lourd : on le porte lentement, sans courir. Il se range dans le pick-up ou la remorque.</p></div>`;
+    const b=document.createElement('button');b.textContent='Acheter';b.disabled=S.money<BARREL_PRICE;
+    b.onclick=()=>{if(S.money<BARREL_PRICE||!buyCheck({id:'baril',n:1}))return;S.money-=BARREL_PRICE;J.buy('un baril',BARREL_PRICE);giveItem({id:'baril',n:1});
+      toast('Baril acheté : dans ton inventaire');renderShop();};
+    d.appendChild(b);L.appendChild(d);
+  }
   sec('Plantation');
   SEED_TYPES.forEach(k=>{
     const d=document.createElement('div'),pr=SEED_PRICE[k];d.className='item';

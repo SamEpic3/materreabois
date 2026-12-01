@@ -3,6 +3,9 @@ const TAP_CAP=15,SAP_RATE=0.05;     // chaudière de 15 L, ~5 min pour la rempli
 const TUBE_TAP_CAP=2;                // un raccord de tubulure ne stocke presque rien : la sève part dans les tuyaux
 const tapCap=tp=>tp.tube?TUBE_TAP_CAP:TAP_CAP;
 const PAIL_CAP=30;                  // seau de collecte de 30 L
+const BARREL_PRICE=60;              // prix du baril vide (magasin général)
+const BARREL_CAP=200;               // baril de sirop (à porter à bras : lent, pas de course)
+const pailCap=p=>p&&p.big?BARREL_CAP:PAIL_CAP;   // un « seau » p.big est un baril
 const SAP_PER_SYRUP=40;             // 40 L d'eau d'érable pour 1 L de sirop
 const BOIL_RATE=0.3;                // L d'eau évaporés par seconde quand le feu est pris
 const BRIX_SYRUP=66,C_FIN=0.2,FEED_FRAC=0.15;   // sirop = 66 °Bx; au-delà de 20 % de sirop (13 °Bx) le liquide passe à la finition; tubulure : la bouilloire reste peu remplie (niveau)
@@ -66,12 +69,23 @@ function makePail(){
   const h=new T.Mesh(mergeGeos([new T.TorusGeometry(0.17,0.008,4,14,Math.PI).translate(0,0.32,0),new T.CylinderGeometry(0.018,0.018,0.1,8).rotateZ(Math.PI/2).translate(0,0.49,0),
     new T.SphereGeometry(0.02,6,4).translate(0.17,0.3,0),new T.SphereGeometry(0.02,6,4).translate(-0.17,0.3,0)]),mat(0x55595c));g.add(h);
   const liq=new T.Mesh(new T.CylinderGeometry(0.155,0.155,0.01,12),new T.MeshBasicMaterial({color:SAP_COL}));liq.position.y=0.05;g.add(liq);
-  g.userData.liq=liq;shadows(g);return g;
+  g.userData.liq=liq;g.userData.lq=[0.03,0.27];shadows(g);return g;
+}
+// Baril de 200 L : fût d'acier ouvert sur le dessus (on voit le liquide), bandes de renfort et bande dorée
+function makeBarrel(){
+  const g=new T.Group(),steel=new T.MeshPhongMaterial({color:0xaeb6bb,shininess:70,specular:0x888888}),band=new T.MeshPhongMaterial({color:0xd4a017,shininess:40}),dark=mat(0x55595c);
+  const body=new T.Mesh(new T.CylinderGeometry(0.29,0.29,0.88,18,1,true).translate(0,0.44,0),steel);body.material.side=T.DoubleSide;g.add(body);
+  g.add(new T.Mesh(new T.CircleGeometry(0.29,18).rotateX(-Math.PI/2).translate(0,0.01,0),steel));
+  g.add(new T.Mesh(mergeGeos([0.14,0.44,0.74].map(y=>new T.CylinderGeometry(0.3,0.3,0.035,18).translate(0,y,0))),steel));
+  g.add(new T.Mesh(new T.CylinderGeometry(0.302,0.302,0.12,18,1,true).translate(0,0.58,0),band));
+  g.add(new T.Mesh(new T.TorusGeometry(0.29,0.018,5,18).rotateX(Math.PI/2).translate(0,0.88,0),dark));
+  const liq=new T.Mesh(new T.CylinderGeometry(0.27,0.27,0.01,18),new T.MeshBasicMaterial({color:SYRUP_COL}));liq.position.y=0.1;g.add(liq);
+  g.userData.liq=liq;g.userData.lq=[0.08,0.74];shadows(g);return g;
 }
 function setPailLook(m,p){
   const liq=m.userData.liq;liq.visible=p.L>0.05;
   liq.material.color.set(p.kind==='sirop'?SYRUP_COL:SAP_COL);
-  liq.position.y=0.03+0.27*Math.min(1,p.L/PAIL_CAP);
+  const q=m.userData.lq||[0.03,0.27];liq.position.y=q[0]+q[1]*Math.min(1,p.L/pailCap(p));
 }
 
 /* ----- Bouilloire à sirop (construction placée librement : voir constructions.js) ----- */
@@ -98,8 +112,8 @@ function createSucres(b,o){
   o.add(g);o.col(b.x,b.z,1.0);
   o.liquid=liquid;o.fl=fl;
 }
-function addGroundPail(x,z,kind,L,id){
-  const m=makePail(),p={id:id||uid(),x,z,kind,L,mesh:m};m.position.set(x,H(x,z),z);setPailLook(m,p);scene.add(m);pails.push(p);return p;
+function addGroundPail(x,z,kind,L,id,big){
+  const m=big?makeBarrel():makePail(),p={id:id||uid(),x,z,kind,L,big:!!big,mesh:m};m.position.set(x,H(x,z),z);setPailLook(m,p);scene.add(m);pails.push(p);return p;
 }
 
 /* ----- Seaux et chaudières : des objets d'inventaire.
@@ -107,6 +121,7 @@ function addGroundPail(x,z,kind,L,id){
 const _itemDefE=itemDef;
 itemDef=function(id){
   if(id==='seau')return {kind:'pail',name:'Seau de collecte',stack:5};
+  if(id==='baril')return {kind:'pail',name:'Baril de 200 L',stack:1};
   if(id==='chaudiere')return {kind:'tap',name:'Chaudière et chalumeau',stack:10};
   if(id==='raccord')return {kind:'tap',name:'Raccord de tubulure',stack:20};
   return _itemDefE(id);
@@ -116,6 +131,8 @@ itemIcon=function(it){
   if(!it)return '';
   if(it.id==='seau'){const f=it.d&&it.d.L>0.05,k=f?(it.d.kind==='sirop'?'seauS':'seauE'):'seau';
     const src=thumb(k,()=>{const g=new T.Group(),m=makePail();setPailLook(m,{kind:f?it.d.kind:'eau',L:f?PAIL_CAP*0.85:0});g.add(m);return g;});return src?`<img src="${src}" alt="">`:'🪣';}
+  if(it.id==='baril'){const f=it.d&&it.d.L>0.05,k=f?'barilS':'baril';
+    const src=thumb(k,()=>{const g=new T.Group(),m=makeBarrel();setPailLook(m,{kind:f?it.d.kind:'sirop',L:f?BARREL_CAP*0.8:0,big:true});g.add(m);return g;});return src?`<img src="${src}" alt="">`:'🛢️';}
   if(it.id==='chaudiere'){const src=thumb('chaudiere',()=>{const g=new T.Group();g.add(makeTapBucket());return g;});return (src?`<img src="${src}" alt="">`:'🪣')+(it.d&&it.d.sap>0.05?'<span class="fill">💧</span>':'');}
   if(it.id==='raccord'){const src=thumb('raccord',()=>{const g=new T.Group();g.add(makeTapSpile());return g;});return src?`<img src="${src}" alt="">`:'🔵';}
   return _itemIconE(it);
@@ -123,12 +140,14 @@ itemIcon=function(it){
 const _itemLabelE=itemLabel;
 itemLabel=function(it){
   if(it.id==='seau'&&it.d)return `Seau (${pailTxt(it.d)})`;
+  if(it.id==='baril')return it.d?`Baril (${pailTxt(it.d)})`:'Baril vide';
   if(it.id==='chaudiere'&&it.d)return `Chaudière (${fmtL(it.d.sap)} d'eau d'érable)`;
   return _itemLabelE(it);
 };
 const _dropModelE=dropModel;
 dropModel=function(it){
   if(it.id==='seau'){const m=makePail();setPailLook(m,it.d||{kind:'eau',L:0});return m;}
+  if(it.id==='baril'){const m=makeBarrel();setPailLook(m,Object.assign({kind:'sirop',L:0},it.d||{},{big:true}));return m;}
   if(it.id==='chaudiere'){const g=new T.Group(),m=makeTapBucket();m.position.set(0,-0.08,-0.2);g.add(m);return g;}
   if(it.id==='raccord'){const g=new T.Group(),m=makeTapSpile();m.position.set(0,-0.2,-0.12);g.add(m);return g;}
   return _dropModelE(it);
@@ -136,11 +155,14 @@ dropModel=function(it){
 
 /* Seau tenu : c'est le seau de la case choisie */
 const handPail=makePail();handPail.position.set(0,-0.98,0.05);handPail.visible=false;player.armR.add(handPail);
-function heldPail(){const s=INV[S.hot];return s&&s.id==='seau'?s:null;}
+const handBarrel=makeBarrel();handBarrel.position.set(0,-1.0,0.42);handBarrel.visible=false;player.armR.add(handBarrel);   // le baril se tient devant soi, à deux bras
+function heldPail(){const s=INV[S.hot];return s&&(s.id==='seau'||s.id==='baril')?s:null;}
 function refreshPail(){
   const s=heldPail();
-  P.pail=s?(s.d||{kind:'eau',L:0}):null;
-  handPail.visible=!!P.pail;if(P.pail)setPailLook(handPail,P.pail);
+  P.pail=s?(s.d||{kind:s.id==='baril'?'sirop':'eau',L:0}):null;
+  if(P.pail)P.pail.big=s.id==='baril';
+  handPail.visible=!!P.pail&&!P.pail.big;handBarrel.visible=!!P.pail&&!!P.pail.big;
+  if(P.pail)setPailLook(P.pail.big?handBarrel:handPail,P.pail);
 }
 const _syncToolE=syncTool;
 syncTool=function(){_syncToolE();refreshPail();updateToolVisual();};
@@ -152,20 +174,20 @@ function setPail(p){
   if(s&&p===P.pail){
     if(p.L>0.05){
       if(!s.d){s.d={kind:p.kind,L:p.L};
-        if(s.n>1){const rest={id:'seau',n:s.n-1};s.n=1;const left=invAdd(rest);if(left){dropItem(left,P.x+Math.sin(P.rot)*0.8,P.z+Math.cos(P.rot)*0.8);toast('Plus de place : les seaux vides sont déposés par terre');}}}
+        if(s.id==='seau'&&s.n>1){const rest={id:'seau',n:s.n-1};s.n=1;const left=invAdd(rest);if(left){dropItem(left,P.x+Math.sin(P.rot)*0.8,P.z+Math.cos(P.rot)*0.8);toast('Plus de place : les seaux vides sont déposés par terre');}}}
       else{s.d.kind=p.kind;s.d.L=p.L;}
     }else delete s.d;
     syncTool();renderInv();return true;
   }
-  const d=p.L>0.05?{kind:p.kind,L:p.L}:undefined;
+  const d=p.L>0.05?{kind:p.kind,L:p.L}:undefined,big=!!p.big,pid=big?'baril':'seau';
   let i=-1;
   if(!INV[S.hot])i=S.hot;
-  else if(!d)i=INV.findIndex(x=>x&&x.id==='seau'&&!x.d&&x.n<5);
+  else if(!d&&!big)i=INV.findIndex(x=>x&&x.id==='seau'&&!x.d&&x.n<5);
   if(i<0)i=INV.findIndex((x,j)=>!x&&j<HOT_N);
   if(i<0)i=INV.findIndex(x=>!x);
   if(i<0){toast('🎒 Plus de place dans ton inventaire pour ce seau');return false;}
-  if(INV[i])INV[i].n++;else INV[i]={id:'seau',n:1,d};
-  if(i<HOT_N)S.hot=i;else toast('Seau rangé dans ton sac');
+  if(INV[i])INV[i].n++;else INV[i]={id:pid,n:1,d};
+  if(i<HOT_N)S.hot=i;else toast(big?'Baril rangé dans ton sac':'Seau rangé dans ton sac');
   syncTool();renderInv();return true;
 }
 
@@ -219,18 +241,18 @@ function treeContext(t){
 }
 
 /* ----- Seau, feu et bouilloire ----- */
-function collectSap(tp){const take=Math.min(tp.sap,PAIL_CAP-P.pail.L);tp.sap-=take;P.pail.L+=take;P.pail.kind='eau';setPail(P.pail);toast(`+${fmtL(take)} d'eau d'érable (seau : ${fmtL(P.pail.L)})`);}
+function collectSap(tp){const take=Math.min(tp.sap,pailCap(P.pail)-P.pail.L);tp.sap-=take;P.pail.L+=take;P.pail.kind='eau';setPail(P.pail);toast(`+${fmtL(take)} d'eau d'érable (seau : ${fmtL(P.pail.L)})`);}
 function pourSap(b){const put=Math.min(P.pail.L,boilCap(b)-b.sap);if(put<=0.01){toast(isEvap(b)?'L\'évaporateur est plein':'La bouilloire est pleine');return;}addLiquid(b,put,put/SAP_PER_SYRUP);P.pail.L-=put;setPail(P.pail);toast(`Versé ${fmtL(put)} dans ${boilName(b)}`);}
-function takeSyrup(b){const take=Math.min(b.syrup,PAIL_CAP-P.pail.L);b.syrup-=take;P.pail.L+=take;P.pail.kind='sirop';setPail(P.pail);toast(`+${fmtL(take)} de sirop 🍯`);}
+function takeSyrup(b){const take=Math.min(b.syrup,pailCap(P.pail)-P.pail.L);b.syrup-=take;P.pail.L+=take;P.pail.kind='sirop';setPail(P.pail);toast(`+${fmtL(take)} de sirop 🍯`);}
 function sellSyrup(){const v=Math.round(P.pail.L*syrupPrice());S.money+=v;J.syrup(P.pail.L,v);orderProgress('sirop',Math.round(P.pail.L));toast(`+${v} $ — ${fmtL(P.pail.L)} de sirop vendu`);P.pail.L=0;setPail(P.pail);}
-function dropPail(){const p=P.pail;addGroundPail(P.x+Math.sin(P.rot)*0.7,P.z+Math.cos(P.rot)*0.7,p.kind,p.L);setPail(null);}
+function dropPail(){const p=P.pail;addGroundPail(P.x+Math.sin(P.rot)*0.7,P.z+Math.cos(P.rot)*0.7,p.kind,p.L,undefined,p.big);setPail(null);}
 function putPailIn(cont){
-  const p=P.pail,i=cont.pails.length,sl=cont.pslots[i],m=makePail();
-  m.position.set(sl[0],0,sl[1]);setPailLook(m,p);cont.cargo.add(m);cont.pails.push({kind:p.kind,L:p.L,mesh:m});
-  setPail(null);toast(`Seau rangé dans la ${cont.name} (${cont.pails.length}/${cont.pslots.length})`);
+  const p=P.pail,i=cont.pails.length,sl=cont.pslots[i],m=p.big?makeBarrel():makePail();
+  m.position.set(sl[0],0,sl[1]);setPailLook(m,p);cont.cargo.add(m);cont.pails.push({kind:p.kind,L:p.L,big:!!p.big,mesh:m});
+  setPail(null);toast(`${p.big?'Baril rangé':'Seau rangé'} dans la ${cont.name} (${cont.pails.length}/${cont.pslots.length})`);
 }
-function takePailFrom(cont){const pp=cont.pails[cont.pails.length-1];if(!setPail({kind:pp.kind,L:pp.L}))return;cont.pails.pop();cont.cargo.remove(pp.mesh);}
-function pickPail(gp){if(!setPail({kind:gp.kind,L:gp.L}))return;scene.remove(gp.mesh);pails.splice(pails.indexOf(gp),1);}
+function takePailFrom(cont){const pp=cont.pails[cont.pails.length-1];if(!setPail({kind:pp.kind,L:pp.L,big:pp.big}))return;cont.pails.pop();cont.cargo.remove(pp.mesh);}
+function pickPail(gp){if(!setPail({kind:gp.kind,L:gp.L,big:gp.big}))return;scene.remove(gp.mesh);pails.splice(pails.indexOf(gp),1);}
 function fuelOf(c){return Math.round(c.len/FT*25);}
 function boilInfo(b){
   const fire=b.fuel>0?`feu : ${Math.floor(b.fuel/60)} min ${String(Math.floor(b.fuel%60)).padStart(2,'0')} s`:'feu éteint (apporte du bois)';
@@ -243,7 +265,7 @@ function pailContext(){
   else if(nearestSugar()){
     const b=nearestSugar();
     if(p.kind==='eau'&&p.L>0.05)act={label:`Verser l'eau d'érable (${fmtL(p.L)})`,fn:()=>pourSap(b)};
-    else if(b.syrup>0.05&&p.L<PAIL_CAP-0.05)act={label:`Récolter le sirop (${fmtL(b.syrup)})`,fn:()=>takeSyrup(b)};
+    else if(b.syrup>0.05&&p.L<pailCap(p)-0.05)act={label:`Récolter le sirop (${fmtL(b.syrup)})`,fn:()=>takeSyrup(b)};
     info+=' · '+boilInfo(b);
   }else{
     const cont=nearestContainer();
@@ -255,7 +277,7 @@ function pailContext(){
     const tp=act||info.startsWith('La ')?null:nearestTap();
     if(tp){
       if(p.kind==='sirop'&&p.L>0.05)info='Ce seau contient du sirop : prends un autre seau pour l\'eau d\'érable';
-      else if(p.L>=PAIL_CAP-0.05)info='Seau plein : va le verser dans la bouilloire ou l\'évaporateur';
+      else if(p.L>=pailCap(p)-0.05)info='Seau plein : va le verser dans la bouilloire ou l\'évaporateur';
       else if(tp.sap<0.3)info=`Chaudière presque vide (${fmtL(tp.sap)}) · seau : ${pailTxt(p)}`;
       else act={label:`Vider la chaudière (${fmtL(tp.sap)}) dans le seau`,fn:()=>collectSap(tp)};
     }
@@ -297,14 +319,14 @@ function tapItemContext(){
   const sap=it.d.sap,b=nearestSugar(),gp=nearestGroundPail();
   const spill={label:'Vider la chaudière par terre',fn:()=>{delete it.d;syncTool();renderInv();toast('Chaudière vidée');}};
   if(b){const put=Math.min(sap,boilCap(b)-b.sap);return {act:put>0.01?{label:`Verser la chaudière dans ${boilName(b)} (${fmtL(sap)})`,fn:()=>{addLiquid(b,put,put/SAP_PER_SYRUP);it.d.sap-=put;if(it.d.sap<0.05)delete it.d;syncTool();renderInv();toast(`Versé ${fmtL(put)} dans la bouilloire`);}}:null,act2:spill,info:put>0.01?'':'La bouilloire est pleine'};}
-  if(gp&&gp.kind!=='sirop'&&gp.L<PAIL_CAP-0.05){const put=Math.min(sap,PAIL_CAP-gp.L);return {act:{label:`Verser la chaudière dans le seau (${fmtL(put)})`,fn:()=>{gp.L+=put;gp.kind='eau';setPailLook(gp.mesh,gp);it.d.sap-=put;if(it.d.sap<0.05)delete it.d;syncTool();renderInv();}},act2:spill};}
+  if(gp&&gp.kind!=='sirop'&&gp.L<pailCap(gp)-0.05){const put=Math.min(sap,pailCap(gp)-gp.L);return {act:{label:`Verser la chaudière dans le seau (${fmtL(put)})`,fn:()=>{gp.L+=put;gp.kind='eau';setPailLook(gp.mesh,gp);it.d.sap-=put;if(it.d.sap<0.05)delete it.d;syncTool();renderInv();}},act2:spill};}
   return {info:`Chaudière : ${fmtL(sap)} d'eau d'érable · verse-la dans la bouilloire ou dans un seau posé par terre`,act2:spill};
 }
 /* Actions à pied propres à ces nouveautés (priorité sur le reste quand on est tout près) */
 function footExtras(){
   if(nearSign())return {act:{label:'Voir les prix du bois (scierie)',fn:openBoard}};
   const gp=nearestGroundPail();
-  if(gp)return {act:{label:`Prendre le seau (${pailTxt(gp)})`,fn:()=>pickPail(gp)}};
+  if(gp)return {act:{label:`Prendre ${gp.big?'le baril':'le seau'} (${pailTxt(gp)})`,fn:()=>pickPail(gp)}};
   const s=footSaleContext();if(s)return s;
   return campExtras();
 }

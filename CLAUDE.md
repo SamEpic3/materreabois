@@ -40,6 +40,7 @@ Jeu de navigateur coopératif 3D (Three.js r128, PWA) qu'on joue à deux frères
 - Sauvegarde : `sauvegarde.js`; `MAP_TAG` dans la signature du monde : le changer force une nouvelle partie.
 - Terres : on bûche, entaille, construit et plante seulement sur ses terres (`notMine` dans `terres.js`).
 - Érablière : bouilloire/évaporateur = `b.sap` (litres de liquide) + `b.sug` (sucre, en litres de sirop pur); toujours ajouter avec `addLiquid(b,vol,sucre)` et faire bouillir avec `boilStep(b,dt)` (`erabliere.js`). Raccord de tubulure = entaille `tp.tube` (sans chaudière); tuyaux, cuve, osmose (`OSMO_RATIO`) dans `tubulure.js` (`feedBoiler`).
+- Sirop en baril : un baril = « seau » `big` (item `baril`, `BARREL_CAP` 200 L, `pailCap(p)`; lent, pas de course); `sirop.js` = réservoir à sirop (`resSirop`, lié à l'évaporateur à ≤9 m), aire de livraison `DELIV` (cercle orange derrière le concessionnaire : « Vendre » le sirop, rapporter les dévidoirs vides). Attention : `YARD` = cour à bois.
 
 ## Pièges connus
 - Les essais tournent sans réseau : Three.js vient de `outils/three.min.js` (pas du CDN).

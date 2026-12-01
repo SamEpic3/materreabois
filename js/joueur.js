@@ -18,9 +18,9 @@ function updateFoot(dt){
   }
   if(P.swing>0){dx=dz=0;}
   const amt=Math.min(1,Math.hypot(dx,dz));
-  const run=(keys.ShiftLeft||keys.ShiftRight||(joy.active&&Math.hypot(joy.x,joy.y)>0.95))&&!P.carry;
+  const run=(keys.ShiftLeft||keys.ShiftRight||(joy.active&&Math.hypot(joy.x,joy.y)>0.95))&&!P.carry&&!(P.pail&&P.pail.big);
   const carrySpeed=P.carry?clamp(4.2-2.5*Math.pow(P.carry.len/CARRY_MAX,1.2),1.6,4.0):0;
-  const speed=(P.carry?carrySpeed:run?6.5:4.2)*(1-0.4*mudAt(P.x,P.z))*(P.pail?1-0.35*P.pail.L/PAIL_CAP:1)*(typeof energyK==='function'?energyK():1);
+  const speed=(P.carry?carrySpeed:run?6.5:4.2)*(1-0.4*mudAt(P.x,P.z))*(P.pail?(P.pail.big?0.62-0.2*P.pail.L/BARREL_CAP:1-0.35*P.pail.L/PAIL_CAP):1)*(typeof energyK==='function'?energyK():1);
   if(amt>0.01){
     const p={x:P.x+dx*speed*dt,z:P.z+dz*speed*dt};
     pushOut(p,0.35);
