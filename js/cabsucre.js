@@ -54,6 +54,9 @@ const eqSell=e=>Math.floor(KINDS[e.k].price/2);
   const c=Math.cos(p.rot),s=Math.sin(p.rot),mine=F.circ.map(([x,z,r])=>{const lx=p.x+c*x+s*z,lz=p.z-s*x+c*z,q=lw(cab,lx,lz);return [q.x,q.z,r];});
   const others=insideEq(cab).filter(e=>!(p.moving&&p.moving._build===e));
   for(const e of others)for(const [ox,oz,or] of eqWorldCircles(cab,e))for(const [x,z,r] of mine)if(Math.hypot(x-ox,z-oz)<r+or-0.05)return F.eq?'Il y a déjà un appareil ici':'Un appareil est dans le chemin';
+  // le raccord de tuyau de l'appareil doit rester dans la cabane
+  if(F.eq){const q=F.eq==='cuve'?[-1.0,0]:TUBE_PORT[F.eq]&&[TUBE_PORT[F.eq][0],TUBE_PORT[F.eq][2]];
+    if(q){const px=p.x+c*q[0]+s*q[1],pz=p.z-s*q[0]+c*q[1],[hw,hd]=KINDS[cab.k].rect;if(Math.abs(px)>hw-0.15||Math.abs(pz)>hd-0.15)return 'Le raccord de tuyau sortirait de la cabane : tourne-le ou avance-le';}}
   if(F.eq==='evaporateur'){const cap=CAB_TYPES[cab.k].sugar,n=others.filter(e=>e.k==='evaporateur').length;if(n>=cap)return `Cette cabane ne peut contenir que ${cap} évaporateur${cap>1?'s':''}`;}
   return '';};}
 // pose : on crée (ou on déplace) la construction au lieu d'un meuble

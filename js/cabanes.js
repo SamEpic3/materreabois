@@ -16,7 +16,7 @@ const CAB_TYPES={
     desc:'Cabane à sucre préfabriquée : abrite 1 évaporateur avec son équipement (pompe, osmose, cuve, réservoir). Pose l\'équipement à l\'intérieur, où tu veux : tout se relie tout seul au raccord de tuyau (devant, à droite) et au mât.'},
   sucrerie_m:{name:'Cabane à sucre (moyenne)',art:'la',icon:'🍁',price:9500,W:10,D:6.8,H:3.3,pitch:0.4,walls:'plank',wc:['#7b5236','#4b311f'],roof:'tin',porch:0,chim:false,kw:0.5,sugar:2,
     desc:'Cabane à sucre préfabriquée : abrite jusqu\'à 2 évaporateurs avec leur équipement. Tout ce qu\'on pose à l\'intérieur se relie tout seul au raccord de tuyau (devant, à droite) et au mât.'},
-  sucrerie_l:{name:'Cabane à sucre (grande)',art:'la',icon:'🍁',price:17000,W:13.4,D:8.2,H:3.5,pitch:0.42,walls:'plank',wc:['#7b5236','#4b311f'],roof:'tin',porch:0,chim:false,kw:0.8,sugar:4,
+  sucrerie_l:{name:'Cabane à sucre (grande)',art:'la',icon:'🍁',price:30000,W:19,D:11.6,H:3.8,pitch:0.4,walls:'plank',wc:['#7b5236','#4b311f'],roof:'tin',porch:0,chim:false,kw:0.8,sugar:4,
     desc:'Grande cabane à sucre préfabriquée : abrite jusqu\'à 4 évaporateurs avec leur équipement. Tout ce qu\'on pose à l\'intérieur se relie tout seul au raccord de tuyau (devant, à droite) et au mât.'},
   camp:{name:'Camp',art:'le',icon:'🏕️',price:0,W:12,D:9,H:3.4,pitch:0.5,walls:'log',roof:'red',porch:2.8,chim:true,kw:1.0,gableP:true,fixed:true,rockers:[-4.6,-3.1],
     desc:'La cabane du camp de départ.'}
