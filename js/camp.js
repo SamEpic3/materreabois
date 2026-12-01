@@ -22,6 +22,14 @@ function makeRocker(){
   return {g,rock};
 }
 /* ----- Projets du camp (à la porte de la cabane) ----- */
+// Catalogue : catégories [nom, icône, constructions] (l'ordre des listes = l'ordre à l'écran)
+const CAT_GROUPS=[
+  ['Camp','🔥',['feu','bbq','becosse','garage']],
+  ['Cabanes','🛖',['cabinette','chalet','cabane_a','grande','pavillon']],
+  ['Bois','🪵',['abri','corde','silo']],
+  ['Érablière','🍁',['sucres','evapo','evaporateur','cuve','pompevide','osmose','resSirop']],
+  ['Électricité','⚡',['eolienne','solaire','poteau','batterie']]];
+let CAT_TAB='Camp';
 let PROJ_MODE='cat';   // 'cat' : catalogue des constructions à placer (de partout); 'furn' : meubles d'une cabane (meubles.js)
 function renderProjects(){
   $('projTitle').textContent='🏗️ Catalogue de constructions';
@@ -34,8 +42,18 @@ function renderProjects(){
     d.innerHTML=`<div class="thumb emoji">${icon}</div><div class="txt"><b>${name}</b> — ${price} $<p>${desc}</p>${extra?`<p class="stats">${extra}</p>`:''}</div>`;
     const b=document.createElement('button');b.textContent=btnTxt;b.disabled=dis;if(fn)b.onclick=fn;d.appendChild(b);L.appendChild(d);
   };
-  sec('Constructions à placer');
-  KIND_IDS.forEach(k=>{const kd=KINDS[k],n=S.builds.filter(b=>b.k===k).length;
+  // Catégories (onglets) : une construction qui n'est dans aucune liste va dans « Autres »
+  const groups=CAT_GROUPS.map(([name,icon,ids])=>({name,icon,ids:ids.filter(k=>KIND_IDS.includes(k))}));
+  const known=CAT_GROUPS.flatMap(g=>g[2]),other=KIND_IDS.filter(k=>!known.includes(k));
+  if(other.length)groups.push({name:'Autres',icon:'📦',ids:other});
+  const shown=groups.filter(g=>g.ids.length);
+  if(!shown.some(g=>g.name===CAT_TAB))CAT_TAB=shown.length?shown[0].name:'';
+  const bar=document.createElement('div');bar.className='shopTabs';
+  shown.forEach(g=>{const b=document.createElement('button');b.className='shopTab'+(g.name===CAT_TAB?' on':'');b.textContent=`${g.icon} ${g.name}`;
+    b.onclick=()=>{CAT_TAB=g.name;renderProjects();$('projList').parentElement.scrollTop=0;};bar.appendChild(b);});
+  L.appendChild(bar);
+  const cur=shown.find(g=>g.name===CAT_TAB);
+  if(cur)cur.ids.forEach(k=>{const kd=KINDS[k],n=S.builds.filter(b=>b.k===k).length;
     row(kd.icon,kd.name,kd.price,kd.desc,n?`Tu en as ${n}`:'','Choisir l\'endroit',S.money<kd.price,()=>{if(S.money>=kd.price)startPlace(k);});});
   $('projMove').disabled=$('projDemo').disabled=!S.builds.some(b=>!KINDS[b.k].fixed);
 }

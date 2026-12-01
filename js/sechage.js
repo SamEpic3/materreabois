@@ -100,12 +100,15 @@ function makeMeterModel(){
   if(!P.carry&&hasMeter()&&!r.info){const np=typeof nearestPiece==='function'?nearestPiece():null;if(np&&isFirewood(np.pc))r.info=`Humidité : ${Math.round(huOf(np.pc))} % (${dryTxt(np.pc,true).split(' ·')[0]})`;}
   return r;};}
 
-/* ----- Magasin général : rayon Quincaillerie ----- */
+/* ----- Magasin général : rayon Quincaillerie (le dévidoir de fil s'y ajoute : fil.js) ----- */
 STORE_SECS.push('Quincaillerie');
-{const _rs=renderShop;renderShop=function(){_rs();if(SHOP_MODE!=='store')return;
-  const L=$('shopList'),h=document.createElement('div');h.className='shopSec';h.textContent='Quincaillerie';L.appendChild(h);
+{const _rs=renderShop;renderShop=function(){_rs();
+  const L=$('shopList');
+  if(SHOP_MODE==='store'){const h=document.createElement('div');h.className='shopSec';h.textContent='Quincaillerie';L.appendChild(h);return;}
+  // Concessionnaire : l'humidimètre se vend avec les outils
+  const e=shopSecEnd('Outils');if(!e)return;
   TOOLS.filter(t=>t.store).forEach(t=>{const d=document.createElement('div');d.className='item';const have=invCount(t.id);
     d.innerHTML=imgTag(thumb(t.id,()=>toolThumbModel(t),true))+`<div class="txt"><b>${t.name}</b> — ${t.price} $<p>${t.desc}</p><p class="stats">${have?'Tu en as un':'Vert : plus de 35 % · mi-sec : 20 à 35 % · sec : moins de 20 %'}</p></div>`;
     const b=document.createElement('button');b.textContent='Acheter';b.disabled=S.money<t.price;
     b.onclick=()=>{if(S.money<t.price||!buyCheck({id:t.id,n:1}))return;S.money-=t.price;giveItem({id:t.id,n:1});J.buy(t.name.toLowerCase(),t.price);toast(`${t.name} : dans ton inventaire !`);sfxCash();renderShop();};
-    d.appendChild(b);L.appendChild(d);});};}
+    d.appendChild(b);L.insertBefore(d,e.after);});};}

@@ -40,7 +40,7 @@ let GAS_ROOF=null;           // toit de la station (devient transparent quand on
   [-1,1].forEach(s=>{box(8.8,0.8,0.2,red,0,5.2,s*7.4,g);box(0.2,0.8,14.8,red,s*4.4,5.2,0,g);});
   const sg=new T.MeshBasicMaterial({map:canvasTex(1024,64,(c,w,h)=>{c.fillStyle='#b3241f';c.fillRect(0,0,w,h);c.fillStyle='#fff';c.font='bold 40px Georgia,serif';c.textAlign='center';c.textBaseline='middle';c.fillText('STATION-SERVICE  ·  ESSENCE  ·  1,85 $/L',w/2,h/2+2);})});
   [-1,1].forEach(s=>{const sp=new T.Mesh(new T.PlaneGeometry(12,0.7),sg);sp.position.set(s*4.51,5.2,0);sp.rotation.y=s*Math.PI/2;g.add(sp);});
-  const glow=new T.Mesh(new T.PlaneGeometry(7.4,13).rotateX(Math.PI/2).translate(0,4.99,0),new T.MeshBasicMaterial({color:0xfff6d8,transparent:true,opacity:1}));glow.userData.fade=true;g.add(glow);
+  const glow=new T.Mesh(new T.PlaneGeometry(7.4,13).rotateX(Math.PI/2).translate(0,4.99,0),new T.MeshBasicMaterial({color:0xfff6d8,transparent:true,opacity:1,depthWrite:false}));glow.userData.fade=true;g.add(glow);
   GAS_ROOF.userData.glow=glow.material;
   g.position.set(p0.x,VIL_H,p0.z);g.rotation.y=VROT;shadows(g);scene.add(g);
   // Collisions : l'îlot (pompes comprises) et les poteaux
@@ -56,10 +56,13 @@ function makeCanModel(){
   const g=new T.Group(),r=new T.MeshPhongMaterial({color:0xc4261d,shininess:40,flatShading:true}),y=new T.MeshPhongMaterial({color:0xe8c23a,shininess:30}),k=new T.MeshPhongMaterial({color:0x222222});
   g.add(new T.Mesh(new T.BoxGeometry(0.36,0.46,0.17).translate(0,0.25,0),r));
   g.add(new T.Mesh(mergeGeos([new T.BoxGeometry(0.2,0.04,0.1).translate(0,0.5,0),new T.BoxGeometry(0.04,0.1,0.1).translate(-0.1,0.45,0),new T.BoxGeometry(0.04,0.1,0.1).translate(0.1,0.45,0)]),r));   // poignée
-  g.add(new T.Mesh(new T.CylinderGeometry(0.035,0.04,0.1,10).translate(0.12,0.53,0).rotateZ(-0.5),y));                                                                                  // bec
+  g.add(new T.Mesh(mergeGeos([new T.CylinderGeometry(0.03,0.038,0.17,10).rotateZ(-0.7).translate(0.185,0.55,0),new T.CylinderGeometry(0.04,0.04,0.025,10).rotateZ(-0.7).translate(0.236,0.607,0)]),y));   // bec : incliné vers le haut, collé au coin du dessus
   g.add(new T.Mesh(mergeGeos([new T.BoxGeometry(0.2,0.02,0.01).translate(0,0.28,0.09),new T.BoxGeometry(0.02,0.2,0.01).translate(0,0.28,0.09)]),k));
   return g;
 }
+// Jerrican tenu en main par sa poignée
+const handCan=makeCanModel();handCan.position.set(0,-1.18,0.02);handCan.visible=false;player.armR.add(handCan);
+{const _u=updateToolVisual;updateToolVisual=function(){_u();const s=INV[S.hot];handCan.visible=S.mode==='foot'&&!P.carry&&!P.pail&&!!s&&s.id==='jerrican';};}
 {const _il=itemLabel;itemLabel=function(it){if(it&&it.id==='jerrican')return `Jerrican d'essence (${fuelTxt(canL(it))}/${CAN_CAP} L)`;return _il(it);};}
 {const _ic=itemIcon;itemIcon=function(it){
   if(it&&it.id==='jerrican'){const src=thumb('jerrican',makeCanModel,false);return src?`<img src="${src}" alt="">`:'<span class="emo">⛽</span>';}
@@ -142,6 +145,8 @@ function tickGas(){
     const m=S.mode==='vtt'&&V?V:P,dx=m.x-PUMPS[1].x,dz=m.z-PUMPS[1].z,lx=dx*VR.x+dz*VR.z,lz=dx*VF.x+dz*VF.z;
     const under=Math.abs(lx)<5.2&&Math.abs(lz)<8;
     GAS_ROOF.opacity+=((under?0.15:1)-GAS_ROOF.opacity)*Math.min(1,dt*6);GAS_ROOF.userData.glow.opacity=GAS_ROOF.opacity;
+    // Toit estompé : il n'écrit plus dans le tampon de profondeur, sinon le joueur et les véhicules (dessinés après) disparaissent derrière lui
+    GAS_ROOF.depthWrite=GAS_ROOF.opacity>0.97;
   }
   // Jauge d'essence dans le haut de l'écran, pendant qu'on conduit
   const gauge=S.mode==='vtt'&&V&&V.tank>0;

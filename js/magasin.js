@@ -4,6 +4,12 @@ function secs(x){return (Math.round(x*10)/10).toString().replace('.',',')+' s';}
 // Deux comptoirs : le magasin général (nourriture : commandes, poisson, viande) et le concessionnaire (tout le reste)
 let SHOP_MODE='store';
 const STORE_SECS=['Commande en cours','Vendre tes poissons','Vendre ta viande'];
+// Rayon déjà affiché : { hs : titre, after : élément devant lequel insérer (null = à la fin de la liste) }, ou null s'il n'y est pas
+function shopSecEnd(name){
+  const hs=[...$('shopList').querySelectorAll('.shopSec')].find(h=>h.textContent===name);if(!hs)return null;
+  let after=hs.nextSibling;while(after&&!(after.classList&&after.classList.contains('shopSec')))after=after.nextSibling;
+  return {hs,after};
+}
 function shopDoor(){return SHOP_MODE==='dealer'?DEALER_DOOR:STORE_DOOR;}
 function openShop(mode){SHOP_MODE=mode==='dealer'?'dealer':'store';renderShop();$('shop').classList.remove('hidden');for(const k in keys)keys[k]=false;}
 function closeShop(){$('shop').classList.add('hidden');}

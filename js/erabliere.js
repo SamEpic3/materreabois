@@ -156,6 +156,12 @@ dropModel=function(it){
 /* Seau tenu : c'est le seau de la case choisie */
 const handPail=makePail();handPail.position.set(0,-0.98,0.05);handPail.visible=false;player.armR.add(handPail);
 const handBarrel=makeBarrel();handBarrel.position.set(0,-1.0,0.42);handBarrel.visible=false;player.armR.add(handBarrel);   // le baril se tient devant soi, à deux bras
+// Chaudière et raccord de tubulure tenus en main (même principe que le seau : visibles quand la case choisie les contient)
+const handTap=makeTapBucket();handTap.position.set(0,-0.88,-0.15);handTap.visible=false;player.armR.add(handTap);
+const handSpile=makeTapSpile();handSpile.scale.setScalar(2.8);handSpile.position.set(0,-1.39,-0.1);handSpile.visible=false;player.armR.add(handSpile);
+{const _u=updateToolVisual;updateToolVisual=function(){_u();
+  const s=INV[S.hot],show=S.mode==='foot'&&!P.carry&&!P.pail;
+  handTap.visible=show&&!!s&&s.id==='chaudiere';handSpile.visible=show&&!!s&&s.id==='raccord';};}
 function heldPail(){const s=INV[S.hot];return s&&(s.id==='seau'||s.id==='baril')?s:null;}
 function refreshPail(){
   const s=heldPail();

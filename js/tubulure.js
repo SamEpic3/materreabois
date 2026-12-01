@@ -209,20 +209,24 @@ function tubeAway(away){
   if(n&&S.tubes.some(t=>t.a===n.id||t.b===n.id)&&!r.act2)r.act2={label:'Enlever les tuyaux ici',fn:()=>unplugTubes(n)};
   return r;};}
 
-/* ----- Magasin général : dévidoir de tuyau ----- */
-{const _rs=renderShop;renderShop=function(){_rs();if(SHOP_MODE!=='store')return;
-  const L=$('shopList'),hs=[...L.querySelectorAll('.shopSec')].find(h=>h.textContent==='Quincaillerie');if(!hs)return;
-  let after=hs.nextSibling;while(after&&!(after.classList&&after.classList.contains('shopSec')))after=after.nextSibling;
+/* ----- Concessionnaire (rayon Érablière) : dévidoir de tuyau et raccord de tubulure ----- */
+// Le dévidoir est livré dans l'aire de livraison (cercle orange derrière le concessionnaire), là où on rapporte les dévidoirs vides
+function spoolSpawnDealer(){
+  const n=S.spools.filter(s=>!s.on&&Math.hypot(s.x-DELIV.x,s.z-DELIV.z)<DELIV.r+1).length,r=n?2.3:0,a=n*1.25;
+  return {x:DELIV.x+Math.cos(a)*r,z:DELIV.z+Math.sin(a)*r,rot:VROT};
+}
+{const _rs=renderShop;renderShop=function(){_rs();if(SHOP_MODE!=='dealer')return;
+  const L=$('shopList'),e=shopSecEnd('Érablière');if(!e)return;
   const d=document.createElement('div');d.className='item';
-  d.innerHTML=imgTag(thumb('devidoirT',()=>makeSpoolModel('tuyau'),true))+`<div class="txt"><b>Dévidoir de tuyau d'érablière</b> — ${TUBE_PRICE} $<p>${TUBE_LEN} m de tuyau bleu pour relier les raccords de tubulure à la cuve, et la cuve à la bouilloire ou à l'évaporateur. Livré devant le magasin.</p></div>`;
+  d.innerHTML=imgTag(thumb('devidoirT',()=>makeSpoolModel('tuyau'),true))+`<div class="txt"><b>Dévidoir de tuyau d'érablière</b> — ${TUBE_PRICE} $<p>${TUBE_LEN} m de tuyau bleu pour relier les raccords de tubulure à la cuve, et la cuve à la bouilloire ou à l'évaporateur. Livré dans l'aire de livraison, derrière le concessionnaire.</p></div>`;
   const b=document.createElement('button');b.textContent='Acheter';b.disabled=S.money<TUBE_PRICE;
-  b.onclick=()=>{if(S.money<TUBE_PRICE)return;S.money-=TUBE_PRICE;addSpool(Object.assign(spoolSpawn(),{kind:'tuyau'}));J.buy('dévidoir de tuyau',TUBE_PRICE);toast('Dévidoir de tuyau livré devant le magasin !');sfxCash();renderShop();};
-  d.appendChild(b);L.insertBefore(d,after);
+  b.onclick=()=>{if(S.money<TUBE_PRICE)return;S.money-=TUBE_PRICE;addSpool(Object.assign(spoolSpawnDealer(),{kind:'tuyau'}));J.buy('dévidoir de tuyau',TUBE_PRICE);toast('Dévidoir de tuyau livré dans l\'aire de livraison (cercle orange) !');sfxCash();renderShop();};
+  d.appendChild(b);L.insertBefore(d,e.after);
   const r=document.createElement('div');r.className='item';
   r.innerHTML=imgTag(thumb('raccord',()=>{const g=new T.Group();g.add(makeTapSpile());return g;}))+`<div class="txt"><b>Raccord de tubulure</b> — ${TAP_PRICE} $<p>Se pose sur un érable à la place d'une chaudière : la sève part directement dans le tuyau bleu. Il faut le relier à une cuve.</p></div>`;
   const rb=document.createElement('button');rb.textContent='Acheter';rb.disabled=S.money<TAP_PRICE;
   rb.onclick=()=>{if(S.money<TAP_PRICE||!buyCheck({id:'raccord',n:1}))return;S.money-=TAP_PRICE;giveItem({id:'raccord',n:1});J.buy('un raccord de tubulure',TAP_PRICE);toast('Raccord acheté : dans ton inventaire');sfxCash();renderShop();};
-  r.appendChild(rb);L.insertBefore(r,after);};}
+  r.appendChild(rb);L.insertBefore(r,e.after);};}
 
 /* ----- Sauvegarde et multijoueur ----- */
 {const _fs=flatSnapshot;flatSnapshot=function(){const f=_fs();f.tubes=S.tubes.map(t=>({id:t.id,a:t.a,b:t.b}));return f;};}
