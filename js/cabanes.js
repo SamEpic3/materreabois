@@ -310,3 +310,14 @@ function updateCabSun(dt){
   });
 }
 {const _uc=updateCamp;updateCamp=function(dt){_uc(dt);updateCabSun(dt);};}
+
+/* ----- Lumière du jour à l'intérieur : quand on est dans une cabane, une lumière diffuse qui vient des fenêtres l'éclaire ----- */
+const dayInLight=new T.PointLight(0xfffaf0,0,30,1.2);scene.add(dayInLight);
+{const _uc=updateCamp;updateCamp=function(dt){_uc(dt);
+  const b=S.inShack&&S.inShack._fl!==undefined&&S.inShack._o?S.inShack:null;
+  let target=0;
+  if(b){const s=CAB_TYPES[b.k];target=1.5*(0.15+0.85*SKY.day)*(1-0.4*SKY.cloud);   // un peu de clarté même la nuit n'est pas voulue : les lanternes s'en chargent
+    if(SKY.day<0.3)target*=SKY.day/0.3;
+    dayInLight.position.set(b.x,b._fl+2.5,b.z);dayInLight.distance=Math.max(s.W,s.D)*1.35;}
+  dayInLight.intensity+=(target-dayInLight.intensity)*Math.min(1,dt*3);
+  dayInLight.visible=dayInLight.intensity>0.01;};}
