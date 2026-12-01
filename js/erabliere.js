@@ -155,15 +155,17 @@ dropModel=function(it){
 
 /* Seau tenu : c'est le seau de la case choisie */
 const handPail=makePail();handPail.position.set(0,-0.98,0.05);handPail.visible=false;player.armR.add(handPail);
-const handBarrel=makeBarrel();handBarrel.position.set(0,-1.0,0.42);handBarrel.visible=false;player.armR.add(handBarrel);   // le baril se tient devant soi, à deux bras
 // Chaudière et raccord de tubulure tenus en main (même principe que le seau : visibles quand la case choisie les contient)
 const handTap=makeTapBucket();handTap.position.set(0,-0.88,-0.15);handTap.visible=false;player.armR.add(handTap);
 const handSpile=makeTapSpile();handSpile.scale.setScalar(2.8);handSpile.position.set(0,-1.39,-0.1);handSpile.visible=false;player.armR.add(handSpile);
 {const _u=updateToolVisual;updateToolVisual=function(){_u();
   const s=INV[S.hot],show=S.mode==='foot'&&!P.carry&&!P.pail;
   handTap.visible=show&&!!s&&s.id==='chaudiere';handSpile.visible=show&&!!s&&s.id==='raccord';};}
-function heldPail(){const s=INV[S.hot];return s&&(s.id==='seau'||s.id==='baril')?s:null;}
+const handBarrel=makeBarrel();handBarrel.position.set(0,0.95,0.72);handBarrel.visible=false;player.g.add(handBarrel);   // le baril se porte devant soi, les deux bras tendus
+function heldPail(){const s=INV[S.hot];return s&&s.id==='seau'?s:null;}
 function refreshPail(){
+  if(P.pail&&P.pail.big){handPail.visible=false;handBarrel.visible=true;setPailLook(handBarrel,P.pail);return;}
+  handBarrel.visible=false;
   const s=heldPail();
   P.pail=s?(s.d||{kind:s.id==='baril'?'sirop':'eau',L:0}):null;
   if(P.pail)P.pail.big=s.id==='baril';
@@ -175,6 +177,8 @@ syncTool=function(){_syncToolE();refreshPail();updateToolVisual();};
 // setPail(null) : le seau tenu quitte l'inventaire (posé, rangé…) ; setPail(P.pail) : son contenu a changé ;
 // setPail({kind,L}) : on prend un seau du monde (faux s'il n'y a pas de place)
 function setPail(p){
+  if(p&&p.big&&p!==P.pail){if(P.pail||heldPail()||P.carry){toast('Tu as déjà les mains pleines');return false;}P.pail={kind:p.kind,L:p.L,big:true};syncTool();return true;}
+  if(P.pail&&P.pail.big){if(p===null)P.pail=null;else if(p!==P.pail){toast('Tes mains sont prises par le baril');return false;}syncTool();return true;}
   const s=heldPail();
   if(p===null){if(s)invTake(S.hot,1);syncTool();return true;}
   if(s&&p===P.pail){

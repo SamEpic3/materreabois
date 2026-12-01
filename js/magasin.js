@@ -118,10 +118,10 @@ function renderShop(){
   }
   {
     const d=document.createElement('div');d.className='item';
-    d.innerHTML=imgTag(thumb('baril',()=>{const g=new T.Group(),m=makeBarrel();setPailLook(m,{kind:'sirop',L:0,big:true});g.add(m);return g;}))+`<div class="txt"><b>Baril de 200 L</b> — ${BARREL_PRICE} $<p>Pour transporter le sirop en grande quantité : on le remplit au réservoir à sirop ou à l'évaporateur. Lourd : on le porte lentement, sans courir. Il se range dans le pick-up ou la remorque.</p></div>`;
+    d.innerHTML=imgTag(thumb('baril',()=>{const g=new T.Group(),m=makeBarrel();setPailLook(m,{kind:'sirop',L:0,big:true});g.add(m);return g;}))+`<div class="txt"><b>Baril de 200 L</b> — ${BARREL_PRICE} $<p>Pour transporter le sirop. Il apparaît devant le concessionnaire. Gros objet : on le porte à deux bras, lentement. Dépose-le près de l'évaporateur ou du réservoir à sirop : il se remplit tout seul. Il se range aussi dans le pick-up et la remorque.</p></div>`;
     const b=document.createElement('button');b.textContent='Acheter';b.disabled=S.money<BARREL_PRICE;
-    b.onclick=()=>{if(S.money<BARREL_PRICE||!buyCheck({id:'baril',n:1}))return;S.money-=BARREL_PRICE;J.buy('un baril',BARREL_PRICE);giveItem({id:'baril',n:1});
-      toast('Baril acheté : dans ton inventaire');renderShop();};
+    b.onclick=()=>{if(S.money<BARREL_PRICE)return;const sp=findSpawn([[0,0.4]],0,[14.4,24]);S.money-=BARREL_PRICE;J.buy('un baril',BARREL_PRICE);addGroundPail(sp.x,sp.z,'sirop',0,undefined,true);
+      toast('Baril acheté : il t\'attend devant le concessionnaire');renderShop();};
     d.appendChild(b);L.appendChild(d);
   }
   sec('Plantation');

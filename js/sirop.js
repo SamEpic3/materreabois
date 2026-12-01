@@ -39,22 +39,34 @@ function updateTanks(){
     if(sig!==o.pipeSig){
       o.pipeSig=sig;if(o.pipe){scene.remove(o.pipe);o.pipe=null;}
       if(ev){
-        const a=lw(t,0,-0.75),c=lw(ev,0,1.95),ya=H(a.x,a.z)+0.55,yc=H(c.x,c.z)+0.5;
+        const a=lw(t,0,-0.75),c=lw(ev,0,(0.93+0.65)*1.15+0.12),ya=H(a.x,a.z)+0.55,yc=H(c.x,c.z)+0.42;
         const curve=new T.CatmullRomCurve3([new T.Vector3(a.x,ya,a.z),new T.Vector3(a.x,ya-0.35,a.z),new T.Vector3((a.x+c.x)/2,Math.min(ya,yc)-0.42,(a.z+c.z)/2),new T.Vector3(c.x,yc-0.3,c.z),new T.Vector3(c.x,yc,c.z)]);
         o.pipe=new T.Mesh(new T.TubeGeometry(curve,24,0.04,6,false),new T.MeshPhongMaterial({color:0xd8962a,shininess:50}));scene.add(o.pipe);
       }
     }
   });
 }
-{const _u=updateSugar;updateSugar=function(dt){_u(dt);updateTanks();};}
+const BARREL_FLOW=3,BARREL_REACH=3.2;   // L/s, distance au robinet
+function updateBarrels(dt){
+  pails.forEach(g=>{
+    if(!g.big||g.L>=BARREL_CAP-0.01||g.kind!=='sirop')return;
+    let src=null,bd=BARREL_REACH;
+    S.builds.forEach(b=>{if((b.k!=='resSirop'&&b.k!=='evaporateur'&&b.k!=='sucres'&&b.k!=='evapo')||!b._o||!(b.syrup>0.001))return;const p=KINDS[b.k].near(b),d=Math.hypot(g.x-p.x,g.z-p.z);if(d<bd){bd=d;src=b;}});
+    if(!src)return;
+    const take=Math.min(BARREL_FLOW*dt,src.syrup,BARREL_CAP-g.L);src.syrup-=take;g.L+=take;setPailLook(g.mesh,g);
+  });
+}
+{const _u=updateSugar;updateSugar=function(dt){_u(dt);updateTanks();updateBarrels(dt);};}
+// un baril porté pendant l'enregistrement est posé à tes pieds dans la sauvegarde
+{const _fs=flatSnapshot;flatSnapshot=function(){const f=_fs();if(P.pail&&P.pail.big)f.pails=(f.pails||[]).concat([{id:uid(),x:r3(P.x),z:r3(P.z),kind:P.pail.kind,L:P.pail.L,big:1}]);return f;};}
 {const _d=despawnBuild;despawnBuild=function(b){if(b._o&&b._o.pipe){scene.remove(b._o.pipe);b._o.pipe=null;}return _d(b);};}
 
 /* ----- Aire de livraison : asphalte derrière le stationnement (au nord du concessionnaire), cercle doré ----- */
-const DELIV_R=[33,51,13,35],DELIV_C=[42,24],DELIV_RAD=5;
+const DELIV_R=[-37,-19.5,-21,-5.5],DELIV_C=[-28,-13.5],DELIV_RAD=5;
 const DELIV=(()=>{const p=vpos(DELIV_C[0],DELIV_C[1]);return {x:p.x,z:p.z,r:DELIV_RAD};})();
 {
   // asphalte : même matériau que la route, suit le relief
-  const nx=12,nz=14,pos=[],idx=[];
+  const nx=12,nz=12,pos=[],idx=[];
   for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){const lx=DELIV_R[0]+(DELIV_R[1]-DELIV_R[0])*i/nx,lz=DELIV_R[2]+(DELIV_R[3]-DELIV_R[2])*j/nz,p=vpos(lx,lz);pos.push(p.x,H(p.x,p.z)+0.03,p.z);}
   for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const a=j*(nx+1)+i,b=a+1,c=a+nx+1,d=c+1;idx.push(a,c,b,b,c,d);}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
@@ -71,10 +83,27 @@ function sellPailSyrup(){
   const p=P.pail,v=Math.round(p.L*syrupPrice());S.money+=v;J.syrup(p.L,v);orderProgress('sirop',Math.round(p.L));
   toast(`+${v} $ — ${fmtL(p.L)} de sirop vendus 🍯`);p.L=0;setPail(p);
 }
+const BARREL_RESALE=Math.round(BARREL_PRICE*0.4);
+function bigContext(){
+  const p=P.pail,act2={label:'Déposer le baril',fn:dropPail};let act=null,info=`Baril : ${pailTxt(p)}`;
+  if(p.L>0.05&&inYardCircle(P.x,P.z)){const v=Math.round(p.L*syrupPrice());
+    act={label:`Vendre le sirop (${fmtL(p.L)} → +${v} $)`,fn:()=>confirmSale('sy',`Vendre ${fmtL(p.L)} de sirop pour ${v} $ ?`,sellPailSyrup)};}
+  else if(p.L<0.05&&inSale(P.x,P.z))act={label:`Vendre le baril vide (+${BARREL_RESALE} $)`,fn:()=>confirmSale('bv',`Vendre le baril vide pour ${BARREL_RESALE} $ ?`,()=>{S.money+=BARREL_RESALE;setPail(null);toast(`+${BARREL_RESALE} $ — baril vendu`);})};
+  else{
+    const cont=nearestContainer();
+    if(cont&&cont.pslots){
+      if(cont.load.length)info=`La ${cont.name} contient du bois : un seul type de chargement à la fois`;
+      else if(cont.pails.length>=cont.pslots.length)info=`La ${cont.name} est pleine`;
+      else act={label:`Mettre le baril dans la ${cont.name} (${cont.pails.length}/${cont.pslots.length})`,fn:()=>putPailIn(cont)};
+    }
+    if(!act&&p.L<0.05)info+=' · dépose-le près de l\'évaporateur ou du réservoir à sirop pour le remplir';
+    else if(!act&&p.L>0.05)info+=' · porte-le au cercle orange (livraison) pour le vendre';
+  }
+  return {act,act2,info};
+}
 {const _pc=pailContext;pailContext=function(){
+  if(P.pail.big)return bigContext();
   const r=_pc(),p=P.pail;
-  if(p.big&&r.info)r.info=r.info.replace(/^Seau/,'Baril');
-  if(p.big&&r.act&&/^Vendre le sirop/.test(r.act.label))r.act=null;   // un baril se vend à l'aire de livraison seulement
   if(p.kind==='sirop'&&p.L>0.05&&inYardCircle(P.x,P.z)){
     const v=Math.round(p.L*syrupPrice());
     r.act={label:`Vendre le sirop (${fmtL(p.L)} → +${v} $)`,fn:()=>confirmSale('sy',`Vendre ${fmtL(p.L)} de sirop pour ${v} $ ?`,sellPailSyrup)};
@@ -86,7 +115,6 @@ function sellPailSyrup(){
     else if((t.syrup||0)>0.05&&p.L<pailCap(p)-0.05)r.act={label:`Remplir au réservoir (${fmtL(t.syrup)} de sirop)`,fn:()=>{const take=Math.min(t.syrup,pailCap(p)-p.L);t.syrup-=take;p.L+=take;p.kind='sirop';setPail(p);toast(`+${fmtL(take)} de sirop 🍯`);}};
     else r.info=(t.syrup||0)>0.05?`${p.big?'Baril':'Seau'} plein`:'Le réservoir est vide';
   }
-  if(!r.act&&p.big&&p.L>0.05&&!inYardCircle(P.x,P.z))r.info=(r.info?r.info+' · ':'')+'Porte-le au cercle orange (aire de livraison) pour le vendre';
   return r;
 };}
 
