@@ -42,7 +42,7 @@ function flatSnapshot(){
     vehicles:vehicles.map(v=>({id:v.id,type:v.type,x:r3(v.x),z:r3(v.z),th:r3(v.th),resale:v.resale,fuel:v.tank?r3(v.fuel):undefined,bed:v.bed?contSnap(v.bed):null,on:v.onTr||null})),
     trailers:trailers.map(t=>({id:t.id,kind:t.kind,x:r3(t.x),z:r3(t.z),th:r3(t.th),hitch:t.hitch?vehicles.indexOf(t.hitch):-1,resale:t.resale,boat:t.boat,chips:t.chips?r3(t.chips):undefined,rp:t.spec.plateau?(t.ramps?1:0):undefined,c:contSnap(t.c)})),
     pails:pails.map(p=>({id:p.id,x:r3(p.x),z:r3(p.z),kind:p.kind,L:p.L})),
-    tapsOn:taps.map(tp=>({tree:tp.t.planted?'p'+planted.indexOf(tp.t):treeList.indexOf(tp.t),sap:tp.sap,a:r3(tp.mesh.rotation.y)})),
+    tapsOn:taps.map(tp=>({tree:tp.t.planted?'p'+planted.indexOf(tp.t):treeList.indexOf(tp.t),sap:tp.sap,a:r3(tp.mesh.rotation.y),tube:tp.tube?1:0})),
     planted:planted.map(t=>({id:t.id,type:t.type,x:r3(t.x),z:r3(t.z),s:r3(t.s),rot:r3(t.rot),plantedAt:t.plantedAt,growMs:t.growMs,work:t.work})),
     lands:S.lands,order:S.order,ordGot:S.ordGot,ordNext:r3(S.ordNext),becInit:!!S.becInit,
     wx:{clock:r3(S.wx.clock),type:S.wx.type,left:r3(S.wx.left),day:S.wx.day||0},
@@ -97,7 +97,7 @@ function loadGame(given){
   V=vehicles[0]||null;
   pails.forEach(p=>scene.remove(p.mesh));pails.length=0;(d.pails||[]).forEach(p=>addGroundPail(p.x,p.z,p.kind,p.L,p.id));
   (d.planted||[]).forEach(o=>addPlanted(o));
-  (d.tapsOn||[]).forEach(o=>{const t=typeof o.tree==='string'?planted[+o.tree.slice(1)]:(same?treeList[o.tree]:null);if(t&&t.alive&&!tapOf(t))placeTap(t,o.a,o.sap);});
+  (d.tapsOn||[]).forEach(o=>{const t=typeof o.tree==='string'?planted[+o.tree.slice(1)]:(same?treeList[o.tree]:null);if(t&&t.alive&&!tapOf(t))placeTap(t,o.a,o.sap,!!o.tube);});
   if(d.builds)d.builds.forEach(o=>{const {k,x,z,rot}=o;if(!KINDS[k])return;const st=Object.assign({},o);delete st.k;delete st.x;delete st.z;delete st.rot;addBuild(k,{x,z,rot},st);});
   if(typeof loadWires==='function')loadWires(d);
   if(typeof loadFurn==='function')loadFurn(d);
@@ -114,7 +114,8 @@ function loadGame(given){
   S.hot=clamp(d.hot||0,0,HOT_N-1);syncTool();
   // Ce qui a avancé pendant l'absence (48 h maximum)
   const away=clamp((Date.now()-d.t)/1000,0,48*3600);
-  let sap=0;taps.forEach(tp=>{const add=Math.min(TAP_CAP-tp.sap,SAP_RATE*away);tp.sap+=add;sap+=add;});
+  let sap=0;taps.forEach(tp=>{const add=Math.min(tapCap(tp)-tp.sap,SAP_RATE*away);tp.sap+=add;sap+=add;});
+  if(typeof tubeAway==='function')sap+=tubeAway(away);   // tubulure : la sève des raccords s'est écoulée vers les cuves
   let ev=0;
   S.builds.forEach(b=>{
     if(isBoiler(b)){const burn=Math.min(b.fuel,away),e=Math.min(b.sap,boilRate(b)*burn);b.sap-=e;b.syrup+=e/SAP_PER_SYRUP;b.fuel-=burn;ev+=e;}

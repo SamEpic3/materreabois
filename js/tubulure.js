@@ -1,5 +1,5 @@
 /* ===== Tubulure de l'érablière : tuyaux bleus, cuve, pompe à vide, osmose inverse ===== */
-const CUVE_CAP=2000,CUVE_PRICE=3500,VAC_PRICE=2500,VAC_KW=1.5,OSMO_PRICE=6000,OSMO_KW=3,VAC_BOOST=0.6,OSMO_BONUS=0.5,CUVE_FLOW=3;
+const CUVE_CAP=2000,CUVE_PRICE=3500,VAC_PRICE=2500,VAC_KW=1.5,OSMO_PRICE=6000,OSMO_KW=3,VAC_BOOST=0.6,OSMO_BONUS=0.5,CUVE_FLOW=3,TAP_PRICE=12;
 const TUBE_MAT=new T.MeshPhongMaterial({color:0x2f6fd0,shininess:30,flatShading:true});
 S.tubes=S.tubes||[];
 
@@ -22,7 +22,7 @@ SOCK.cuve=[1.05,1.2,0];SOCK_KINDS.push('cuve');
 KINDS.cuve={name:'Cuve à eau d\'érable',art:'la',price:CUVE_PRICE,icon:'🛢️',dist:2.6,foot:[[0,0,1.3]],model:makeCuveModel,
   create:(b,o)=>{const g=makeCuveModel();o.add(g);o.bar=g.userData.bar;o.col(b.x,b.z,1.0);o.label('Cuve',3);},
   init:()=>({sap:0,vac:false,osmo:false}),near:b=>b,nearR:3,
-  desc:`Reçoit l'eau d'érable des entailles reliées par des tuyaux bleus (${CUVE_CAP} L) et alimente les bouilloires et évaporateurs reliés. Achète-lui une pompe à vide et une osmose inverse : branche-la au fil.`};
+  desc:`Reçoit l'eau d'érable des raccords de tubulure reliés par des tuyaux bleus (${CUVE_CAP} L) et alimente les bouilloires et évaporateurs reliés. Achète-lui une pompe à vide et une osmose inverse : branche-la au fil.`};
 KIND_IDS.push('cuve');
 const cuves=()=>S.builds.filter(b=>b.k==='cuve'&&b._o);
 const cuveKw=b=>(b.vac?VAC_KW:0)+(b.osmo?OSMO_KW:0);
@@ -37,7 +37,7 @@ function tubeNodePos(id){
 }
 function nearTubeNode(){
   let best=null,bd=3.2;
-  taps.forEach(tp=>{const d=Math.hypot(P.x-tp.t.x,P.z-tp.t.z);if(d<Math.min(bd,2.0)){bd=d;best={id:'T'+treeRef(tp.t),what:'entaille'};}});
+  taps.forEach(tp=>{if(!tp.tube)return;const d=Math.hypot(P.x-tp.t.x,P.z-tp.t.z);if(d<Math.min(bd,2.0)){bd=d;best={id:'T'+treeRef(tp.t),what:'entaille'};}});
   S.builds.forEach(b=>{if(!b._o||!(b.k==='cuve'||isBoiler(b)))return;const d=Math.hypot(P.x-b.x,P.z-b.z)-(b.k==='cuve'?1:1.6);if(d<bd){bd=d;best={id:b.id,what:b.k==='cuve'?'cuve':boilName(b)};}});
   return best;
 }
@@ -77,7 +77,8 @@ function updateTubes(dt){
 }
 
 /* ----- Écoulement de l'eau d'érable (hôte seulement) ----- */
-function flowSap(dt){
+// Réseaux de tuyaux : chaque groupe relié = {taps, cuves, boilers}
+function tubeComps(){
   const par=new Map(),find=x=>{if(!par.has(x))par.set(x,x);while(par.get(x)!==x){par.set(x,par.get(par.get(x)));x=par.get(x);}return x;};
   S.tubes.forEach(t=>{par.set(find(t.a),find(t.b));});
   const comps=new Map(),get=r=>{let c=comps.get(r);if(!c){c={taps:[],cuves:[],boilers:[]};comps.set(r,c);}return c;};
@@ -86,9 +87,12 @@ function flowSap(dt){
     if(id[0]==='T'){const tr=treeFromRef(id.slice(1)),tp=tr&&tapOf(tr);if(tp&&!c.taps.includes(tp))c.taps.push(tp);}
     else{const b=buildById(id);if(!b)return;if(b.k==='cuve'){if(!c.cuves.includes(b))c.cuves.push(b);}else if(isBoiler(b)&&!c.boilers.includes(b))c.boilers.push(b);}
   }));
-  comps.forEach(c=>{
+  return comps;
+}
+function flowSap(dt){
+  tubeComps().forEach(c=>{
     const boost=c.cuves.some(b=>b.vac&&cuveOn(b));
-    if(boost)c.taps.forEach(tp=>{tp.sap=Math.min(TAP_CAP*2,tp.sap+SAP_RATE*VAC_BOOST*dt);});
+    if(boost)c.taps.forEach(tp=>{tp.sap=Math.min(tapCap(tp)*2,tp.sap+SAP_RATE*VAC_BOOST*dt);});
     const give=(b,L)=>{const put=Math.min(L,boilCap(b)-b.sap);if(put<=0)return 0;b.sap+=put;return put;};
     if(c.cuves.length){
       c.taps.forEach(tp=>{c.cuves.forEach(cv=>{const m=Math.min(tp.sap,CUVE_CAP-(cv.sap||0));if(m>0){tp.sap-=m;cv.sap=(cv.sap||0)+m;}});});
@@ -96,6 +100,16 @@ function flowSap(dt){
         const put=give(bo,Math.min(cv.sap||0,CUVE_FLOW*dt));if(put>0){cv.sap-=put;if(cv.osmo&&cuveOn(cv))bo.syrup+=put/SAP_PER_SYRUP*OSMO_BONUS;}}));
     }else c.boilers.forEach(bo=>c.taps.forEach(tp=>{const put=give(bo,Math.min(tp.sap,CUVE_FLOW*dt));tp.sap-=put;}));
   });
+}
+// Pendant l'absence : les raccords reliés à une cuve l'ont remplie (le réseau était déjà en place, sans pompe : on reste prudent)
+function tubeAway(away){
+  let total=0;
+  tubeComps().forEach(c=>{
+    if(!c.cuves.length)return;
+    let L=c.taps.filter(tp=>tp.tube).length*SAP_RATE*away;
+    c.cuves.forEach(cv=>{const put=Math.min(L,CUVE_CAP-(cv.sap||0));if(put>0){cv.sap=(cv.sap||0)+put;L-=put;total+=put;}});
+  });
+  return total;
 }
 {const _uc=updateCamp;updateCamp=function(dt){
   _uc(dt);
@@ -126,10 +140,15 @@ function flowSap(dt){
   const L=$('shopList'),hs=[...L.querySelectorAll('.shopSec')].find(h=>h.textContent==='Quincaillerie');if(!hs)return;
   let after=hs.nextSibling;while(after&&!(after.classList&&after.classList.contains('shopSec')))after=after.nextSibling;
   const d=document.createElement('div');d.className='item';
-  d.innerHTML=imgTag(thumb('devidoirT',()=>makeSpoolModel('tuyau'),true))+`<div class="txt"><b>Dévidoir de tuyau d'érablière</b> — ${TUBE_PRICE} $<p>${TUBE_LEN} m de tuyau bleu pour relier les entailles à la cuve, et la cuve aux chaudières. Livré devant le magasin.</p></div>`;
+  d.innerHTML=imgTag(thumb('devidoirT',()=>makeSpoolModel('tuyau'),true))+`<div class="txt"><b>Dévidoir de tuyau d'érablière</b> — ${TUBE_PRICE} $<p>${TUBE_LEN} m de tuyau bleu pour relier les raccords de tubulure à la cuve, et la cuve à la bouilloire ou à l'évaporateur. Livré devant le magasin.</p></div>`;
   const b=document.createElement('button');b.textContent='Acheter';b.disabled=S.money<TUBE_PRICE;
   b.onclick=()=>{if(S.money<TUBE_PRICE)return;S.money-=TUBE_PRICE;addSpool(Object.assign(spoolSpawn(),{kind:'tuyau'}));J.buy('dévidoir de tuyau',TUBE_PRICE);toast('Dévidoir de tuyau livré devant le magasin !');sfxCash();renderShop();};
-  d.appendChild(b);L.insertBefore(d,after);};}
+  d.appendChild(b);L.insertBefore(d,after);
+  const r=document.createElement('div');r.className='item';
+  r.innerHTML=imgTag(thumb('raccord',()=>{const g=new T.Group();g.add(makeTapSpile());return g;}))+`<div class="txt"><b>Raccord de tubulure</b> — ${TAP_PRICE} $<p>Se pose sur un érable à la place d'une chaudière : la sève part directement dans le tuyau bleu. Il faut le relier à une cuve.</p></div>`;
+  const rb=document.createElement('button');rb.textContent='Acheter';rb.disabled=S.money<TAP_PRICE;
+  rb.onclick=()=>{if(S.money<TAP_PRICE||!buyCheck({id:'raccord',n:1}))return;S.money-=TAP_PRICE;giveItem({id:'raccord',n:1});J.buy('un raccord de tubulure',TAP_PRICE);toast('Raccord acheté : dans ton inventaire');sfxCash();renderShop();};
+  r.appendChild(rb);L.insertBefore(r,after);};}
 
 /* ----- Sauvegarde et multijoueur ----- */
 {const _fs=flatSnapshot;flatSnapshot=function(){const f=_fs();f.tubes=S.tubes.map(t=>({id:t.id,a:t.a,b:t.b}));return f;};}

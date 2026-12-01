@@ -1,5 +1,7 @@
 /* Érablière : entailler les érables, chaudières, seaux, feu et bouilloire à sirop */
 const TAP_CAP=15,SAP_RATE=0.05;     // chaudière de 15 L, ~5 min pour la remplir
+const TUBE_TAP_CAP=2;                // un raccord de tubulure ne stocke presque rien : la sève part dans les tuyaux
+const tapCap=tp=>tp.tube?TUBE_TAP_CAP:TAP_CAP;
 const PAIL_CAP=30;                  // seau de collecte de 30 L
 const SAP_PER_SYRUP=40;             // 40 L d'eau d'érable pour 1 L de sirop
 const BOIL_RATE=0.3;                // L d'eau évaporés par seconde quand le feu est pris
@@ -29,6 +31,13 @@ function makeTapBucket(){
   g.add(new T.Mesh(mergeGeos([new T.CylinderGeometry(0.014,0.018,0.16,8).rotateX(Math.PI/2).translate(0,0.25,0.08),new T.BoxGeometry(0.06,0.012,0.04).translate(0,0.235,0.15)]),dark)); // chalumeau et crochet
   const b=new T.Mesh(galBucket(0.17,0.13,0.32),GAL_M);b.position.set(0,0,0.2);b.material.side=T.DoubleSide;g.add(b);
   const lid=new T.Mesh(mergeGeos([new T.ConeGeometry(0.25,0.13,4,1,true).rotateY(Math.PI/4),new T.BoxGeometry(0.02,0.02,0.34).translate(0,0.06,0)]),GAL_M);lid.position.set(0,0.23,0.22);lid.rotation.x=0.15;g.add(lid);
+  shadows(g);return g;
+}
+// Raccord de tubulure : petit chalumeau avec un bout de tuyau bleu qui pend (pas de chaudière)
+function makeTapSpile(){
+  const g=new T.Group(),dark=mat(0x6f7579),blue=new T.MeshPhongMaterial({color:0x2f6fd0,flatShading:true});
+  g.add(new T.Mesh(mergeGeos([new T.CylinderGeometry(0.014,0.018,0.16,8).rotateX(Math.PI/2).translate(0,0.25,0.08),new T.BoxGeometry(0.05,0.05,0.04).translate(0,0.25,0.17)]),dark));
+  g.add(new T.Mesh(mergeGeos([new T.CylinderGeometry(0.022,0.022,0.12,6).translate(0,0.25,0.2),new T.TorusGeometry(0.06,0.02,5,8,Math.PI*0.9).rotateZ(Math.PI*0.5).translate(0.06,0.19,0.2)]),blue));
   shadows(g);return g;
 }
 function makePail(){
@@ -79,6 +88,7 @@ const _itemDefE=itemDef;
 itemDef=function(id){
   if(id==='seau')return {kind:'pail',name:'Seau de collecte',stack:5};
   if(id==='chaudiere')return {kind:'tap',name:'Chaudière et chalumeau',stack:10};
+  if(id==='raccord')return {kind:'tap',name:'Raccord de tubulure',stack:20};
   return _itemDefE(id);
 };
 const _itemIconE=itemIcon;
@@ -87,6 +97,7 @@ itemIcon=function(it){
   if(it.id==='seau'){const f=it.d&&it.d.L>0.05,k=f?(it.d.kind==='sirop'?'seauS':'seauE'):'seau';
     const src=thumb(k,()=>{const g=new T.Group(),m=makePail();setPailLook(m,{kind:f?it.d.kind:'eau',L:f?PAIL_CAP*0.85:0});g.add(m);return g;});return src?`<img src="${src}" alt="">`:'🪣';}
   if(it.id==='chaudiere'){const src=thumb('chaudiere',()=>{const g=new T.Group();g.add(makeTapBucket());return g;});return (src?`<img src="${src}" alt="">`:'🪣')+(it.d&&it.d.sap>0.05?'<span class="fill">💧</span>':'');}
+  if(it.id==='raccord'){const src=thumb('raccord',()=>{const g=new T.Group();g.add(makeTapSpile());return g;});return src?`<img src="${src}" alt="">`:'🔵';}
   return _itemIconE(it);
 };
 const _itemLabelE=itemLabel;
@@ -99,6 +110,7 @@ const _dropModelE=dropModel;
 dropModel=function(it){
   if(it.id==='seau'){const m=makePail();setPailLook(m,it.d||{kind:'eau',L:0});return m;}
   if(it.id==='chaudiere'){const g=new T.Group(),m=makeTapBucket();m.position.set(0,-0.08,-0.2);g.add(m);return g;}
+  if(it.id==='raccord'){const g=new T.Group(),m=makeTapSpile();m.position.set(0,-0.2,-0.12);g.add(m);return g;}
   return _dropModelE(it);
 };
 
@@ -148,17 +160,26 @@ function nearestGroundPail(){let b=null,bd=1.3;pails.forEach(p=>{const d=Math.hy
 function tapTree(t){
   if(tapOf(t))return;
   // une chaudière vide d'abord, sinon une qui contient déjà de l'eau
-  let i=INV.findIndex(s=>s&&s.id==='chaudiere'&&!s.d);if(i<0)i=INV.findIndex(s=>s&&s.id==='chaudiere');if(i<0)return;
+  const id=tapItemId();if(!id)return;
+  let i=INV.findIndex(s=>s&&s.id===id&&!s.d);if(i<0)i=INV.findIndex(s=>s&&s.id===id);if(i<0)return;
   const o=invTake(i,1);
-  placeTap(t,Math.atan2(P.x-t.x,P.z-t.z),o.d?o.d.sap:0);
-  const n=invCount('chaudiere');toast(`Érable entaillé 🍁 (il te reste ${n} chaudière${n>1?'s':''})`);
+  placeTap(t,Math.atan2(P.x-t.x,P.z-t.z),o.d?o.d.sap:0,id==='raccord');
+  const n=invCount(id);toast(id==='raccord'?`Érable entaillé 🍁 : relie-le avec un tuyau (il te reste ${n} raccord${n>1?'s':''})`:`Érable entaillé 🍁 (il te reste ${n} chaudière${n>1?'s':''})`);
 }
-function placeTap(t,a,sap){
-  const dx=Math.sin(a),dz=Math.cos(a),m=makeTapBucket();
+// Quoi poser : l'objet tenu en main s'il sert à entailler, sinon une chaudière, sinon un raccord
+function tapItemId(){const h=heldItem();if(h&&(h.id==='raccord'||h.id==='chaudiere'))return h.id;return invCount('chaudiere')>0?'chaudiere':invCount('raccord')>0?'raccord':null;}
+function placeTap(t,a,sap,tube){
+  const dx=Math.sin(a),dz=Math.cos(a),m=tube?makeTapSpile():makeTapBucket();
   m.position.set(t.x+dx*0.28*t.s,t.y+1.05,t.z+dz*0.28*t.s);m.rotation.y=a;scene.add(m);
-  taps.push({t,sap,mesh:m});
+  taps.push({t,sap:tube?Math.min(sap,TUBE_TAP_CAP):sap,mesh:m,tube:!!tube});
 }
 function untap(tp){
+  if(tp.tube){
+    const it={id:'raccord',n:1};
+    if(!invRoom(it)){toast('🎒 Plus de place dans ton inventaire pour le raccord');return;}
+    if(typeof unplugTubes==='function')unplugTubes({id:'T'+treeRef(tp.t)});
+    scene.remove(tp.mesh);taps.splice(taps.indexOf(tp),1);giveItem(it);toast('Raccord retiré');return;
+  }
   const it={id:'chaudiere',n:1,d:tp.sap>0.05?{sap:Math.round(tp.sap*100)/100}:undefined};
   if(!invRoom(it)){toast('🎒 Plus de place dans ton inventaire pour la chaudière');return;}
   scene.remove(tp.mesh);taps.splice(taps.indexOf(tp),1);giveItem(it);
@@ -167,8 +188,9 @@ function untap(tp){
 function treeContext(t){
   if(t.planted&&t.grow<1)return {info:saplingInfo(t)};
   const tp=tapOf(t);
+  if(tp&&tp.tube)return {act:{label:'Retirer le raccord',fn:()=>untap(tp)},info:'Érable entaillé · raccord de tubulure'+(TOOL?' · retire le raccord avant de l\'abattre':'')};
   if(tp)return {act:{label:'Retirer la chaudière',fn:()=>untap(tp)},info:`Érable entaillé · chaudière : ${fmtL(tp.sap)} / ${TAP_CAP} L`+(TOOL?' · retire la chaudière avant de l\'abattre':'')};
-  const nT=invCount('chaudiere'),tapAct=(t.type==='erable'&&nT>0)?{label:`Entailler l'érable (${nT} chaudière${nT>1?'s':''})`,fn:()=>tapTree(t)}:null;
+  const tid=tapItemId(),nT=tid?invCount(tid):0,tapAct=(t.type==='erable'&&nT>0)?{label:tid==='raccord'?`Poser un raccord de tubulure (${nT})`:`Entailler l'érable (${nT} chaudière${nT>1?'s':''})`,fn:()=>tapTree(t)}:null;
   if(!TOOL)return {act:tapAct,info:tapAct?'':'Mains vides : choisis un outil pour bûcher (touches 1 à 9)'};
   if(TOOL.kind==='shovel')return {act:tapAct,info:tapAct?'':'La pelle sert à essoucher : choisis un outil de coupe pour bûcher'};
   if(!TOOL.fell)return {act:tapAct,info:tapAct?'':'Choisis un outil de coupe pour bûcher'};
@@ -230,7 +252,7 @@ function spawnPuffAt(x,y,z,steam){
   scene.add(m);puffs.push({m,life:steam?2.2:3,max:steam?2.2:3,vx:(Math.random()-0.5)*0.3,vz:(Math.random()-0.5)*0.3});
 }
 function updateSugar(dt){
-  taps.forEach(tp=>{tp.sap=Math.min(TAP_CAP,tp.sap+SAP_RATE*dt);});
+  taps.forEach(tp=>{tp.sap=Math.min(tapCap(tp),tp.sap+SAP_RATE*dt);});
   puffT-=dt;const puff=puffT<=0;if(puff)puffT=0.35;
   S.builds.forEach(b=>{
     if(!isBoiler(b))return;
