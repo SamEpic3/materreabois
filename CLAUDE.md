@@ -46,6 +46,8 @@ Jeu de navigateur coopératif 3D (Three.js r128, PWA) qu'on joue à deux frères
 
 - Cabanes préfabriquées : plancher PLAT (`b._fl` = point le plus haut du terrain dessous); `floorAt(x,z)` donne ce niveau, `walkH` le renvoie à l'intérieur et l'équipement posé dedans repose dessus (`o.baseY`).
 
+- Lumière du soleil dans les cabanes : `updateCabSun` (cabanes.js) trace taches et faisceaux depuis `cabWindows(k)` selon `sun` et `SKY.day`.
+
 ## Pièges connus
 - Les essais tournent sans réseau : Three.js vient de `outils/three.min.js` (pas du CDN).
 - `removeVehicle` refuse le véhicule qu'on conduit : remettre `S.mode='foot'` avant.

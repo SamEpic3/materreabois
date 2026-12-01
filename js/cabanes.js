@@ -270,3 +270,43 @@ function floorAt(x,z,m){
   return null;
 }
 {const _w=walkH;walkH=function(x,z){const f=floorAt(x,z,0.05);return f!==null?f:_w(x,z);};}
+
+/* ----- La lumière du soleil entre par les fenêtres : taches de lumière sur le plancher et faisceaux dans la poussière ----- */
+function cabWindows(k){   // [x, z, nx, nz (vers l'extérieur), largeur] dans le repère de la cabane, comme les fenêtres du modèle
+  const s=CAB_TYPES[k];if(!s||s.walls==='a')return [];
+  const W=s.W,D=s.D,f=D/2,out=[];
+  openingsX(W,W*0.18,Math.max(2.6,W/4)).forEach(x=>{out.push([x,f,0,1,1.1],[x,-f,0,-1,1.1]);});
+  for(let z=-D/2+1.4;z<=D/2-1.4+0.01;z+=Math.max(2.6,D/3)){out.push([W/2,z,1,0,1.0],[-W/2,z,-1,0,1.0]);}
+  return out;
+}
+const SUNP_MAT=new T.MeshBasicMaterial({color:0xfff0c4,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3,side:T.DoubleSide});
+const SUNB_MAT=new T.MeshBasicMaterial({color:0xffe9b0,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide});
+let sunLightT=0;
+function updateCabSun(dt){
+  sunLightT-=dt;if(sunLightT>0)return;sunLightT=0.35;
+  const L=new T.Vector3().copy(sun.position).sub(sun.target.position).normalize(),dir=L.clone().negate();
+  const k=clamp(L.y*2.5,0,1)*SKY.day*(1-0.6*SKY.cloud);
+  S.builds.forEach(b=>{
+    if(b._fl===undefined||!b._o||!KINDS[b.k]||!KINDS[b.k].rect)return;
+    const o=b._o,show=k>0.05&&L.y>0.12&&Math.hypot(P.x-b.x,P.z-b.z)<70;
+    if(!show){if(o.sunP){o.sunP.visible=false;o.sunB.visible=false;}return;}
+    const [hw,hd]=KINDS[b.k].rect,y0=H(b.x,b.z),fl=b._fl+0.03,cs=Math.cos(b.rot||0),sn=Math.sin(b.rot||0);
+    const dl=[cs*dir.x-sn*dir.z,sn*dir.x+cs*dir.z];   // direction de la lumière dans le repère de la cabane
+    const pp=[],bp=[];
+    cabWindows(b.k).forEach(([wx,wz,nx,nz,w])=>{
+      if(dl[0]*nx+dl[1]*nz>=-0.05)return;   // le soleil est de l'autre côté du mur
+      const tx=Math.abs(nz),tz=Math.abs(nx),top=[],bot=[];
+      [[-1,1.075],[1,1.075],[1,0.125],[-1,0.125]].forEach(([sg,yy])=>{   // coins de la fenêtre (haut puis bas)
+        const lx=wx-nx*0.2+sg*tx*w/2,lz=wz-nz*0.2+sg*tz*w/2,wp=lw(b,lx,lz),py=y0+0.525+yy,t=(fl-py)/dir.y;
+        top.push(new T.Vector3(wp.x,py,wp.z));
+        let qx=lx+dl[0]*t,qz=lz+dl[1]*t;qx=clamp(qx,-hw+0.2,hw-0.2);qz=clamp(qz,-hd+0.2,hd-0.2);const qw=lw(b,qx,qz);bot.push(new T.Vector3(qw.x,fl,qw.z));});
+      const quad=(a,c,d,e,arr)=>{[a,c,d,a,d,e].forEach(v=>arr.push(v.x,v.y,v.z));};
+      quad(bot[0],bot[1],bot[2],bot[3],pp);
+      for(let i=0;i<4;i++){const j=(i+1)%4;quad(top[i],top[j],bot[j],bot[i],bp);}
+    });
+    const mk=(arr,mat,key)=>{if(o[key]){o[key].geometry.dispose();}else{const m=new T.Mesh(new T.BufferGeometry(),mat.clone());m.renderOrder=5;m.frustumCulled=false;scene.add(m);o.meshes.push(m);o[key]=m;}
+      const m=o[key];m.geometry=new T.BufferGeometry();m.geometry.setAttribute('position',new T.Float32BufferAttribute(arr,3));m.visible=arr.length>0;return m;};
+    mk(pp,SUNP_MAT,'sunP').material.opacity=0.2*k;mk(bp,SUNB_MAT,'sunB').material.opacity=0.045*k;
+  });
+}
+{const _uc=updateCamp;updateCamp=function(dt){_uc(dt);updateCabSun(dt);};}
