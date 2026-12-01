@@ -1,5 +1,5 @@
 /* ===== Tubulure de l'érablière : tuyaux bleus, cuve, pompe à vide, osmose inverse ===== */
-const CUVE_CAP=2000,CUVE_PRICE=3500,VAC_PRICE=2500,VAC_KW=1.5,OSMO_PRICE=6000,OSMO_KW=3,VAC_BOOST=0.6,OSMO_BONUS=0.5,CUVE_FLOW=3,TAP_PRICE=12;
+const CUVE_CAP=2000,CUVE_PRICE=3500,VAC_PRICE=2500,VAC_KW=1.5,OSMO_PRICE=6000,OSMO_KW=3,VAC_BOOST=0.6,OSMO_RATIO=4,OSMO_FLOW=1.5,CUVE_FLOW=3,TAP_PRICE=12;
 const TUBE_MAT=new T.MeshPhongMaterial({color:0x2f6fd0,shininess:30,flatShading:true});
 S.tubes=S.tubes||[];
 
@@ -89,16 +89,21 @@ function tubeComps(){
   }));
   return comps;
 }
+/* Arrivée dans la bouilloire : le niveau reste bas (flotteur). Avec l'osmose, une partie de la sève (OSMO_FLOW L/s) passe par la membrane :
+   l'eau retirée disparaît, il reste OSMO_RATIO fois moins de liquide, avec le même sucre. Le surplus passe tel quel (non concentré). */
+function feedBoiler(bo,src,dt,osm){
+  const room=feedRoom(bo);if(room<=0.001||(src.sap||0)<=0)return 0;
+  const raw=Math.min(src.sap,CUVE_FLOW*dt),rO=osm?Math.min(raw,OSMO_FLOW*dt):0,need=rO/OSMO_RATIO+(raw-rO),f=need>room?room/need:1,used=raw*f;
+  addLiquid(bo,need*f,used/SAP_PER_SYRUP);src.sap-=used;return used;
+}
 function flowSap(dt){
   tubeComps().forEach(c=>{
     const boost=c.cuves.some(b=>b.vac&&cuveOn(b));
     if(boost)c.taps.forEach(tp=>{tp.sap=Math.min(tapCap(tp)*2,tp.sap+SAP_RATE*VAC_BOOST*dt);});
-    const give=(b,L)=>{const put=Math.min(L,boilCap(b)-b.sap);if(put<=0)return 0;b.sap+=put;return put;};
     if(c.cuves.length){
       c.taps.forEach(tp=>{c.cuves.forEach(cv=>{const m=Math.min(tp.sap,CUVE_CAP-(cv.sap||0));if(m>0){tp.sap-=m;cv.sap=(cv.sap||0)+m;}});});
-      c.boilers.forEach(bo=>c.cuves.forEach(cv=>{
-        const put=give(bo,Math.min(cv.sap||0,CUVE_FLOW*dt));if(put>0){cv.sap-=put;if(cv.osmo&&cuveOn(cv))bo.syrup+=put/SAP_PER_SYRUP*OSMO_BONUS;}}));
-    }else c.boilers.forEach(bo=>c.taps.forEach(tp=>{const put=give(bo,Math.min(tp.sap,CUVE_FLOW*dt));tp.sap-=put;}));
+      c.boilers.forEach(bo=>c.cuves.forEach(cv=>feedBoiler(bo,cv,dt,!!(cv.osmo&&cuveOn(cv)))));
+    }else c.boilers.forEach(bo=>c.taps.forEach(tp=>feedBoiler(bo,tp,dt,false)));
   });
 }
 // Pendant l'absence : les raccords reliés à une cuve l'ont remplie (le réseau était déjà en place, sans pompe : on reste prudent)
@@ -130,7 +135,7 @@ function tubeAway(away){
     const on=cuveOn(cv);
     r.info=`🛢️ Cuve : ${Math.round(cv.sap||0)} / ${CUVE_CAP} L`+(cv.vac?` · pompe ${on?'en marche':'sans courant'}`:'')+(cv.osmo?` · osmose ${on?'en marche':'sans courant'}`:'')+(r.info?' · '+r.info:'');
     if(!cv.vac&&!r.act)r.act={label:`Installer une pompe à vide (${VAC_PRICE} $)`,fn:()=>{if(S.money<VAC_PRICE){toast('Pas assez d\'argent');return;}S.money-=VAC_PRICE;cv.vac=true;J.buy('pompe à vide',VAC_PRICE);toast(`Pompe à vide installée : +${Math.round(VAC_BOOST*100)} % d'eau, ${VAC_KW} kW`);sfxCash();}};
-    if(!cv.osmo&&!r.act2)r.act2={label:`Installer l'osmose inverse (${OSMO_PRICE} $)`,fn:()=>{if(S.money<OSMO_PRICE){toast('Pas assez d\'argent');return;}S.money-=OSMO_PRICE;cv.osmo=true;J.buy('osmose inverse',OSMO_PRICE);toast(`Osmose inverse installée : plus de sirop par litre, ${OSMO_KW} kW`);sfxCash();}};
+    if(!cv.osmo&&!r.act2)r.act2={label:`Installer l'osmose inverse (${OSMO_PRICE} $)`,fn:()=>{if(S.money<OSMO_PRICE){toast('Pas assez d\'argent');return;}S.money-=OSMO_PRICE;cv.osmo=true;J.buy('osmose inverse',OSMO_PRICE);toast(`Osmose inverse installée : la sève arrive ${OSMO_RATIO} fois plus concentrée à l\'évaporateur, ${OSMO_KW} kW`);sfxCash();}};
   }
   if(n&&S.tubes.some(t=>t.a===n.id||t.b===n.id)&&!r.act2)r.act2={label:'Enlever les tuyaux ici',fn:()=>unplugTubes(n)};
   return r;};}

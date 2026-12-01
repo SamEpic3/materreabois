@@ -118,12 +118,12 @@ function loadGame(given){
   if(typeof tubeAway==='function')sap+=tubeAway(away);   // tubulure : la sève des raccords s'est écoulée vers les cuves
   let ev=0;
   S.builds.forEach(b=>{
-    if(isBoiler(b)){const burn=Math.min(b.fuel,away),e=Math.min(b.sap,boilRate(b)*burn);b.sap-=e;b.syrup+=e/SAP_PER_SYRUP;b.fuel-=burn;ev+=e;}
+    if(isBoiler(b)){const burn=Math.min(b.fuel,away),s0=b.syrup;boilStep(b,burn);b.fuel-=burn;ev+=b.syrup-s0;}
     else if(b.k==='feu')b.fuel=Math.max(0,b.fuel-away);else if(b.k==='bbq')b.on=false;
   });
   S.mktNext-=away;
   const grown=planted.filter(t=>t.plantedAt+t.growMs<=Date.now()&&t.plantedAt+t.growMs>d.t).length;
-  return {away,sap,syrup:ev/SAP_PER_SYRUP,grown};
+  return {away,sap,syrup:ev,grown};
 }
 function fmtAway(s){const m=Math.round(s/60);return m<60?`${m} min`:`${Math.floor(m/60)} h ${String(m%60).padStart(2,'0')}`;}
 renderHotbar();updateToolVisual();
