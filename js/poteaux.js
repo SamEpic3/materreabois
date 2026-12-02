@@ -3,10 +3,10 @@
    - Un tuyau ne traverse jamais une cabane : le seul accès d'une cabane à sucre est son raccord de façade.
    - Quand le tronçon est trop long ou bloqué, « Brancher le tuyau ici » prépare une ligne de poteaux qui contourne les cabanes;
      on appuie une 2e fois pour confirmer (poteaux + tuyau). */
-const TP_PRICE=40,TP_H=3.2,TUBE_FREE=10,TUBE_POLE=18,TP_STEP=16,TP_CLEAR=0.4,TP_WAY=1.8;
-function makeTPoleModel(){
+const TP_PRICE=40,TP_H=3.2,TP2_PRICE=90,TP2_H=6.5,TUBE_FREE=10,TUBE_POLE=18,TUBE_POLE2=24,TP_STEP=16,TP_CLEAR=0.4,TP_WAY=1.8;   // poteau haut : pour passer par-dessus un chemin
+function makeTPoleModel(TP_H){TP_H=TP_H||3.2;
   const g=new T.Group(),wood=new T.MeshPhongMaterial({color:0x7a5634,flatShading:true,shininess:3}),blue=new T.MeshPhongMaterial({color:0x2f6fd0,shininess:40,flatShading:true});
-  g.add(new T.Mesh(mergeGeos([new T.CylinderGeometry(0.07,0.11,TP_H,7).translate(0,TP_H/2,0),new T.BoxGeometry(0.7,0.08,0.08).translate(0,TP_H-0.22,0),
+  g.add(new T.Mesh(mergeGeos([new T.CylinderGeometry(0.07,TP_H>4?0.14:0.11,TP_H,7).translate(0,TP_H/2,0),new T.BoxGeometry(0.7,0.08,0.08).translate(0,TP_H-0.22,0),
     new T.BoxGeometry(0.5,0.05,0.05).rotateZ(Math.PI/4).translate(0.16,TP_H-0.5,0),new T.BoxGeometry(0.5,0.05,0.05).rotateZ(-Math.PI/4).translate(-0.16,TP_H-0.5,0)]),wood));
   g.add(new T.Mesh(mergeGeos([new T.TorusGeometry(0.075,0.025,5,10).rotateY(Math.PI/2).translate(0,TP_H-0.15,0)]),blue));   // collier où le tuyau s'accroche
   return g;
@@ -14,17 +14,22 @@ function makeTPoleModel(){
 KINDS.tpole={name:'Poteau de tubulure',art:'le',price:TP_PRICE,icon:'🪵',dist:2.4,foot:[[0,0,0.3]],model:makeTPoleModel,
   create:(b,o)=>{o.add(makeTPoleModel());o.col(b.x,b.z,0.2);},init:()=>({}),near:b=>b,nearR:2.2,
   desc:`Un petit poteau de ${TP_H} m où le tuyau bleu s'accroche. Sans poteau, un tuyau ne dépasse pas ${TUBE_FREE} m; avec un poteau à un bout, ${TUBE_POLE} m. Pour une longue distance, relie ton tuyau au point lointain : le jeu propose une ligne de poteaux (${TP_PRICE} $ chacun). À placer sur une de tes terres.`};
-KIND_IDS.push('tpole');
-CAT_GROUPS.find(g=>g[0]==='Érablière')[2].push('tpole');
-const isTPole=id=>{const b=typeof id==='string'&&id[0]!=='T'?buildById(id):null;return !!(b&&b.k==='tpole');};
+const makeTPole2Model=()=>makeTPoleModel(TP2_H);
+KINDS.tpole2={name:'Haut poteau de tubulure',art:'le',price:TP2_PRICE,icon:'🪵',dist:2.6,foot:[[0,0,0.3]],model:makeTPole2Model,
+  create:(b,o)=>{o.add(makeTPole2Model());o.col(b.x,b.z,0.25);},init:()=>({}),near:b=>b,nearR:2.4,
+  desc:`Un poteau de ${TP2_H} m pour faire passer le tuyau par-dessus un chemin (les camions passent dessous). Avec un haut poteau à un bout, un tronçon peut aller jusqu'à ${TUBE_POLE2} m. La ligne automatique en pose aux bords des chemins (${TP2_PRICE} $ chacun).`};
+KIND_IDS.push('tpole','tpole2');
+CAT_GROUPS.find(g=>g[0]==='Érablière')[2].push('tpole','tpole2');
+const tpoleB=id=>{const b=typeof id==='string'&&id[0]!=='T'?buildById(id):null;return b&&(b.k==='tpole'||b.k==='tpole2')?b:null;};
+const isTPole=id=>!!tpoleB(id),isTall=id=>{const b=tpoleB(id);return !!b&&b.k==='tpole2';};
 
 {const _n=tubeNodePos;tubeNodePos=function(id){
   const b=typeof id==='string'&&id[0]!=='T'?buildById(id):null;
-  if(b&&b.k==='tpole'&&b._o){const y0=b._o.baseY!==undefined?b._o.baseY:H(b.x,b.z);return new T.Vector3(b.x,y0+TP_H-0.15,b.z);}
+  if(b&&(b.k==='tpole'||b.k==='tpole2')&&b._o){const y0=b._o.baseY!==undefined?b._o.baseY:H(b.x,b.z);return new T.Vector3(b.x,y0+(b.k==='tpole2'?TP2_H:TP_H)-0.15,b.z);}
   return _n(id);};}
 {const _nn=nearTubeNode;nearTubeNode=function(){
   const r=_nn();if(r)return r;
-  let best=null,bd=2.4;S.builds.forEach(b=>{if(b.k!=='tpole'||!b._o)return;const d=Math.hypot(P.x-b.x,P.z-b.z);if(d<bd){bd=d;best={id:b.id,what:'poteau de tubulure'};}});
+  let best=null,bd=2.4;S.builds.forEach(b=>{if((b.k!=='tpole'&&b.k!=='tpole2')||!b._o)return;const d=Math.hypot(P.x-b.x,P.z-b.z);if(d<bd){bd=d;best={id:b.id,what:'poteau de tubulure'};}});
   return best;};}
 // Un tuyau long pend un peu plus
 {const _tc=tubeCurve;tubeCurve=function(pa,pb,n){
@@ -77,31 +82,39 @@ function planLine(fromId,toId){
   const pa=tubeNodePos(fromId),pb=tubeNodePos(toId);if(!pa||!pb)return {err:'Point introuvable'};
   const own=[portCab(fromId),portCab(toId)].filter(Boolean),path=planRoute(pa,pb,own);
   if(!path)return {err:'Aucun trajet possible autour des cabanes'};
-  // positions voulues : points intermédiaires de chaque tronçon + coins
+  // positions voulues : points intermédiaires de chaque tronçon, coins, et hauts poteaux de chaque côté d'un chemin
   const want=[];
   for(let i=0;i<path.length-1;i++){
-    const a=path[i],b=path[i+1],l=Math.hypot(b.x-a.x,b.z-a.z),k=Math.max(1,Math.ceil(l/TP_STEP));
-    for(let j=1;j<k;j++)want.push({x:a.x+(b.x-a.x)*j/k,z:a.z+(b.z-a.z)*j/k,dx:(b.x-a.x)/l,dz:(b.z-a.z)/l});
-    if(i<path.length-2)want.push({x:b.x,z:b.z,dx:(b.x-a.x)/l,dz:(b.z-a.z)/l});
+    const a=path[i],b=path[i+1],l=Math.hypot(b.x-a.x,b.z-a.z),ux=(b.x-a.x)/l,uz=(b.z-a.z)/l,k=Math.max(1,Math.ceil(l/TP_STEP));
+    let s1=-1,s2=-1;for(let q=0;q<=l;q+=0.5){if(trailDist(a.x+ux*q,a.z+uz*q)<1.0){if(s1<0)s1=q;s2=q;}}
+    const items=[];for(let j=1;j<k;j++)items.push({s:l*j/k});
+    if(s1>=0){const f1=Math.max(0.6,s1-2.8),f2=Math.min(l-0.6,s2+2.8);
+      for(let j=items.length-1;j>=0;j--)if(Math.abs(items[j].s-f1)<4||Math.abs(items[j].s-f2)<4||(items[j].s>f1&&items[j].s<f2))items.splice(j,1);
+      items.push({s:f1,tall:true});if(f2-f1>1)items.push({s:f2,tall:true});}
+    items.sort((p,q)=>p.s-q.s);
+    // trous trop grands : on ajoute des poteaux
+    {const bs=[0].concat(items.map(it=>it.s),[l]);for(let j=0;j<bs.length-1;j++){const g=bs[j+1]-bs[j];if(g>TP_STEP+0.5){const m=Math.ceil(g/TP_STEP);for(let z=1;z<m;z++)items.push({s:bs[j]+g*z/m});}}items.sort((p,q)=>p.s-q.s);}
+    items.forEach(it=>want.push({x:a.x+ux*it.s,z:a.z+uz*it.s,dx:ux,dz:uz,tall:!!it.tall}));
+    if(i<path.length-2)want.push({x:b.x,z:b.z,dx:ux,dz:uz,tall:false});
   }
-  const poles=[];let prev=pa,prevId=fromId;
-  const sink=(p)=>{const yy=H(p.x,p.z)+TP_H-0.15;return new T.Vector3(p.x,yy,p.z);};
+  const poles=[];let prev=pa,prevTall=isTall(fromId);
+  const sink=(p,tall)=>new T.Vector3(p.x,H(p.x,p.z)+(tall?TP2_H:TP_H)-0.15,p.z);
   for(let wi=0;wi<want.length;wi++){
     const w=want[wi];let pick=null,why='';
     for(const al of [0,-1,1,-2,2,-3,3,-4,4]){for(const la of [0,1.5,-1.5]){
-      const x=w.x+w.dx*al-w.dz*la,z=w.z+w.dz*al+w.dx*la,c=sink({x,z});
-      let pr=placeProblem('tpole',{x,z,rot:0},false);if(pr&&/bonhomme/.test(pr))pr='';
+      const x=w.x+w.dx*al-w.dz*la,z=w.z+w.dz*al+w.dx*la,c=sink({x,z},w.tall);
+      let pr=placeProblem(w.tall?'tpole2':'tpole',{x,z,rot:0},false);if(pr&&/bonhomme/.test(pr))pr='';
       if(pr){why=pr;continue;}
-      if(prev.distanceTo(c)>TUBE_POLE-0.5)continue;
+      if(prev.distanceTo(c)>(w.tall||prevTall?TUBE_POLE2:TUBE_POLE)-0.5)continue;
       if(tubeBlocker(prev,c,wi===0?own:null)){why='Une cabane est dans le chemin';continue;}
-      pick={x,z,pos:c};break;}if(pick)break;}
+      pick={x,z,pos:c,tall:w.tall};break;}if(pick)break;}
     if(!pick)return {err:`Impossible de placer un poteau ici : ${why||'trop loin'}`};
-    poles.push(pick);prev=pick.pos;
+    poles.push(pick);prev=pick.pos;prevTall=w.tall;
   }
-  if(prev.distanceTo(pb)>TUBE_POLE)return {err:'Le dernier tronçon est trop long'};
+  if(prev.distanceTo(pb)>(prevTall||isTall(toId)?TUBE_POLE2:TUBE_POLE))return {err:'Le dernier tronçon est trop long'};
   if(tubeBlocker(prev,pb,own))return {err:'Le tuyau traverserait une cabane'};
   const nodes=[pa].concat(poles.map(p=>p.pos),[pb]);let len=0;for(let i=0;i<nodes.length-1;i++)len+=nodes[i].distanceTo(nodes[i+1]);
-  return {poles,len,cost:poles.length*TP_PRICE};
+  return {poles,len,cost:poles.reduce((t,p)=>t+(p.tall?TP2_PRICE:TP_PRICE),0)};
 }
 let LINE_PEND=null;
 function lineAction(w,n){
@@ -113,7 +126,7 @@ function lineAction(w,n){
   if(S.money<plan.cost){LINE_PEND=null;toast(`Il te manque ${plan.cost-S.money} $ pour les poteaux (${msg})`);return;}
   if(!LINE_PEND||LINE_PEND.key!==key||Date.now()-LINE_PEND.t>60000){LINE_PEND={key,t:Date.now()};toast(`Trop loin ou bloqué : il faut ${msg}. Rappuie sur « Brancher le tuyau ici » pour confirmer.`);return;}
   LINE_PEND=null;
-  const ids=[from];plan.poles.forEach(p=>{const b=addBuild('tpole',{x:p.x,z:p.z,rot:0});ids.push(b.id);});ids.push(n.id);
+  const ids=[from];plan.poles.forEach(p=>{const b=addBuild(p.tall?'tpole2':'tpole',{x:p.x,z:p.z,rot:0});ids.push(b.id);});ids.push(n.id);
   S.money-=plan.cost;if(plan.cost)sfxCash();
   for(let i=0;i<ids.length-1;i++)S.tubes.push({id:uid(),a:ids[i],b:ids[i+1]});
   sp.len-=plan.len;setSpoolLook(sp);
@@ -129,7 +142,7 @@ function lineAction(w,n){
   if(f&&f!==n.id&&!S.tubes.some(x=>(x.a===f&&x.b===n.id)||(x.b===f&&x.a===n.id))){
     const pa=tubeNodePos(f),pb=tubeNodePos(n.id);
     if(pa&&pb){
-      const lim=isTPole(f)||isTPole(n.id)?TUBE_POLE:TUBE_FREE,own=[portCab(f),portCab(n.id)].filter(Boolean);
+      const lim=isTall(f)||isTall(n.id)?TUBE_POLE2:isTPole(f)||isTPole(n.id)?TUBE_POLE:TUBE_FREE,own=[portCab(f),portCab(n.id)].filter(Boolean);
       if(pa.distanceTo(pb)>lim||tubeBlocker(pa,pb,own)){lineAction(w,n);return;}
     }
   }
