@@ -667,14 +667,8 @@ const VIL_POOL=new T.MeshBasicMaterial({map:canvasTex(64,64,(c,w,h)=>{const g=c.
     // fenêtres sur les côtés
     const sf=[],sgl=[];[-1,1].forEach(sd=>[-3,1,4].forEach(z=>{const w=windowGeo(1.4,1.1,sd*(W/2+0.06),3.2,z,sd*Math.PI/2);sf.push(w.frame);sgl.push(w.glass);}));
     g.add(new T.Mesh(mergeGeos(sf),trim),new T.Mesh(mergeGeos(sgl),VIL_WIN));
-    // pylône près de la rue
-    const py=new T.Group();py.add(new T.Mesh(mergeGeos([new T.BoxGeometry(0.25,4.2,0.25).translate(-1.3,2.1,0),new T.BoxGeometry(0.25,4.2,0.25).translate(1.3,2.1,0)]),vmat(0x2b2f33)));
-    py.add(new T.Mesh(new T.BoxGeometry(3.4,1.3,0.3).translate(0,4.6,0),red));
-    const pt=new T.Mesh(new T.PlaneGeometry(3.2,1.1),textSign('MACHINERIE',3.2,1.1,'#b3241f','#ffffff',0.36));pt.position.set(0,4.6,0.16);py.add(pt);
-    const pt2=pt.clone();pt2.rotation.y=Math.PI;pt2.position.z=-0.16;py.add(pt2);
-    py.position.set(8.0,0,D/2+12.4);py.rotation.y=Math.PI/2;g.add(py);
     const DX=24,DZ=24,p=placeB(g,DX,DZ,RIGHT),bl=BL(DX,DZ,RIGHT);
-    bl.b(0,0,9,6);bl.c(8.0-1.3,D/2+12.4,0.25);bl.c(8.0+1.3,D/2+12.4,0.25);
+    bl.b(0,0,9,6);
     DEALER_DOOR=vpos(...bl.at(2.45,D/2+1.3));
     label('Concessionnaire',p.x,VIL_H+9.5,p.z);
   }
