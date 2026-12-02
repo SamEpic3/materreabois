@@ -4,7 +4,7 @@ const LOOK_KINDS=['cuve','pompevide','osmose','evaporateur','evapo','sucres','re
 const lookEq=b=>b&&b._o&&LOOK_KINDS.includes(b.k);
 const lookRay=new T.Raycaster();let lookT=0,lookB=null,lookTxt='';
 function lookPick(){
-  if(S.mode!=='foot'||S.inShack)return null;
+  if(S.mode!=='foot')return null;
   const cabOf=(x,z)=>typeof sucreries==='function'?sucreries().find(c=>inCabRect(c,x,z,0.05)):null,mine=cabOf(P.x,P.z);
   const eq=S.builds.filter(b=>lookEq(b)&&Math.hypot(b.x-P.x,b.z-P.z)<12&&cabOf(b.x,b.z)===mine);if(!eq.length)return null;   // dedans : seulement l'équipement de la même cabane
   if(camMode==='fp'){
