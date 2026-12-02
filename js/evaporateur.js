@@ -112,7 +112,7 @@ function createEvaporateur(b,o){
   o.add(g);o.liquid=liquid;o.fl=fl;
   [-1.9,-1.2,-0.5,0.2].forEach(z=>{const p=lw(b,0,(z+ESHIFT)*ES);o.col(p.x,p.z,0.62*ES);});
   {const p=lw(b,-1.55*ES,(-1.6+ESHIFT)*ES);o.col(p.x,p.z,0.45*ES);}
-  o.label('Évaporateur',4.4);
+  
 }
 KINDS.evaporateur={name:'Évaporateur',art:'l\'',price:2500,icon:'♨️',dist:4.6,foot:[[0,-1.5,1.1],[0,0,1.1],[0,1.5,1.1],[-1.8,-1.1,0.8]],model:makeEvaporateurModel,create:createEvaporateur,
   init:()=>({fuel:0,sap:0,syrup:0}),near:b=>lw(b,0,1.95),nearR:1.8,

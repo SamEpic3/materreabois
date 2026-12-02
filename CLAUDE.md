@@ -48,6 +48,8 @@ Jeu de navigateur coopératif 3D (Three.js r128, PWA) qu'on joue à deux frères
 
 - Cabanes préfabriquées : plancher PLAT (`b._fl` = point le plus haut du terrain dessous); `floorAt(x,z)` donne ce niveau, `walkH` le renvoie à l'intérieur et l'équipement posé dedans repose dessus (`o.baseY`).
 
+- Équipement d'érablière : plus d'étiquette au-dessus; `regard.js` affiche une carte de détails (`#lookCard`) pour l'appareil pointé au centre de l'écran en 1re personne (sinon le plus proche) : `lookText(b)` par type.
+
 - Lumière du soleil dans les cabanes : `updateCabSun` (cabanes.js) trace taches et faisceaux depuis `cabWindows(k)` selon `sun` et `SKY.day`.
 
 ## Pièges connus

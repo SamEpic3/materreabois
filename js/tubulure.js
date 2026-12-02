@@ -20,7 +20,7 @@ function makeCuveModel(){
 }
 SOCK.cuve=[1.05,1.2,0];SOCK_KINDS.push('cuve');
 KINDS.cuve={name:'Cuve à eau d\'érable',art:'la',price:CUVE_PRICE,icon:'🛢️',dist:2.6,foot:[[0,0,1.3]],model:makeCuveModel,
-  create:(b,o)=>{const g=makeCuveModel();o.add(g);o.bar=g.userData.bar;o.col(b.x,b.z,1.0);o.label('Cuve',3);},
+  create:(b,o)=>{const g=makeCuveModel();o.add(g);o.bar=g.userData.bar;o.col(b.x,b.z,1.0);},
   init:()=>({sap:0}),near:b=>b,nearR:3,
   desc:`Reçoit l'eau d'érable des raccords de tubulure reliés par des tuyaux bleus (${CUVE_CAP} L) et alimente les bouilloires et évaporateurs reliés. La pompe à vide et l'osmose inverse se placent à part et se relient au même réseau de tuyaux.`};
 KIND_IDS.push('cuve');
@@ -77,11 +77,11 @@ function makeOsmoseModel(){
 SOCK.pompevide=[0.62,0.7,0];SOCK_KINDS.push('pompevide');
 SOCK.osmose=[1.18,1.2,0];SOCK_KINDS.push('osmose');
 KINDS.pompevide={name:'Pompe à vide',art:'la',price:VAC_PRICE,icon:'🌀',dist:2.4,foot:[[0,0,0.7]],model:makePompeModel,
-  create:(b,o)=>{const g=makePompeModel();o.add(g);o.col(b.x,b.z,0.65);o.label('Pompe à vide',2.2);},
+  create:(b,o)=>{const g=makePompeModel();o.add(g);o.col(b.x,b.z,0.65);},
   init:()=>({}),near:b=>b,nearR:2.4,
   desc:`Crée du vide dans les tuyaux : les érables à raccord coulent ${Math.round(VAC_BOOST*100)} % plus vite (${VAC_COVER} entailles par pompe, ${VAC_KW} kW). Relie-la au même réseau de tuyaux que les érables et au fil.`};
 KINDS.osmose={name:'Osmose inverse',art:'l\'',price:OSMO_PRICE,icon:'💧',dist:2.8,foot:[[-0.5,0,0.7],[0.5,0,0.7]],model:makeOsmoseModel,
-  create:(b,o)=>{const g=makeOsmoseModel();o.add(g);[-0.5,0.5].forEach(x=>{const p=lw(b,x,0);o.col(p.x,p.z,0.7);});o.label('Osmose inverse',2.7);},
+  create:(b,o)=>{const g=makeOsmoseModel();o.add(g);[-0.5,0.5].forEach(x=>{const p=lw(b,x,0);o.col(p.x,p.z,0.7);});},
   init:()=>({}),near:b=>b,nearR:2.8,
   desc:`Retire de l'eau de la sève : elle arrive ${OSMO_RATIO} fois plus concentrée à la bouilloire ou à l'évaporateur, qui bouillent beaucoup moins longtemps (${OSMO_FLOW} L/s par osmose, ${OSMO_KW} kW). L'eau retirée disparaît. Relie-la au même réseau de tuyaux et au fil.`};
 KIND_IDS.push('pompevide','osmose');

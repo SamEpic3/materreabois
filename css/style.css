@@ -360,3 +360,5 @@ body.rot #stats{max-width:calc(var(--appW,100vw) * .6)}
 #placeBtns.furn .pedal{width:auto;height:52px;border-radius:26px;padding:0 18px;font-size:15px;white-space:nowrap}
 .ebar{display:inline-block;width:44px;height:8px;border-radius:6px;background:rgba(255,255,255,.2);overflow:hidden;vertical-align:middle;margin-left:4px}
 .ebar i{display:block;height:100%;width:100%;background:#7ed957;transition:width .3s,background .3s}
+#lookCard{position:fixed;left:50%;top:calc(50% + 26px);transform:translateX(-50%);max-width:min(86vw,420px);padding:6px 12px;border-radius:10px;background:rgba(20,18,12,.72);color:#f4ecd8;font-size:13px;line-height:1.35;text-align:center;pointer-events:none;z-index:5;box-shadow:0 1px 6px rgba(0,0,0,.4)}
+#lookCard.hidden{display:none}

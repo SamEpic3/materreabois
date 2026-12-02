@@ -32,7 +32,7 @@ const FICHIERS=[
   'js/sons.js',
   'js/oiseaux.js',
   'js/animaux.js','js/chasse.js','js/klaxon.js','js/propane.js','js/essence.js','js/electricite.js','js/drone.js',
-  'js/joueurs.js','js/sauvegarde.js','js/reseau.js','js/fil.js','js/tubulure.js','js/sirop.js','js/cabsucre.js','js/poteaux.js','js/courant.js','js/cabanes.js','js/meubles.js','js/revente.js','js/carte.js','js/interface.js',
+  'js/joueurs.js','js/sauvegarde.js','js/reseau.js','js/fil.js','js/tubulure.js','js/sirop.js','js/cabsucre.js','js/poteaux.js','js/regard.js','js/courant.js','js/cabanes.js','js/meubles.js','js/revente.js','js/carte.js','js/interface.js',
   'js/boucle.js',
   'js/pwa.js',
   'icones/icone-192.png',
