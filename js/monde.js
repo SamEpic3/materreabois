@@ -49,6 +49,9 @@ function baseH(x,z){return 4.5*Math.sin(x*0.0085+0.4)*Math.cos(z*0.0072+0.9)+4.2
   +1.7*Math.sin(x*0.045+0.5)*Math.cos(z*0.038)+0.8*Math.sin(x*0.1+1.3)*Math.sin(z*0.085+0.7);}
 function detailH(x,z){return 0.32*Math.sin(x*0.33)*Math.cos(z*0.29)+0.15*Math.sin(x*0.7+z*0.5);}
 const CAMP_H=baseH(CAMP.x,CAMP.z),VIL_H=baseH(VILLAGE.x,VILLAGE.z);
+// Aire de livraison (derrière le stationnement du magasin général) : l'asphalte et son cercle sont plats, au niveau du village;
+// le terrain rejoint le sol existant par un talus doux sur `skirt` mètres (repère local du village)
+const DELIV_PAD={x0:-37,x1:-19.5,z0:-21,z1:-5.5,skirt:28};
 /* ---------- La montagne (avec belvédère) et la rivière (territoire public) ---------- */
 // petit plateau plat au sommet (5 m) pour que le belvédère et son panneau reposent sur le sol
 function hillH(x,z){const dx=x-HILL.x,dz=z-HILL.z,d=Math.hypot(dx,dz);if(d>HILL.r*1.3)return 0;
@@ -80,6 +83,8 @@ function H(x,z){
   h+=hillH(x,z);
   for(const r of RESERVED){if(r.land)continue;const d=Math.hypot(Math.max(r.x0-x,0,x-r.x1),Math.max(r.z0-z,0,z-r.z1));if(d<8){if(r.h===undefined)r.h=baseH((r.x0+r.x1)/2,(r.z0+r.z1)/2);h=lerp(h,r.h,smoothstep(8,0,d));}}   // lots réservés : aplanis
   h=lerp(h,CAMP_H,tc);h=lerp(h,VIL_H,tv);
+  {const [a,b]=vilLocal(x,z),D=DELIV_PAD,d=Math.hypot(Math.max(D.x0-a,0,a-D.x1),Math.max(D.z0-b,0,b-D.z1));
+    if(d<D.skirt)h=lerp(h,VIL_H,smoothstep(D.skirt,0,d));}   // aire de livraison aplanie
   h-=0.18*mudAt(x,z);
   if(ROAD_T)h=roadLevel(x,z,h);
   if(nearLake(x,z)){const e=lakeE(x,z);if(e<2.0){h=lerp(h,LAKE_Y+0.35,smoothstep(2.0,1.1,e));h-=3.2*smoothstep(1.0,0.5,e);}}

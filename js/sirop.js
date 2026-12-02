@@ -76,6 +76,9 @@ const DELIV=(()=>{const p=vpos(DELIV_C[0],DELIV_C[1]);return {x:p.x,z:p.z,r:DELI
   groundRing(DELIV.x,DELIV.z,DELIV.r-0.35,DELIV.r,64,0xff9b3a,0.75);
   label('Livraison · vente de marchandises',DELIV.x,H(DELIV.x,DELIV.z)+3,DELIV.z);
 }
+// Pas d'arbre sur l'asphalte (les arbres de la forêt de départ gardent leur numéro : on les cache sans les retirer de la liste)
+treeList.forEach(t=>{if(!t.alive)return;const [a,b]=vilLocal(t.x,t.z),D=DELIV_PAD;
+  if(a>D.x0-1&&a<D.x1+1&&b>D.z0-1&&b<D.z1+1){t.cleared=true;hideTree(t);}});
 const inYardCircle=(x,z)=>Math.hypot(x-DELIV.x,z-DELIV.z)<DELIV.r;
 
 /* Un baril (ou un seau) de sirop porté dans le cercle : bouton « Vendre » */
@@ -123,9 +126,13 @@ function bigContext(){
   const r=_fe();if(r&&r.act)return r;
   if(inYardCircle(P.x,P.z)){
     const s=spoolNear(4);
-    if(s&&s.len<1){const nm=(s.kind||'fil')==='tuyau'?'dévidoir de tuyau':'dévidoir de fil';
-      return {act:{label:`Rapporter le ${nm} vide (+${SPOOL_REFUND} $)`,fn:()=>{S.money+=SPOOL_REFUND;removeSpool(s);toast(`+${SPOOL_REFUND} $ — dévidoir rapporté`);}},info:r&&r.info||''};}
-    if(s)return {info:`Ce dévidoir n'est pas vide (${s.len.toFixed(0)} m) : seuls les dévidoirs vides sont repris`};
+    if(s&&P.wire&&P.wire.spool===s.id)return {info:'Branche ou rentre d\'abord le bout du fil/tuyau de ce dévidoir'};
+    if(s){
+      const nm=(s.kind||'fil')==='tuyau'?'dévidoir de tuyau':'dévidoir de fil',left=s.len<1?0:s.len;
+      const refund=SPOOL_REFUND+Math.floor(left*(s.kind==='tuyau'?TUBE_PRICE/TUBE_LEN:SPOOL_PRICE/SPOOL_LEN)*0.5);   // dépôt + moitié de ce qu'il reste
+      const go=()=>{S.money+=refund;removeSpool(s);sfxCash();toast(`+${refund} $ — dévidoir rapporté`);};
+      return {act:{label:left?`Rapporter le ${nm} (${Math.round(left)} m restants, +${refund} $)`:`Rapporter le ${nm} vide (+${refund} $)`,
+        fn:()=>left?confirmSale('dv',`Rapporter le ${nm} (il reste ${Math.round(left)} m) pour ${refund} $ ?`,go):go()},info:r&&r.info||''};}
   }
   const t=nearestBuild('resSirop',2.2);
   if(t)return {info:`Réservoir à sirop : ${fmtL(t.syrup||0)} / ${TANK_CAP} L${tankLinked(t)?' · relié à l\'évaporateur':' · pas relié (pose-le à moins de '+TANK_LINK+' m d\'un évaporateur)'}`};
