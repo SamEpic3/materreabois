@@ -211,15 +211,14 @@ function nearestGroundPail(){let b=null,bd=1.3;pails.forEach(p=>{const d=Math.hy
 /* ----- Entailles ----- */
 function tapTree(t){
   if(tapOf(t))return;
-  // une chaudière vide d'abord, sinon une qui contient déjà de l'eau
+  // seulement l'objet tenu en main (chaudière ou raccord)
   const id=tapItemId();if(!id)return;
-  let i=INV.findIndex(s=>s&&s.id===id&&!s.d);if(i<0)i=INV.findIndex(s=>s&&s.id===id);if(i<0)return;
-  const o=invTake(i,1);
+  const o=invTake(S.hot,1);if(!o)return;
   placeTap(t,Math.atan2(P.x-t.x,P.z-t.z),o.d?o.d.sap:0,id==='raccord');
   const n=invCount(id);toast(id==='raccord'?`Érable entaillé 🍁 : relie-le avec un tuyau (il te reste ${n} raccord${n>1?'s':''})`:`Érable entaillé 🍁 (il te reste ${n} chaudière${n>1?'s':''})`);
 }
-// Quoi poser : l'objet tenu en main s'il sert à entailler, sinon une chaudière, sinon un raccord
-function tapItemId(){const h=heldItem();if(h&&(h.id==='raccord'||h.id==='chaudiere'))return h.id;return invCount('chaudiere')>0?'chaudiere':invCount('raccord')>0?'raccord':null;}
+// Quoi poser : seulement l'objet tenu en main (chaudière et chalumeau, ou raccord de tubulure)
+function tapItemId(){const h=heldItem();return h&&(h.id==='raccord'||h.id==='chaudiere')?h.id:null;}
 function placeTap(t,a,sap,tube){
   const dx=Math.sin(a),dz=Math.cos(a),m=tube?makeTapSpile():makeTapBucket();
   m.position.set(t.x+dx*0.28*t.s,t.y+1.05,t.z+dz*0.28*t.s);m.rotation.y=a;scene.add(m);
@@ -243,11 +242,12 @@ function treeContext(t){
   if(tp&&tp.tube)return {act:{label:'Retirer le raccord',fn:()=>untap(tp)},info:'Érable entaillé · raccord de tubulure'+(TOOL?' · retire le raccord avant de l\'abattre':'')};
   if(tp)return {act:{label:'Retirer la chaudière',fn:()=>untap(tp)},info:`Érable entaillé · chaudière : ${fmtL(tp.sap)} / ${TAP_CAP} L`+(TOOL?' · retire la chaudière avant de l\'abattre':'')};
   const tid=tapItemId(),nT=tid?invCount(tid):0,tapAct=(t.type==='erable'&&nT>0)?{label:tid==='raccord'?`Poser un raccord de tubulure (${nT})`:`Entailler l'érable (${nT} chaudière${nT>1?'s':''})`,fn:()=>tapTree(t)}:null;
-  if(!TOOL)return {act:tapAct,info:tapAct?'':'Mains vides : choisis un outil pour bûcher (touches 1 à 9)'};
-  if(TOOL.kind==='shovel')return {act:tapAct,info:tapAct?'':'La pelle sert à essoucher : choisis un outil de coupe pour bûcher'};
-  if(!TOOL.fell)return {act:tapAct,info:tapAct?'':'Choisis un outil de coupe pour bûcher'};
+  const tapHint=!tapAct&&t.type==='erable'&&(invCount('chaudiere')>0||invCount('raccord')>0)?'Prends la chaudière ou le raccord en main (touches 1 à 9) pour entailler':'';
+  if(!TOOL)return {act:tapAct,info:tapAct?'':(tapHint||'Mains vides : choisis un outil pour bûcher (touches 1 à 9)')};
+  if(TOOL.kind==='shovel')return {act:tapAct,info:tapAct?'':(tapHint||'La pelle sert à essoucher : choisis un outil de coupe pour bûcher')};
+  if(!TOOL.fell)return {act:tapAct,info:tapAct?'':(tapHint||'Choisis un outil de coupe pour bûcher')};
   const tot=fellTotal(t);
-  return {act:{label:`${toolVerb()} (${Math.round(t.work*tot)}/${tot})`,fn:()=>chop(t),cool:true},act2:tapAct};
+  return {act:{label:`${toolVerb()} (${Math.round(t.work*tot)}/${tot})`,fn:()=>chop(t),cool:true},act2:tapAct,info:tapHint};
 }
 
 /* ----- Seau, feu et bouilloire ----- */
