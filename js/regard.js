@@ -5,13 +5,12 @@ const lookEq=b=>b&&b._o&&LOOK_KINDS.includes(b.k);
 const lookRay=new T.Raycaster();let lookT=0,lookB=null,lookTxt='';
 function lookPick(){
   if(S.mode!=='foot'||S.inShack)return null;
-  const eq=S.builds.filter(b=>lookEq(b)&&Math.hypot(b.x-P.x,b.z-P.z)<12);if(!eq.length)return null;
+  const cabOf=(x,z)=>typeof sucreries==='function'?sucreries().find(c=>inCabRect(c,x,z,0.05)):null,mine=cabOf(P.x,P.z);
+  const eq=S.builds.filter(b=>lookEq(b)&&Math.hypot(b.x-P.x,b.z-P.z)<12&&cabOf(b.x,b.z)===mine);if(!eq.length)return null;   // dedans : seulement l'équipement de la même cabane
   if(camMode==='fp'){
     pcam.updateMatrixWorld();lookRay.setFromCamera({x:0,y:0},pcam);lookRay.far=7;
-    const occ=S.builds.filter(b=>b._o&&KINDS[b.k]&&KINDS[b.k].rect&&Math.hypot(b.x-P.x,b.z-P.z)<30);
-    const objs=[];eq.forEach(b=>b._o.meshes.forEach(m=>objs.push([m,b])));occ.forEach(b=>b._o.meshes.forEach(m=>objs.push([m,null])));
     let best=null,bd=1e9;
-    objs.forEach(([m,b])=>{const h=lookRay.intersectObject(m,true);if(h.length&&h[0].distance<bd){bd=h[0].distance;best=b;}});
+    eq.forEach(b=>b._o.meshes.forEach(m=>{const h=lookRay.intersectObject(m,true);if(h.length&&h[0].distance<bd){bd=h[0].distance;best=b;}}));
     return best;
   }
   let best=null,bd=3.2;eq.forEach(b=>{const d=Math.hypot(b.x-P.x,b.z-P.z)-(isBoiler(b)?1.6:b.k==='cuve'?1:0.6);if(d<bd){bd=d;best=b;}});
