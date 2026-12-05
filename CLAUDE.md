@@ -44,6 +44,8 @@ Jeu de navigateur coopératif 3D (Three.js r128, PWA) qu'on joue à deux frères
 
 - Cabanes à sucre (`cabsucre.js`, types `sucrerie_s/m/l` de `cabanes.js`, capacité `sugar` évaporateurs) : on pose l'équipement dedans comme n'importe où; `autoTubes()`/`autoWires()` relient tout ce qui est à l'intérieur au raccord de façade (`sucrePort`) et au mât; tuyaux de plafond dessinés par `updateCabPipes`; l’équipement se pose dedans par le panneau « Meubles et équipement » (pseudo-meubles `eq_*` de `FURN`, qui créent des constructions).
 
+- Évaporateur électrique (`evapelec.js`, type `evapelec`; `isEvapSolo(b)` = évaporateur seul bois ou électrique) : mêmes raccords/robinet que `evaporateur`, `EVELEC` (600 L, ×8, 6 kW), prise `SOCK.evapelec`; chauffe seulement avec du liquide; `courant.js` calcule `c.evRatio` par réseau (les pompes/osmose/lanternes passent avant) et `updateSugar` fait bouillir `dt*ratio`.
+
 - Poteaux de tubulure (`poteaux.js`, type `tpole`; le poteau électrique est `poteau`) : tronçon max `TUBE_FREE` 10 m sans poteau, `TUBE_POLE` 18 m avec; `tubeBlocker` refuse un tuyau qui traverse une cabane (`KINDS[k].rect`); `plugTube` enveloppé : trop long/bloqué → `planLine` (trajet autour des cabanes + poteaux, confirmation au 2e appui); appareil dans une cabane à sucre non branchable à la main; `tpole2` = haut poteau (6,5 m, 24 m) posé aux bords des chemins par `planLine`.
 
 - Cabanes préfabriquées : plancher PLAT (`b._fl` = point le plus haut du terrain dessous); `floorAt(x,z)` donne ce niveau, `walkH` le renvoie à l'intérieur et l'équipement posé dedans repose dessus (`o.baseY`).

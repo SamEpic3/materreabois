@@ -38,7 +38,7 @@ function computeNets(){
   S.wires.concat(typeof autoWires==='function'?autoWires():[]).forEach(w=>{if(par.has(w.a)&&par.has(w.b))par.set(find(w.a),find(w.b));});
   const comps=new Map();
   nodes.forEach(n=>{const r=find(n.id);let c=comps.get(r);if(!c){c={prod:0,stored:0,cap:0,batts:[],cabins:[],extra:[],load:0,n:0};comps.set(r,c);}
-    c.n++;if(n.k==='eolienne'||n.k==='solaire')c.prod+=powerOf(n);else if(n.k==='batterie'){c.batts.push(n);c.cap+=BATT_KWH;c.stored+=n.kwh||0;}else if(n.k==='cuve'||n.k==='pompevide'||n.k==='osmose')c.extra.push(n);else if(KINDS[n.k]&&KINDS[n.k].cabinKw)c.cabins.push(n);});
+    c.n++;if(n.k==='eolienne'||n.k==='solaire')c.prod+=powerOf(n);else if(n.k==='batterie'){c.batts.push(n);c.cap+=BATT_KWH;c.stored+=n.kwh||0;}else if(n.k==='cuve'||n.k==='pompevide'||n.k==='osmose'||n.k==='evapelec')c.extra.push(n);else if(KINDS[n.k]&&KINDS[n.k].cabinKw)c.cabins.push(n);});
   ELEC.nets=new Map();nodes.forEach(n=>ELEC.nets.set(n.id,comps.get(find(n.id))));
   return comps;
 }
@@ -46,9 +46,12 @@ function stepNets(dt){
   const comps=computeNets(),host=leadsWorld();
   comps.forEach(c=>{
     c.load=c.cabins.reduce((t,b)=>t+(cabWants(b)?KINDS[b.k].cabinKw:0)+(typeof lampLoad==='function'?lampLoad(b):0),0)+c.extra.reduce((t,b)=>t+(typeof cuveKw==='function'?cuveKw(b):0),0);
+    c.evLoad=c.extra.reduce((t,b)=>t+(b.k==='evapelec'&&typeof cuveKw==='function'?cuveKw(b):0),0);   // évaporateurs électriques : derniers servis
+    const base=c.load-c.evLoad;
     c.fridgeLoad=typeof fridgeLoad==='function'?c.cabins.reduce((t,b)=>t+fridgeLoad(b),0):0;   // le frigo passe avant les lanternes
     c.fridgeOn=c.prod>=c.fridgeLoad-1e-6&&(c.prod>0||c.stored>0.01)||c.stored>0.01;
-    c.powered=c.load===0?(c.prod>0||c.stored>0.01):(c.prod>=c.load-1e-6||c.stored>0.01);
+    c.powered=base===0?(c.prod>0||c.stored>0.01):(c.prod>=base-1e-6||c.stored>0.01);
+    c.evRatio=c.evLoad<=0?(c.powered?1:0):(c.stored>0.01?1:clamp((c.prod-base)/c.evLoad,0,1));
     if(!host||dt<=0)return;
     let e=(c.prod-c.load)*dt/HOUR_S;
     if(e>0)c.batts.forEach(b=>{const t=Math.min(e,BATT_KWH-(b.kwh||0));b.kwh=(b.kwh||0)+t;e-=t;});

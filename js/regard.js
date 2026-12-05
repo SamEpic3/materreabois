@@ -1,6 +1,6 @@
 /* Détails de l'équipement d'érablière pointé (première personne : au centre de l'écran; autres vues : le plus proche).
    Il n'y a plus d'étiquette au-dessus des appareils. */
-const LOOK_KINDS=['cuve','pompevide','osmose','evaporateur','evapo','sucres','resSirop'];
+const LOOK_KINDS=['cuve','pompevide','osmose','evaporateur','evapelec','evapo','sucres','resSirop'];
 const lookEq=b=>b&&b._o&&LOOK_KINDS.includes(b.k);
 const lookRay=new T.Raycaster();let lookT=0,lookB=null,lookTxt='';
 function lookPick(){

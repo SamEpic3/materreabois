@@ -4,7 +4,7 @@ const SUCRERIES=['sucrerie_s','sucrerie_m','sucrerie_l'];
 const isSucrerie=b=>b&&SUCRERIES.includes(b.k);
 const sucreries=()=>S.builds.filter(b=>isSucrerie(b)&&b._o);
 const inCabRect=(b,x,z,m)=>{const c=Math.cos(b.rot||0),s=Math.sin(b.rot||0),dx=x-b.x,dz=z-b.z,lx=c*dx-s*dz,lz=s*dx+c*dz,[hw,hd]=KINDS[b.k].rect;return Math.abs(lx)<hw-(m||0.3)&&Math.abs(lz)<hd-(m||0.3);};
-const SUCRE_EQ=e=>e.k==='cuve'||e.k==='pompevide'||e.k==='osmose'||e.k==='evaporateur'||e.k==='resSirop';
+const SUCRE_EQ=e=>e.k==='cuve'||e.k==='pompevide'||e.k==='osmose'||isEvapSolo(e)||e.k==='resSirop';
 const insideEq=b=>S.builds.filter(e=>e!==b&&e._o&&SUCRE_EQ(e)&&inCabRect(b,e.x,e.z,0.2));
 const sucrePort=b=>{const [hw,hd]=KINDS[b.k].rect,p=lw(b,hw-0.9,hd+0.14);return new T.Vector3(p.x,H(b.x,b.z)+1.5,p.z);};   // raccord de tuyau : façade, devant à droite
 /* Liens automatiques */
@@ -16,9 +16,9 @@ function autoWires(){const out=[];sucreries().forEach(b=>{if(!b.mast)return;insi
   return best||_n();};}
 // Un seul évaporateur par emplacement : la cabane limite le nombre d'évaporateurs
 {const _pp=placeProblem;placeProblem=function(k,pos,moving){
-  const w=_pp(k,pos,moving);if(w||k!=='evaporateur')return w;
+  const w=_pp(k,pos,moving);if(w||(k!=='evaporateur'&&k!=='evapelec'))return w;
   const cab=sucreries().find(b=>inCabRect(b,pos.x,pos.z,0.1));if(!cab)return '';
-  const cap=CAB_TYPES[cab.k].sugar,n=insideEq(cab).filter(e=>e.k==='evaporateur').length;
+  const cap=CAB_TYPES[cab.k].sugar,n=insideEq(cab).filter(isEvapSolo).length;
   return n>=cap+(moving?1:0)?`Cette cabane ne peut contenir que ${cap} évaporateur${cap>1?'s':''}`:'';};}
 /* Tuyauterie visible : raccord sur la façade, puis tuyaux au plafond jusqu'à chaque appareil */
 const CAB_PIPE_MAT=new T.MeshPhongMaterial({color:0x2f6fd0,shininess:40});
@@ -45,7 +45,7 @@ function updateCabPipes(){
 {const _d=despawnBuild;despawnBuild=function(b){if(b._o&&b._o.cpipes){scene.remove(b._o.cpipes);b._o.cpipes=null;}return _d(b);};}
 
 /* ----- Équipement posé à l'intérieur, comme les meubles (bouton « Meubles et équipement ») ----- */
-const SUCRE_PLACEABLE=['evaporateur','pompevide','osmose','cuve','resSirop'];
+const SUCRE_PLACEABLE=['evaporateur','evapelec','pompevide','osmose','cuve','resSirop'];
 SUCRE_PLACEABLE.forEach(k=>{const kd=KINDS[k];FURN['eq_'+k]={eq:k,name:kd.name,icon:kd.icon,price:kd.price,model:()=>kd.model(),circ:kd.foot.map(f=>[f[0],f[1],f[2]]),desc:kd.desc};});
 const eqWorldCircles=(cab,e)=>KINDS[e.k].foot.map(([x,z,r])=>{const c=lw(e,x,z);return [c.x,c.z,r];});
 const eqSell=e=>Math.floor(KINDS[e.k].price/2);
@@ -59,7 +59,7 @@ const eqSell=e=>Math.floor(KINDS[e.k].price/2);
   // le raccord de tuyau de l'appareil doit rester dans la cabane
   if(F.eq){const q=F.eq==='cuve'?[-1.0,0]:TUBE_PORT[F.eq]&&[TUBE_PORT[F.eq][0],TUBE_PORT[F.eq][2]];
     if(q){const px=p.x+c*q[0]+s*q[1],pz=p.z-s*q[0]+c*q[1],[hw,hd]=KINDS[cab.k].rect;if(Math.abs(px)>hw-0.15||Math.abs(pz)>hd-0.15)return 'Le raccord de tuyau sortirait de la cabane : tourne-le ou avance-le';}}
-  if(F.eq==='evaporateur'){const cap=CAB_TYPES[cab.k].sugar,n=others.filter(e=>e.k==='evaporateur').length;if(n>=cap)return `Cette cabane ne peut contenir que ${cap} évaporateur${cap>1?'s':''}`;}
+  if(F.eq==='evaporateur'||F.eq==='evapelec'){const cap=CAB_TYPES[cab.k].sugar,n=others.filter(isEvapSolo).length;if(n>=cap)return `Cette cabane ne peut contenir que ${cap} évaporateur${cap>1?'s':''}`;}
   return '';};}
 // pose : on crée (ou on déplace) la construction au lieu d'un meuble
 {const _cf=confirmFurn;confirmFurn=function(){
@@ -86,9 +86,9 @@ const eqSell=e=>Math.floor(KINDS[e.k].price/2);
         ['Déplacer',false,()=>startFurn('eq_'+e.k,{x:c*dx-s*dz,z:s*dx+c*dz,rot:wrapAng((e.rot||0)-(b.rot||0)),_build:e})],
         ['Vendre',false,()=>{despawnBuild(e);S.builds.splice(S.builds.indexOf(e),1);S.money+=eqSell(e);toast(`${kd.icon} ${kd.name} vendu : +${eqSell(e)} $`);renderProjects();}]]);});}
   sec('Équipement à acheter');
-  const cap=CAB_TYPES[b.k].sugar,nEv=mine.filter(e=>e.k==='evaporateur').length;
-  SUCRE_PLACEABLE.forEach(k=>{const kd=KINDS[k],dis=S.money<kd.price||(k==='evaporateur'&&nEv>=cap);
-    row(kd.icon,kd.name,kd.price+' $',k==='evaporateur'?`${kd.desc} (${nEv}/${cap} dans cette cabane)`:kd.desc,[['Placer',dis,()=>{if(S.money>=kd.price)startFurn('eq_'+k);}]]);});
+  const cap=CAB_TYPES[b.k].sugar,nEv=mine.filter(isEvapSolo).length;
+  SUCRE_PLACEABLE.forEach(k=>{const kd=KINDS[k],dis=S.money<kd.price||((k==='evaporateur'||k==='evapelec')&&nEv>=cap);
+    row(kd.icon,kd.name,kd.price+' $',(k==='evaporateur'||k==='evapelec')?`${kd.desc} (${nEv}/${cap} dans cette cabane)`:kd.desc,[['Placer',dis,()=>{if(S.money>=kd.price)startFurn('eq_'+k);}]]);});
 };}
 // le bouton dit « Meubles et équipement » dans une cabane à sucre
 {const _ctx=context;context=function(){const r=_ctx();

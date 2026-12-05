@@ -25,7 +25,7 @@ KINDS.cuve={name:'Cuve à eau d\'érable',art:'la',price:CUVE_PRICE,icon:'🛢�
   desc:`Reçoit l'eau d'érable des raccords de tubulure reliés par des tuyaux bleus (${CUVE_CAP} L) et alimente les bouilloires et évaporateurs reliés. La pompe à vide et l'osmose inverse se placent à part et se relient au même réseau de tuyaux.`};
 KIND_IDS.push('cuve');
 const cuves=()=>S.builds.filter(b=>b.k==='cuve'&&b._o);
-const cuveKw=b=>b.k==='pompevide'?VAC_KW:b.k==='osmose'?OSMO_KW:(b.vac?VAC_KW:0)+(b.osmo?OSMO_KW:0);   // (cuves des anciennes parties : pompe/osmose intégrées)
+const cuveKw=b=>b.k==='evapelec'?(b.sap>0.05?EVELEC.kw:0):b.k==='pompevide'?VAC_KW:b.k==='osmose'?OSMO_KW:(b.vac?VAC_KW:0)+(b.osmo?OSMO_KW:0);   // (cuves des anciennes parties : pompe/osmose intégrées)
 const isTubeEquip=b=>b&&(b.k==='cuve'||b.k==='pompevide'||b.k==='osmose');
 const EQUIP_NAME={cuve:'cuve',pompevide:'pompe à vide',osmose:'osmose inverse'};
 const cuveOn=b=>{const n=ELEC.nets.get(b.id);return !!(n&&n.powered);};

@@ -27,14 +27,14 @@ KIND_IDS.push('resSirop');
 const sirTankOf=ev=>{let best=null,bd=TANK_LINK;S.builds.forEach(t=>{if(t.k!=='resSirop')return;const d=Math.hypot(t.x-ev.x,t.z-ev.z);if(d<bd){bd=d;best=t;}});return best;};
 function updateTanks(){
   S.builds.forEach(b=>{
-    if(b.k!=='evaporateur'&&b.k!=='sucres'&&b.k!=='evapo')return;
+    if(!isEvapSolo(b)&&b.k!=='sucres'&&b.k!=='evapo')return;
     if(b.syrup>0.001){const t=sirTankOf(b);if(t){const put=Math.min(b.syrup,TANK_CAP-(t.syrup||0));if(put>0){t.syrup=(t.syrup||0)+put;b.syrup-=put;}}}
   });
   S.builds.forEach(t=>{
     if(t.k!=='resSirop'||!t._o)return;const o=t._o,f=Math.min(1,(t.syrup||0)/TANK_CAP);
     if(o.liq){o.liq.visible=f>0.01;o.liq.position.y=0.2+1.45*f;}
     // tuyau ambré vers l'évaporateur relié
-    let ev=null,bd=TANK_LINK;S.builds.forEach(e=>{if(e.k!=='evaporateur'||!e._o)return;const d=Math.hypot(t.x-e.x,t.z-e.z);if(d<bd){bd=d;ev=e;}});
+    let ev=null,bd=TANK_LINK;S.builds.forEach(e=>{if(!isEvapSolo(e)||!e._o)return;const d=Math.hypot(t.x-e.x,t.z-e.z);if(d<bd){bd=d;ev=e;}});
     const sig=ev?`${ev.id},${Math.round(ev.x*10)},${Math.round(ev.z*10)},${Math.round((ev.rot||0)*50)},${Math.round(t.x*10)},${Math.round(t.z*10)},${Math.round((t.rot||0)*50)}`:'';
     if(sig!==o.pipeSig){
       o.pipeSig=sig;if(o.pipe){scene.remove(o.pipe);o.pipe=null;}
@@ -51,7 +51,7 @@ function updateBarrels(dt){
   pails.forEach(g=>{
     if(!g.big||g.L>=BARREL_CAP-0.01||g.kind!=='sirop')return;
     let src=null,bd=BARREL_REACH;
-    S.builds.forEach(b=>{if((b.k!=='resSirop'&&b.k!=='evaporateur'&&b.k!=='sucres'&&b.k!=='evapo')||!b._o||!(b.syrup>0.001))return;const p=KINDS[b.k].near(b),d=Math.hypot(g.x-p.x,g.z-p.z);if(d<bd){bd=d;src=b;}});
+    S.builds.forEach(b=>{if((b.k!=='resSirop'&&!isEvapSolo(b)&&b.k!=='sucres'&&b.k!=='evapo')||!b._o||!(b.syrup>0.001))return;const p=KINDS[b.k].near(b),d=Math.hypot(g.x-p.x,g.z-p.z);if(d<bd){bd=d;src=b;}});
     if(!src)return;
     const take=Math.min(BARREL_FLOW*dt,src.syrup,BARREL_CAP-g.L);src.syrup-=take;g.L+=take;setPailLook(g.mesh,g);
   });
@@ -138,4 +138,4 @@ function bigContext(){
   if(t)return {info:`Réservoir à sirop : ${fmtL(t.syrup||0)} / ${TANK_CAP} L${tankLinked(t)?' · relié à l\'évaporateur':' · pas relié (pose-le à moins de '+TANK_LINK+' m d\'un évaporateur)'}`};
   return r;
 };}
-const tankLinked=t=>S.builds.some(e=>e.k==='evaporateur'&&Math.hypot(t.x-e.x,t.z-e.z)<TANK_LINK);
+const tankLinked=t=>S.builds.some(e=>isEvapSolo(e)&&Math.hypot(t.x-e.x,t.z-e.z)<TANK_LINK);
