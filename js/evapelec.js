@@ -27,7 +27,7 @@ function createEvapElec(b,o){
   const liquid=new T.Mesh(mergeGeos([new T.BoxGeometry(1.18,0.03,1.18).translate(0,0.98,0.15),new T.BoxGeometry(1.18,0.03,1.62).translate(0,0.98,-1.4)]),new T.MeshBasicMaterial({color:SAP_COL}));liquid.visible=false;core.add(liquid);
   // éléments chauffants qui rougeoient entre le corps et les casseroles + voyant du boîtier
   const fl=new T.Group();fl.visible=false;core.add(fl);
-  const glow=new T.Mesh(new T.BoxGeometry(1.2,0.04,3.02).translate(0,0.875,-0.65),new T.MeshBasicMaterial({color:0xff5a1a}));fl.add(glow);
+  const glow=new T.Mesh(new T.BoxGeometry(1.2,0.04,3.02),new T.MeshBasicMaterial({color:0xff5a1a}));glow.position.set(0,0.875,-0.65);fl.add(glow);   // positionné par position (updateSugar anime l'échelle en y des enfants de fl : sinon la bande monte et descend)
   const led=new T.Mesh(new T.SphereGeometry(0.035,8,6).translate(0.805,0.8,0.35),new T.MeshBasicMaterial({color:0x2a2a2a}));core.add(led);
   o.add(g);o.liquid=liquid;o.fl=fl;o.led=led;
   [-1.9,-1.2,-0.5,0.2].forEach(z=>{const p=lw(b,0,(z+ESHIFT)*ES);o.col(p.x,p.z,0.62*ES);});
