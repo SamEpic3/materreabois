@@ -9,7 +9,7 @@ const insideEq=b=>S.builds.filter(e=>e!==b&&e._o&&SUCRE_EQ(e)&&inCabRect(b,e.x,e
 const sucrePort=b=>{const [hw,hd]=KINDS[b.k].rect,p=lw(b,hw-0.9,hd+0.14);return new T.Vector3(p.x,H(b.x,b.z)+1.5,p.z);};   // raccord de tuyau : façade, devant à droite
 /* Liens automatiques */
 function autoTubes(){const out=[];sucreries().forEach(b=>insideEq(b).forEach(e=>{if(isTubeEquip(e)||isBoiler(e))out.push({a:b.id,b:e.id,auto:true});}));return out;}
-function autoWires(){const out=[];sucreries().forEach(b=>{if(!b.mast)return;insideEq(b).forEach(e=>{if(isTubeEquip(e))out.push({a:b.id,b:e.id,auto:true});});});return out;}
+function autoWires(){const out=[];sucreries().forEach(b=>{if(!b.mast)return;insideEq(b).forEach(e=>{if(isTubeEquip(e)||e.k==='evapelec')out.push({a:b.id,b:e.id,auto:true});});});return out;}
 {const _n=tubeNodePos;tubeNodePos=function(id){const b=typeof id==='string'&&id[0]!=='T'?buildById(id):null;if(b&&isSucrerie(b)&&b._o)return sucrePort(b);return _n(id);};}
 {const _n=nearTubeNode;nearTubeNode=function(){
   let best=null,bd=2.6;sucreries().forEach(b=>{const p=sucrePort(b),d=Math.hypot(P.x-p.x,P.z-p.z);if(d<bd){bd=d;best={id:b.id,what:'raccord de la cabane à sucre'};}});
