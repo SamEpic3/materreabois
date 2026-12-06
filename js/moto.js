@@ -44,16 +44,17 @@ const MOTO_GEO=(()=>{
     const top=[s*0.09,0.98,0.34],mid=[s*0.09,0.66,0.55],low=[s*0.09,R,0.74];
     B.bar('gold',top,mid,0.036,12);B.bar('chrome',mid,low,0.025,10);B.box('trim',s*0.096,0.50,0.668,0.05,0.30,0.035,0.012);
     B.rod('steel',s*0.085,R,0.74,0.032,0.05,'x',10);
-    B.bar('steel',[s*0.03,1.00,0.31],[s*0.05,1.045,0.28],0.017);B.bar('steel',[s*0.05,1.045,0.28],[s*0.37,1.04,0.25],0.015);
-    B.rod('seam',s*0.32,1.04,0.254,0.025,0.12,'x',10);B.bar('chrome',[s*0.22,1.045,0.30],[s*0.35,1.035,0.31],0.007);
-    B.box('paint',s*0.33,1.04,0.335,0.15,0.075,0.03,0.012);
+    B.bar('steel',[s*0.03,1.00,0.31],[s*0.05,1.045,0.25],0.017);B.bar('steel',[s*0.05,1.045,0.25],[s*0.38,1.04,0.215],0.015);
+    B.rod('seam',s*0.32,1.04,0.221,0.025,0.12,'x',10);B.bar('chrome',[s*0.22,1.035,0.26],[s*0.34,1.022,0.265],0.007);
+    // Protège-mains : arceau fixé au guidon aux deux bouts, avec sa coquille
+    B.bar('trim',[s*0.215,1.042,0.232],[s*0.24,1.045,0.31],0.011);B.bar('trim',[s*0.24,1.045,0.31],[s*0.39,1.042,0.30],0.011);B.bar('trim',[s*0.39,1.042,0.30],[s*0.382,1.04,0.215],0.011);
+    B.box('paint',s*0.31,1.04,0.312,0.17,0.07,0.022,0.009);
   });
   B.box('trim',0,0.955,0.355,0.24,0.04,0.09,0.012);B.box('trim',0,0.82,0.45,0.24,0.04,0.09,0.012);
-  B.bar('steel',[-0.12,1.075,0.265],[0.12,1.075,0.265],0.012);B.rod('paint',0,1.075,0.265,0.028,0.13,'x',10);
+  B.bar('steel',[-0.12,1.075,0.235],[0.12,1.075,0.235],0.012);B.rod('paint',0,1.075,0.235,0.028,0.13,'x',10);
   B.prism('white',[[0.44,0.83],[0.49,0.82],[0.43,1.02],[0.38,1.01]],-0.12,0.12,0.018);
   B.rod('lamp',0,0.925,0.465,0.05,0.025,'z',16);
-  B.prism('paint',[...B.arc(0.74,R,0.45,0.62,2.05,12),...B.arc(0.74,R,0.425,2.05,0.62,12)],-0.085,0.085,0.008);   // garde-boue avant
-  B.prism('paint',[[1.09,0.60],[1.20,0.57],[1.19,0.595],[1.09,0.64]],-0.07,0.07,0.006);
+  B.prism('paint',[...B.arc(0.74,R,0.45,0.98,2.05,10),...B.arc(0.74,R,0.425,2.05,0.98,10)],-0.085,0.085,0.008);   // garde-boue avant
   const bars=B.done();for(const k in bars)bars[k].translate(0,-0.6,-0.5).rotateX(0.42);
   // Roues : étroites, à rayons fins, disque de frein
   const W=shaper(),h=0.06;
@@ -80,14 +81,14 @@ function makeMoto(){
   return {g,wheels,pivots,bars,stand};
 }
 SPECS.moto={name:'Motocross',build:makeMoto,hitch:null,wb:1.44,wr:0.34,maxF:20,maxR:2.2,acc:8,mudLoss:0.35,steer:0.4,steerRate:4,alat:18,expo:2.4,hl:0.75,hw:0.12,
-  cols:[[0.6,0.42],[-0.55,0.42]],enterR:2.3,ride:true,seat:[0,0.04,-0.24],hide:false,eye:[0,1.9,-0.1],side:1.0,cam:[6.5,2.6],arrowY:2.3};
+  cols:[[0.6,0.42],[-0.55,0.42]],enterR:2.3,ride:true,seat:[0,0.04,-0.15],arm:0.59,hide:false,eye:[0,1.9,-0.02],side:1.0,cam:[6.5,2.6],arrowY:2.3};
 VEH_SHOP.push({id:'moto',kind:'veh',name:'Motocross',price:4200,desc:'Moto hors route légère et rapide : la plus vive dans les sentiers. Elle penche dans les virages; à l\'arrêt, le pilote pose le pied par terre. Pas d\'attelage.'});
 
 /* Poses du pilote : pieds sur les marchepieds, ou pied gauche au sol à l'arrêt */
 function motoLegs(f,stopped){
   const kL=f.legL.userData.knee,kR=f.legR.userData.knee;
-  f.legR.rotation.set(-0.95,0,-0.28);kR.rotation.x=1.35;
-  if(stopped){f.legL.rotation.set(-0.12,0,0.38);kL.rotation.x=0.12;}else{f.legL.rotation.set(-0.95,0,0.28);kL.rotation.x=1.35;}
+  f.legR.rotation.set(-0.95,0,-0.28);kR.rotation.x=1.5;
+  if(stopped){f.legL.rotation.set(-0.12,0,0.38);kL.rotation.x=0.12;}else{f.legL.rotation.set(-0.95,0,0.28);kL.rotation.x=1.5;}
 }
 const _mq=new T.Quaternion(),_mz=new T.Vector3(0,0,1);
 {const _uv=updateVehicle;updateVehicle=function(v,dt){
