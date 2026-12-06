@@ -61,6 +61,7 @@ const AERO={
   kiosk:{x:262,z:238},                                 // la guérite : acheter un avion
   sock:{x:240,z:195},                                  // manche à air
   spots:[[248,220,Math.PI/2],[248,229,Math.PI/2],[262,219,Math.PI/2]],   // places de stationnement [x,z,cap]
+  helis:[[322,226],[338,226]], heliKiosk:{x:330,z:238}, heliR:7.5,
   clear:{x0:200,x1:420,z0:186,z1:224}                  // pas d'arbres dans le couloir de la piste
 };
 function inRect(x,z,r){return x>=r.x0&&x<=r.x1&&z>=r.z0&&z<=r.z1;}

@@ -208,7 +208,7 @@ function onPos(from,p){
   // Véhicule conduit par l'autre
   if(p.v){
     const v=vehicles.find(v=>v.id===p.v.id);
-    if(v&&!(V===v&&S.mode==='vtt')){v.driver=from;v.onTr=null;v.net={x:p.v.x,z:p.v.z,th:p.v.th,sp:p.v.sp||0};
+    if(v&&!(V===v&&S.mode==='vtt')){v.driver=from;v.onTr=null;v.net={x:p.v.x,z:p.v.z,th:p.v.th,sp:p.v.sp||0,h:p.v.h,pt:p.v.pt,rl:p.v.rl,air:p.v.air,tr:p.v.tr};
       if(p.v.tw){const t=trailers.find(t=>t.id===p.v.tw.id);if(t){t.hitch=v;t.net={x:p.v.tw.x,z:p.v.tw.z,th:p.v.tw.th};}}}
   }
   // Seau ou bûche dans les mains
@@ -277,7 +277,7 @@ function posPacket(){
   if(P.carry)p.c={len:P.carry.len,ra:P.carry.ra,rb:P.carry.rb,split:P.carry.split||0,sp:P.carry.sp};
   if(P.pail)p.pl=1;
   if(S.mode==='drone')p.dr=[rd(DRONE.x,100),rd(DRONE.y,100),rd(DRONE.z,100),rd(camYaw,100)];
-  if(S.mode==='vtt'&&V){p.v={id:V.id,x:rd(V.x,100),z:rd(V.z,100),th:rd(V.th,1000),sp:rd(V.v,10)};const tw=towed(V);if(tw)p.v.tw={id:tw.id,x:rd(tw.x,100),z:rd(tw.z,100),th:rd(tw.th,1000)};}
+  if(S.mode==='vtt'&&V){p.v={id:V.id,x:rd(V.x,100),z:rd(V.z,100),th:rd(V.th,1000),sp:rd(V.v,10)};if(V.spec.plane){p.v.h=rd(V.alt,10);p.v.pt=rd(V.pit||0,100);p.v.rl=rd(V.rol||0,100);p.v.air=V.air?1:0;p.v.tr=rd(V.thr||0,100);}const tw=towed(V);if(tw)p.v.tw={id:tw.id,x:rd(tw.x,100),z:rd(tw.z,100),th:rd(tw.th,1000)};}
   return p;
 }
 

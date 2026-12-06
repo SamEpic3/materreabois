@@ -88,6 +88,10 @@ function H(x,z){
   h-=0.18*mudAt(x,z);
   if(ROAD_T)h=roadLevel(x,z,h);
   if(AIR_H!==null){const D=AERO.pad,d=Math.hypot(Math.max(D.x0-x,0,x-D.x1),Math.max(D.z0-z,0,z-D.z1));if(d<D.skirt)h=lerp(h,AIR_H,smoothstep(D.skirt,0,d));}   // l'aéroport est plat
+  if(AIR_H!==null&&x>196&&x<250){   // couloir plat le long du chemin d'accès (pas de butte entre le village et la piste)
+    const pts=AERO_ACCESS;let dm=1e9;
+    for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],vx=b[0]-a[0],vz=b[1]-a[1],t=clamp(((x-a[0])*vx+(z-a[1])*vz)/(vx*vx+vz*vz),0,1);dm=Math.min(dm,Math.hypot(x-a[0]-vx*t,z-a[1]-vz*t));}
+    if(dm<20)h=lerp(h,AIR_H,smoothstep(20,6,dm)*smoothstep(196,204,x));}
   if(nearLake(x,z)){const e=lakeE(x,z);if(e<2.0){h=lerp(h,LAKE_Y+0.35,smoothstep(2.0,1.1,e));h-=3.2*smoothstep(1.0,0.5,e);}}
   if(nearRiver(x,z)){const ri=riverInfo(x,z);if(ri.d<11){const ys=riverY(ri.s),le=lakeE(x,z),out=smoothstep(0.95,1.3,le);
     const hr=lerp(h,ys+0.45,smoothstep(11,3.4,ri.d)*out)-1.5*smoothstep(2.9,0.9,ri.d);
@@ -96,6 +100,7 @@ function H(x,z){
 }
 /* Routes : un profil en long adouci (pente max, pas de bosses) et plat d'un bord à l'autre */
 let ROAD_T=null,AIR_H=null;
+const AERO_ACCESS=(PATHS.find(p=>p.id==='aero')||{pts:[]}).pts;
 function roadLevel(x,z,h){
   for(const R of ROAD_T){if(x<R.bb.x0||x>R.bb.x1||z<R.bb.z0||z>R.bb.z1)continue;
     let best=1e9,hy=0;for(const s of R.segs){const dx=s[2]-s[0],dz=s[3]-s[1],l2=dx*dx+dz*dz;let u=((x-s[0])*dx+(z-s[1])*dz)/l2;u=u<0?0:u>1?1:u;

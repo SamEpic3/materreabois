@@ -100,7 +100,7 @@ MASS_V.avion=700;ENG_BASE.avion=[34,1.3];
 
 /* ----- Stationnement et aide ----- */
 function parkPlane(v,quiet){
-  const sp=planeSpotFree()||{x:AERO.spots[0][0],z:AERO.spots[0][1],th:AERO.spots[0][2]};
+  const sp=(v.spec.heli?heliSpotFree():planeSpotFree())||(v.spec.heli?{x:AERO.helis[0][0],z:AERO.helis[0][1],th:0}:{x:AERO.spots[0][0],z:AERO.spots[0][1],th:AERO.spots[0][2]});
   v.x=sp.x;v.z=sp.z;v.th=sp.th;v.v=0;v.air=false;v.thr=0;v.pit=0;v.rol=0;v.vy=0;v.alt=roadH(v.x,v.z);
   if(V===v&&S.mode==='vtt'){P.x=v.x;P.z=v.z;}
   if(!quiet)toast('✈️ Avion ramené à l\'aire de stationnement');
@@ -123,6 +123,7 @@ let _planeMsg=0;
 function planeToast(m){if(S.time>_planeMsg){_planeMsg=S.time+3;toast(m);}}
 function planeKeys(){return {gas:pedal.gas||keys.ShiftLeft||keys.ShiftRight,brake:pedal.brake||keys.KeyX};}
 function updatePlane(v,dt){
+  if(v.spec.heli)return updateHeli(v,dt);
   const sp=v.spec,driving=S.mode==='vtt'&&V===v;
   if(v.alt===undefined){v.alt=roadH(v.x,v.z);v.air=false;v.thr=0;v.pit=0;v.rol=0;v.vy=0;}
   const k=1-Math.exp(-10*dt);
@@ -197,6 +198,8 @@ function updatePlane(v,dt){
 {const _dc=driveContext;driveContext=function(){
   if(!V||!V.spec.plane)return _dc();
   const kmh=Math.round(Math.abs(V.v)*3.6);
+  if(V.spec.heli){const agl=Math.round(V.alt-roadH(V.x,V.z));return {enter:'Débarquer',act:null,act2:null,full:false,
+    info:V.air?`🚁 altitude ${agl} m · ${Math.round(Math.abs(V.v)*3.6)} km/h · Gaz + monte, Gaz − descend`:'Gaz + pour décoller à la verticale · joystick : avancer et tourner'};}
   return {enter:'Débarquer',act:null,act2:null,full:false,
     info:V.air?`✈️ ${kmh} km/h · altitude ${Math.round(V.alt-roadH(V.x,V.z))} m · gaz ${Math.round(V.thr*100)} %`:
       V.thr<0.05&&Math.abs(V.v)<0.5?'Gaz + pour rouler · à 55 km/h, joystick vers le haut pour décoller':`Gaz ${Math.round(V.thr*100)} % · ${kmh} km/h · joystick vers le haut à 55 km/h pour décoller`};
@@ -216,7 +219,13 @@ function updatePlane(v,dt){
 {const _hud=updateHUD;updateHUD=function(){
   _hud();
   const pl=S.mode==='vtt'&&V&&V.spec.plane;
-  if(pl){$('btnGas').innerHTML='Gaz +';$('btnBrake').innerHTML='Gaz −<br>/ frein';$('btnHorn').style.display='none';}
-  else if($('btnGas').textContent==='Gaz +'){$('btnGas').textContent='Gaz';$('btnBrake').innerHTML='Frein<br>/ recul';$('btnHorn').style.display='';}
+  if(pl){const he=V.spec.heli;$('btnGas').innerHTML=he?'Monter':'Gaz +';$('btnBrake').innerHTML=he?'Descendre':'Gaz −<br>/ frein';$('btnHorn').style.display='none';}
+  else if(['Gaz +','Monter'].includes($('btnGas').textContent)){$('btnGas').textContent='Gaz';$('btnBrake').innerHTML='Frein<br>/ recul';$('btnHorn').style.display='';}
 };}
 {const _ch=canHorn;canHorn=function(){return _ch()&&!(V&&V.spec.plane);};}
+
+/* Sauvegarde : un appareil en vol est enregistré à son stationnement (sinon il reviendrait posé dans les arbres) */
+{const _sn=snapshot;snapshot=function(){
+  const air=vehicles.filter(v=>v.spec.plane&&v.air),bak=air.map(v=>[v,v.x,v.z,v.th]);
+  air.forEach(v=>{const sp=(v.spec.heli?heliSpotFree():planeSpotFree())||(v.spec.heli?{x:AERO.helis[0][0],z:AERO.helis[0][1],th:0}:{x:AERO.spots[0][0],z:AERO.spots[0][1],th:AERO.spots[0][2]});v.x=sp.x;v.z=sp.z;v.th=sp.th;});
+  try{return _sn();}finally{bak.forEach(([v,x,z,th])=>{v.x=x;v.z=z;v.th=th;});}};}

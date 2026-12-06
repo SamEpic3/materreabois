@@ -68,7 +68,7 @@ function mapText(t,x,y,size,col,stroke,weight){mctx.font=`${weight||700} ${size}
 function landRect(r,col,dash,fill){const [a,b]=w2s(r.x0,r.z0),[c,d]=w2s(r.x1,r.z1);if(fill){mctx.fillStyle=fill;mctx.fillRect(a,b,c-a,d-b);}mctx.setLineDash(dash||[]);mctx.strokeStyle=col;mctx.lineWidth=2.5;mctx.strokeRect(a+1,b+1,c-a-2,d-b-2);mctx.setLineDash([]);}
 function mapArrow(x,y,ang,col,sz){mctx.save();mctx.translate(x,y);mctx.rotate(ang);mctx.beginPath();mctx.moveTo(sz,0);mctx.lineTo(-sz*0.7,sz*0.68);mctx.lineTo(-sz*0.35,0);mctx.lineTo(-sz*0.7,-sz*0.68);mctx.closePath();
   mctx.fillStyle=col;mctx.strokeStyle='#fff';mctx.lineWidth=2.2;mctx.fill();mctx.stroke();mctx.restore();}
-const V_ICON={pickup:'🛻',vtt:'🏍️',skid:'🚜',abat:'🚜',avion:'✈️'};
+const V_ICON={pickup:'🛻',vtt:'🏍️',skid:'🚜',abat:'🚜',avion:'✈️',helico:'🚁'};
 function drawMap(){
   const {w,h,d}=mapSize();mctx.setTransform(d,0,0,d,0,0);mctx.fillStyle='#3d5230';mctx.fillRect(0,0,w,h);
   if(CARTE.img){const [a,b]=w2s(WB.x0,WB.z0);mctx.imageSmoothingEnabled=true;mctx.drawImage(CARTE.img,a,b,MAP_W*CARTE.s,MAP_H*CARTE.s);}
