@@ -60,7 +60,7 @@ function makeHelico(){
   const prop=new T.Group();prop.position.set(0,2.72,-0.15);b.add(prop);addParts(prop,G.rotor,M);
   const disc=new T.Mesh(new T.CircleGeometry(4.7,28).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0x222222,transparent:true,opacity:0.14,side:T.DoubleSide,depthWrite:false}));disc.visible=false;prop.add(disc);
   const tail=new T.Group();tail.position.set(0.14,1.5,-5.45);b.add(tail);addParts(tail,G.tail,M);
-  shadows(g);addSilhouette(g);
+  shadows(g);disc.castShadow=false;prop.traverse(o=>o.castShadow=false);addSilhouette(g);
   return {g,wheels:[],pivots:[],prop,tail,disc,bars:null};
 }
 SPECS.helico={name:'Hélicoptère',build:makeHelico,plane:true,heli:true,hitch:null,wb:3,wr:0.4,maxF:28,maxR:3,acc:5,mudLoss:0,steer:0.5,steerRate:4,hl:2.3,hw:1.2,

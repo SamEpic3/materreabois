@@ -33,7 +33,13 @@ function planeQuad(a,b,c,d){const g=new T.BufferGeometry();g.setAttribute('posit
 const AVION_GEO=(()=>{
   const S=shaper(),{add,prism,box,rod,bar,done}=S;
   // Fuselage jaune, du capot à la queue
-  add('paint',planeLoft([[2.50,0.26,1.12,1.66],[2.25,0.38,0.98,1.72],[1.55,0.46,0.62,1.74],[1.0,0.6,0.2,1.72],[0.2,0.64,0.18,1.70],[-1.0,0.58,0.4,1.66],[-2.0,0.38,0.92,1.54],[-3.2,0.20,1.14,1.46],[-3.75,0.09,1.22,1.42]]));
+  // Fuselage jaune, ouvert sous la verrière (le pilote est assis dedans, pas à travers)
+  const FUS=[[2.50,0.26,1.12,1.66],[2.25,0.38,0.98,1.72],[1.55,0.46,0.62,1.74],[1.0,0.6,0.2,1.72],[0.2,0.64,0.18,1.70],[-1.0,0.58,0.4,1.66],[-2.0,0.38,0.92,1.54],[-3.2,0.20,1.14,1.46],[-3.75,0.09,1.22,1.42]];
+  add('paint',planeGlass(FUS,12,4,(x,y,z)=>!(z<0.95&&z>-1.0&&y>1.55),1));
+  add('paint',planeLoft([FUS[0],[FUS[0][0]-0.005,...FUS[0].slice(1)]]));add('paint',planeLoft([[FUS[8][0]+0.005,...FUS[8].slice(1)],FUS[8]]));
+  // Habitacle : plancher, rebords, tableau de bord
+  box('trim',0,0.36,-0.1,0.6,0.04,1.6,0.01);
+
   // Capot moteur : tore d'entrée d'air, bande blanche
   add('trim',new T.TorusGeometry(0.27,0.05,6,14).translate(0,1.39,2.5));
   add('white',planeLoft([[1.45,0.465,0.86,1.74],[1.30,0.468,0.85,1.745],[1.30,0.468,0.85,1.745],[1.20,0.468,0.85,1.745]]));
@@ -52,7 +58,7 @@ const AVION_GEO=(()=>{
   // Siège et manche
   box('seat',0,0.62,-0.25,0.55,0.12,0.55,0.03);box('seat',0,1.02,-0.55,0.5,0.7,0.1,0.03);
   bar('steel',[0,0.62,0.55],[0,1.15,0.5],0.025);rod('trim',0,1.17,0.5,0.045,0.12,'x',8);
-  box('trim',0,1.62,1.05,0.8,0.05,0.4,0.01);   // tableau de bord
+  box('trim',0,1.42,0.82,0.85,0.3,0.06,0.01);   // tableau de bord
   // Aile haute (effilée vers les bouts), becs blancs, ailerons
   const WP=(c,y)=>[[c*1.15+0.1,y-0.03],[c*0.95+0.05,y+0.07],[c*0.2,y+0.1],[-c*0.6,y+0.05],[-c*0.85,y-0.01],[-c*0.55,y-0.05],[c*0.3,y-0.07],[c,y-0.06]];
   prism('paint',WP(1,2.46),-3.4,3.4,0.045);
@@ -105,7 +111,7 @@ function makeAvion(){
   const wheels=[];
   [1,-1].forEach(s=>{const w=new T.Group(),f=new T.Group();if(s<0)f.rotation.y=Math.PI;w.add(f);addParts(f,G.wheel,M);w.position.set(s*0.95,0.4,0.6);g.add(w);wheels.push(w);});
   const tw=new T.Group();addParts(tw,G.tail,M);tw.position.set(0,0.15,-3.42);g.add(tw);wheels.push(tw);
-  shadows(g);addSilhouette(g);
+  shadows(g);disc.castShadow=false;addSilhouette(g);
   return {g,wheels,pivots:[],prop,disc,bars:null};
 }
 SPECS.avion={name:'Avion de brousse',build:makeAvion,plane:true,hitch:null,wb:3,wr:0.4,maxF:31,maxR:3,acc:5,mudLoss:0,steer:0.5,steerRate:4,hl:1.8,hw:0.95,
