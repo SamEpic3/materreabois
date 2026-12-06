@@ -54,7 +54,7 @@ function onRamp(t,l){return t.ramps&&Math.abs(l.lat)<PLAT.W/2&&l.lz<=-PLAT.L/2&&
 const plats=()=>trailers.filter(t=>t.spec.plateau);
 // Hauteur sous les roues d'un véhicule : le sol, le plateau ou les rampes
 function surfH(x,z){
-  let h=H(x,z);
+  let h=roadH(x,z);
   for(const t of trailers){if(!t.spec.plateau||Math.abs(x-t.x)>8||Math.abs(z-t.z)>8)continue;
     const l=platLocal(t,x,z);
     if(onDeck(t,l,0.02))h=Math.max(h,deckY(t,l.lat,l.lz));

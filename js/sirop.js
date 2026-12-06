@@ -63,6 +63,7 @@ function updateBarrels(dt){
 
 /* ----- Aire de livraison : asphalte derrière le stationnement (au nord du concessionnaire), cercle doré ----- */
 const DELIV_R=[-37,-19.5,-21,-5.5],DELIV_C=[-28,-13.5],DELIV_RAD=5;
+PAVED.push([...DELIV_R,0.035]);
 const DELIV=(()=>{const p=vpos(DELIV_C[0],DELIV_C[1]);return {x:p.x,z:p.z,r:DELIV_RAD};})();
 {
   // asphalte : même matériau que la route, suit le relief

@@ -22,6 +22,7 @@ let GAS_ROOF=null;           // toit de la station (devient transparent quand on
   // Asphalte autour des pompes et devant le magasin (de la façade jusqu'à la rue)
   const pad=new T.Mesh(new T.PlaneGeometry(13.1,15.8).rotateX(-Math.PI/2).translate(-2.45,0.045,0.1),new T.MeshLambertMaterial({color:0x3d3f42,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
   pad.receiveShadow=true;g.add(pad);
+  PAVED.push([GAS.lx-9,GAS.lx+4.1,GAS.lz-7.8,GAS.lz+8,0.05]);
   // Îlot de béton
   box(1.3,0.2,11.6,conc,0,0.1,0,g);
   // Pompes : corps blanc, haut rouge, écran, flexible et pistolet de chaque côté

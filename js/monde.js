@@ -128,7 +128,23 @@ const DOCK=(()=>{let sx=LAKE.x-LAKE.rx;for(let x=LAKE.x-LAKE.rx*1.4;x<LAKE.x;x+=
 function onDock(x,z){return x>DOCK.x0&&x<DOCK.x1&&z>DOCK.z0&&z<DOCK.z1;}
 // Belvédère au sommet du mont du Loup : une plate-forme où l'on monte
 const BELV=(()=>{const y=H(HILL.x,HILL.z)+0.45;return {x0:HILL.x-2.6,x1:HILL.x+2.6,z0:HILL.z-2.6,z1:HILL.z+2.6,y};})();
-function walkH(x,z){const h=H(x,z);return onDock(x,z)?Math.max(h,DOCK.y):inRect(x,z,BELV)?Math.max(h,BELV.y):h;}
+// Surfaces pavées, dessinées un peu au-dessus du terrain (asphalte, trottoirs) : roues et pieds se posent dessus.
+// PAVED : rectangles du village [x0,x1,z0,z1,épaisseur] (repère local); essence.js et sirop.js ajoutent les leurs.
+const PAVED=[[-4.4,4.4,-37.4,37,0.045],[-17.5,-4.4,-21.5,-5.5,0.045],[4.4,18,14,34,0.045],
+  ...SIDEWALKS.map(s=>[s.lx<0?-SIDEWALK_OUT:SIDEWALK_IN,s.lx<0?-SIDEWALK_IN:SIDEWALK_OUT,s.z0,s.z1,0.05])];
+const PAVED_ROADS=PATHS.filter(P=>P.kind==='route'&&P.id!=='rue').map(P=>{const xs=P.pts.map(p=>p[0]),zs=P.pts.map(p=>p[1]),m=P.w;
+  return {pts:P.pts,hw:P.w/2,bb:{x0:Math.min(...xs)-m,x1:Math.max(...xs)+m,z0:Math.min(...zs)-m,z1:Math.max(...zs)+m}};});
+function pavedLift(x,z){
+  let h=0;
+  if(Math.abs(x-VILLAGE.x)<60&&Math.abs(z-VILLAGE.z)<60){const [a,b]=vilLocal(x,z);
+    for(const r of PAVED)if(r[4]>h&&a>=r[0]&&a<=r[1]&&b>=r[2]&&b<=r[3])h=r[4];}
+  for(const R of PAVED_ROADS){if(!inRect(x,z,R.bb))continue;
+    for(let i=0;i<R.pts.length-1;i++){const [ax,az]=R.pts[i],[bx,bz]=R.pts[i+1],dx=bx-ax,dz=bz-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz),0,1);
+      if(Math.hypot(x-ax-t*dx,z-az-t*dz)<=R.hw){h=Math.max(h,0.085);break;}}}
+  return h;
+}
+const roadH=(x,z)=>H(x,z)+pavedLift(x,z);
+function walkH(x,z){const h=roadH(x,z);return onDock(x,z)?Math.max(h,DOCK.y):inRect(x,z,BELV)?Math.max(h,BELV.y):h;}
 
 /* ---------- Rendu ---------- */
 const canvas=$('c');

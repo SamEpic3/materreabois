@@ -83,7 +83,7 @@ skidMark.rotation.x=-Math.PI/2;skidMark.renderOrder=15;skidMark.visible=false;sc
 function updateVTT(dt){
   vehicles.forEach(v=>updateVehicle(v,dt));
   trailers.forEach(t=>{
-    const g2=ground(t.x,t.z,t.th,t.spec.hl,t.spec.hw,_q);
+    const g2=ground(t.x,t.z,t.th,t.spec.hl,t.spec.hw,_q,roadH);
     if(t.hitch&&t.hitch.mesh){
       // Attelée : le timon pointe exactement sur la boule du véhicule (même quand il penche ou tangue),
       // les roues restent au sol et la remorque penche de côté selon le terrain.
