@@ -94,7 +94,7 @@ function makeAvion(){
   shadows(g);addSilhouette(g);
   return {g,wheels,pivots:[],prop,disc,bars:null};
 }
-SPECS.avion={name:'Avion de brousse',build:makeAvion,plane:true,hitch:null,wb:3,wr:0.4,maxF:31,maxR:2,acc:5,mudLoss:0,steer:0.5,steerRate:4,hl:1.8,hw:0.95,
+SPECS.avion={name:'Avion de brousse',build:makeAvion,plane:true,hitch:null,wb:3,wr:0.4,maxF:31,maxR:3,acc:5,mudLoss:0,steer:0.5,steerRate:4,hl:1.8,hw:0.95,
   cols:[[2.0,0.55],[1.0,0.7],[-0.2,0.7],[-1.4,0.55],[-2.6,0.4],[-3.4,0.25]],enterR:3.4,seat:[0,0.0,0.12],arm:0.62,hide:false,eye:[0,1.95,0.3],side:2.6,cam:[12,4.6],arrowY:4};
 MASS_V.avion=700;ENG_BASE.avion=[34,1.3];
 
@@ -137,10 +137,12 @@ function updatePlane(v,dt){
     if(v.fueling){v.v=0;}
     if(!v.air){
       // Au sol : on roule comme un VTT; en freinant à l'arrêt on recule doucement
-      const target=v.thr*sp.maxF;
-      if(v.v<target)v.v+=sp.acc*Math.max(0.25,1-v.v/(sp.maxF*1.15))*dt;else v.v-=2.2*dt;
-      if(kk.brake&&v.thr<0.03)v.v=v.v>0.2?Math.max(0,v.v-7*dt):Math.max(-sp.maxR,v.v-2*dt);
-      else if(v.thr<0.03&&v.v<0&&!kk.brake)v.v=Math.min(0,v.v+3*dt);
+      const target=v.thr*sp.maxF,rev=kk.brake&&v.thr<0.03;
+      if(rev)v.v=v.v>0.2?Math.max(0,v.v-7*dt):Math.max(-sp.maxR*1.6,v.v-2.2*dt);   // gaz à zéro + frein tenu : on recule
+      else{
+        if(v.v<target)v.v+=sp.acc*Math.max(0.25,1-v.v/(sp.maxF*1.15))*dt;else v.v-=2.2*dt;
+        if(v.thr<0.03&&v.v<0)v.v=Math.min(0,v.v+3*dt);
+      }
       const rate=clamp(Math.abs(v.v)/3,0,1)*1.0/(1+Math.abs(v.v)/14);
       const nth=v.th-jx*rate*(v.v<0?-1:1)*dt*2.1;
       const nx=clamp(v.x+Math.sin(nth)*v.v*dt,WB.x0+3,WB.x1-3),nz=clamp(v.z+Math.cos(nth)*v.v*dt,WB.z0+3,WB.z1-3);
