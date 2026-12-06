@@ -28,7 +28,7 @@ function frame(){
   if(camMode!=='iso'&&S.mode!=='crane'){gx=RVc?RVc.x:P.x;gz=RVc?RVc.z:P.z;}
   if(S.mode==='furn'&&P.furn){const w=furnWorld(P.furn.cab,P.furn);gx=w.x;gz=w.z;}
   if(S.mode==='drone'){gx=DRONE.x;gz=DRONE.z;}
-  const goal=new T.Vector3(gx,RVc&&RVc.spec.boat?RVc.mesh.g.position.y:walkH(gx,gz),gz);   // en chaloupe : niveau de l'eau, pas le fond du lac
+  const goal=new T.Vector3(gx,RVc&&(RVc.spec.boat||RVc.spec.plane)?RVc.mesh.g.position.y:walkH(gx,gz),gz);   // en chaloupe : niveau de l'eau, pas le fond du lac
   camT.lerp(goal,1-Math.exp(-(camMode!=='iso'?14:6)*dt));
   if(S.mode==='drone'){activeCam=pcam;droneCamera();}
   else if(camMode!=='iso'&&S.mode==='crane'){
