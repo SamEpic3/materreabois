@@ -1,49 +1,120 @@
 /* Véhicules et remorques : modèles 3D, caractéristiques, création */
 /* ---------- VTT ---------- */
 const TL=1.9;
-/* VTT : carrosserie moulée (ailes avant et arrière), réservoir, siège rembourré, guidon qui tourne,
-   supports tubulaires, pneus à crampons. L'avant est vers +z. */
+/* VTT utilitaire : ailes à facettes avec larges élargisseurs noirs, longue selle, gros bloc moteur, supports
+   en tubes, pare-broussailles, phare carré au guidon, roues d'acier à gros crampons. L'avant est vers +z. */
+const VTT_R=0.37;
 const VTT_GEO=(()=>{
-  // Aile avant : nez qui descend vers les phares, arche au-dessus des roues
-  const fr=new T.Shape();
-  fr.moveTo(0.22,0.86);fr.lineTo(0.72,0.9);fr.quadraticCurveTo(1.0,0.9,1.08,0.72);fr.lineTo(1.08,0.62);
-  fr.lineTo(0.98,0.62);fr.absarc(0.62,0.34,0.46,Math.PI*0.17,Math.PI*0.83,false);fr.lineTo(0.22,0.66);fr.lineTo(0.22,0.86);
-  const front=sideExtrude(fr,1.18,0.03);
-  // Aile arrière
-  const rr=new T.Shape();
-  rr.moveTo(-0.3,0.84);rr.lineTo(-0.85,0.88);rr.quadraticCurveTo(-1.08,0.88,-1.1,0.7);rr.lineTo(-1.1,0.62);rr.lineTo(-1.0,0.62);
-  rr.absarc(-0.62,0.34,0.46,Math.PI*0.83,Math.PI*0.17,true);rr.lineTo(-0.3,0.66);rr.lineTo(-0.3,0.84);
-  const rear=sideExtrude(rr,1.18,0.03);
-  // Réservoir et capot central, siège rembourré
-  const tk=new T.Shape();tk.moveTo(0.0,0.86);tk.lineTo(0.42,0.88);tk.quadraticCurveTo(0.5,1.04,0.34,1.08);tk.lineTo(0.06,1.06);tk.quadraticCurveTo(-0.02,1.0,0.0,0.86);
-  const tank=sideExtrude(tk,0.5,0.05);
-  const st=new T.Shape();st.moveTo(-0.66,0.92);st.lineTo(0.04,0.92);st.lineTo(0.04,1.02);st.quadraticCurveTo(-0.03,1.08,-0.13,1.08);st.lineTo(-0.56,1.06);st.quadraticCurveTo(-0.68,1.04,-0.66,0.92);
-  const seat=sideExtrude(st,0.42,0.04);
-  // Châssis, moteur, repose-pieds
-  const frame=mergeGeos([new T.BoxGeometry(0.5,0.34,1.5).translate(0,0.56,-0.05),new T.BoxGeometry(0.44,0.3,0.5).translate(0,0.5,-0.05)]);
-  const feet=mergeGeos([new T.BoxGeometry(0.26,0.04,0.62).translate(0.4,0.46,-0.08),new T.BoxGeometry(0.26,0.04,0.62).translate(-0.4,0.46,-0.08)]);
-  // Supports tubulaires avant et arrière (cadre + barreaux)
-  function rack(z0,z1,y){
-    const parts=[],w=1.04,d=Math.abs(z1-z0),zc=(z0+z1)/2;
-    [-w/2,w/2].forEach(x=>parts.push(cyl(0.018,d,6).rotateX(Math.PI/2).translate(x,y,zc)));
-    [z0,z1].forEach(z=>parts.push(cyl(0.018,w,6).rotateZ(Math.PI/2).translate(0,y,z)));
-    for(let k=1;k<4;k++)parts.push(cyl(0.012,d,5).rotateX(Math.PI/2).translate(-w/2+k*w/4,y,zc));
-    [[-w/2,z0],[w/2,z0],[-w/2,z1],[w/2,z1]].forEach(([x,z])=>parts.push(cyl(0.016,0.1,6).translate(x,y-0.05,z)));
-    return mergeGeos(parts);
+  const S=shaper(),{add,prism,box,rod,bar,done}=S;
+  // Bande pliée suivant une suite de points [z,y], d'épaisseur t (ailes à facettes)
+  const band=(m,pts,t,x0,x1,bv)=>prism(m,[...pts,...pts.slice().reverse().map(([z,y])=>[z,y-t])],x0,x1,bv);
+  const FF=[[0.13,0.62],[0.24,0.85],[0.40,0.925],[0.80,0.905],[0.98,0.85],[1.10,0.70]];       // aile avant
+  const RF=[[-0.18,0.64],[-0.30,0.86],[-0.46,0.93],[-0.86,0.935],[-1.03,0.86],[-1.12,0.68]];  // aile arrière
+  [1,-1].forEach(s=>{
+    [FF,RF].forEach(p=>{
+      band('paint',p,0.075,s*0.20,s*0.57,0.022);
+      band('plastic',p.map(([z,y])=>[z,y-0.012]),0.095,s*0.555,s*0.745,0.028);   // élargisseur noir, large et épais
+      band('plastic',p.map(([z,y])=>[z,y+0.004]),0.03,s*0.55,s*0.575,0.006);
+    });
+    // Bavettes derrière les roues, intérieur des ailes
+    prism('plastic',[[0.10,0.30],[0.17,0.30],[0.20,0.62],[0.12,0.64]],s*0.42,s*0.735,0.012);
+    prism('plastic',[[-1.17,0.46],[-1.12,0.44],[-1.07,0.70],[-1.12,0.72]],s*0.42,s*0.73,0.012);
+    // Marchepied plein avec crampons
+    prism('plastic',[[-0.24,0.34],[0.15,0.34],[0.15,0.385],[-0.24,0.385]],s*0.24,s*0.70,0.012);
+    for(let k=0;k<5;k++)box('trim',s*0.50,0.392,-0.18+k*0.07,0.34,0.016,0.022,0.004);
+    prism('plastic',[[-0.34,0.36],[-0.20,0.36],[-0.24,0.74],[-0.38,0.80]],s*0.20,s*0.42,0.03);
+    // Flancs peints (réservoir et côtés arrière)
+    prism('paint',[[0.02,0.72],[0.24,0.68],[0.44,0.80],[0.40,0.99],[0.10,1.01],[-0.04,0.90]],s*0.14,s*0.30,0.045);
+    prism('paint',[[-0.80,0.62],[-0.36,0.66],[-0.05,0.84],[-0.08,0.93],[-0.80,0.93]],s*0.12,s*0.27,0.04);
+  });
+  // Nez, réservoir et capot central
+  prism('paint',[[0.34,0.76],[1.00,0.74],[1.07,0.82],[0.94,0.915],[0.46,0.985],[0.30,0.96]],-0.25,0.25,0.05);
+  prism('paint',[[0.00,0.80],[0.36,0.80],[0.42,0.98],[0.28,1.065],[0.08,1.055],[-0.02,0.96]],-0.17,0.17,0.065);
+  prism('paint',[[0.25,0.93],[0.66,0.93],[0.54,1.035],[0.43,1.10],[0.28,1.08]],-0.17,0.17,0.045);
+  rod('trim',0,1.075,0.13,0.05,0.05,'y',14);
+  // Longue selle plate qui se relève à l'arrière et plonge vers le réservoir
+  prism('seat',[[-0.66,0.90],[-0.02,0.90],[0.10,1.01],[0.07,1.055],[-0.08,1.015],[-0.46,1.025],[-0.62,1.055],[-0.70,1.00]],-0.175,0.175,0.05);
+  // Face avant : grille sombre, phares, plaque de protection en alu
+  prism('plastic',[[0.90,0.48],[1.08,0.50],[1.11,0.76],[0.92,0.77]],-0.27,0.27,0.03);
+  [0.56,0.61,0.66].forEach(y=>box('seam',0,y,1.112,0.26,0.018,0.012,0.003));
+  [1,-1].forEach(s=>{box('trim',s*0.21,0.70,1.10,0.13,0.10,0.05,0.016);box('lens',s*0.21,0.70,1.128,0.095,0.07,0.015,0.006);box('amber',s*0.29,0.69,1.105,0.03,0.07,0.03,0.006);});
+  prism('alu',[[1.04,0.50],[1.09,0.50],[0.93,0.27],[0.62,0.25],[0.62,0.28],[0.90,0.30]],-0.20,0.20,0.008);
+  // Châssis, gros bloc moteur, carter alu, silencieux
+  box('trim',0,0.55,-0.06,0.28,0.24,1.55,0.03);box('trim',0,0.78,-0.40,0.24,0.22,0.55,0.03);
+  box('engine',0,0.47,0.00,0.40,0.27,0.34,0.05);bar('engine',[0,0.56,0.08],[0,0.73,0.13],0.10,14);
+  for(let i=0;i<6;i++)box('steel',0,0.585+i*0.027,0.087+i*0.008,0.25,0.009,0.23,0.003);
+  [1,-1].forEach(s=>{rod('alu',s*0.215,0.45,-0.02,0.105,0.045,'x',22);box('alu',s*0.215,0.55,0.02,0.04,0.08,0.20,0.015);rod('chrome',s*0.245,0.45,-0.02,0.032,0.02,'x',12);
+    for(let k=0;k<5;k++){const a=k/5*Math.PI*2;rod('steel',s*0.242,0.45+0.078*Math.cos(a),-0.02+0.078*Math.sin(a),0.008,0.008,'x',6);}});
+  box('trim',0,0.30,-0.02,0.36,0.04,0.66,0.012);
+  rod('exhaust',0.30,0.72,-0.90,0.085,0.40,'z',16);rod('steel',0.30,0.72,-0.69,0.092,0.03,'z',16);rod('steel',0.30,0.72,-1.11,0.092,0.03,'z',16);rod('seam',0.30,0.72,-1.14,0.035,0.05,'z',10);
+  bar('steel',[0.17,0.50,0.10],[0.30,0.66,-0.70],0.032);
+  // Suspension : triangles, essieux, amortisseurs
+  [0.62,-0.62].forEach(zc=>[1,-1].forEach(s=>{
+    bar('trim',[s*0.12,0.31,zc+0.17],[s*0.42,0.35,zc],0.028);bar('trim',[s*0.12,0.31,zc-0.17],[s*0.42,0.35,zc],0.028);
+    bar('steel',[s*0.12,VTT_R,zc],[s*0.43,VTT_R,zc],0.045);
+    bar('chrome',[s*0.17,0.76,zc],[s*0.32,0.42,zc],0.017);
+    for(let k=0;k<5;k++){const t=0.2+k*0.14;add('trim',new T.TorusGeometry(0.036,0.01,5,12).rotateX(Math.PI/2).rotateZ(s*0.42).translate(s*(0.17+0.15*t),0.76-0.34*t,zc));}
+  }));
+  // Supports noirs en tubes fins : cadre, quelques barreaux et ridelle basse au bout
+  function rack(z0,z1,y,w,lipZ){
+    const x=w/2;
+    [1,-1].forEach(s=>{
+      bar('rack',[s*x,y,z0],[s*x,y,z1],0.014);
+      bar('rack',[s*x*0.34,y,z0],[s*x*0.34,y,z1],0.010);
+      [z0+(z1-z0)*0.15,z0+(z1-z0)*0.8].forEach(z=>bar('rack',[s*x*0.62,y,z],[s*x*0.52,y-0.13,z],0.013));
+      bar('rack',[s*x,y,lipZ],[s*x,y+0.06,lipZ],0.012);
+    });
+    [z0,(z0+z1)/2,z1].forEach(z=>bar('rack',[-x,y,z],[x,y,z],0.014));
+    bar('rack',[-x,y+0.06,lipZ],[x,y+0.06,lipZ],0.014);
   }
-  const racks=mergeGeos([rack(0.6,1.02,0.97),rack(-0.62,-1.06,0.95)]);
-  // Pare-chocs avant tubulaire et attache-remorque
-  const bump=mergeGeos([cyl(0.025,0.7,8).rotateZ(Math.PI/2).translate(0,0.56,1.2),cyl(0.022,0.2,6).rotateX(Math.PI/2).translate(0.3,0.56,1.12),cyl(0.022,0.2,6).rotateX(Math.PI/2).translate(-0.3,0.56,1.12),
-    new T.BoxGeometry(0.08,0.06,0.32).translate(0,0.42,-1.08),new T.SphereGeometry(0.035,8,6).translate(0,0.48,-1.22)]);
-  // Guidon (tourne avec la direction)
-  const bars=mergeGeos([cyl(0.022,0.32,6).translate(0,0.16,0),cyl(0.02,0.78,8).rotateZ(Math.PI/2).translate(0,0.3,-0.03),new T.BoxGeometry(0.16,0.07,0.1).translate(0,0.31,0.02)]);
-  const grips=mergeGeos([cyl(0.03,0.13,8).rotateZ(Math.PI/2).translate(0.33,0.3,-0.03),cyl(0.03,0.13,8).rotateZ(Math.PI/2).translate(-0.33,0.3,-0.03)]);
-  // Phares et feu arrière, silencieux
-  const lamps=mergeGeos([cyl(0.075,0.05,12).rotateX(Math.PI/2).translate(0.28,0.76,1.1),cyl(0.075,0.05,12).rotateX(Math.PI/2).translate(-0.28,0.76,1.1)]);
-  const tail=new T.BoxGeometry(0.16,0.06,0.03).translate(0,0.8,-1.12);
-  const muffler=mergeGeos([cyl(0.06,0.4,10).rotateX(Math.PI/2).translate(0.34,0.68,-0.9),cyl(0.03,0.1,8).rotateX(Math.PI/2).translate(0.34,0.68,-1.12)]);
-  return {front,rear,tank,seat,frame,feet,racks,bump,bars,grips,lamps,tail,muffler};
+  rack(0.58,1.17,1.015,0.96,1.17);
+  rack(-0.60,-1.22,1.045,1.00,-1.22);
+  // Pare-broussailles avant, montant jusqu'au support
+  [1,-1].forEach(s=>{const x=s*0.30;bar('rack',[x,0.50,1.16],[x,0.62,1.23],0.016);bar('rack',[x,0.62,1.23],[x,0.93,1.23],0.016);bar('rack',[x,0.93,1.23],[x,1.015,1.17],0.016);
+    bar('rack',[x,0.50,1.16],[s*0.22,0.46,0.95],0.018);bar('rack',[s*0.10,0.62,1.235],[s*0.10,0.93,1.235],0.011);});
+  [0.62,0.93].forEach(y=>bar('rack',[-0.30,y,1.235],[0.30,y,1.235],0.016));
+  rod('chrome',0,0.52,1.18,0.04,0.14,'x');box('trim',0,0.52,1.14,0.22,0.08,0.07,0.012);
+  // Arrière : feux, attache-remorque
+  box('plastic',0,0.80,-1.08,0.40,0.15,0.07,0.025);box('tail',0,0.82,-1.12,0.17,0.06,0.018,0.006);
+  [1,-1].forEach(s=>box('amber',s*0.145,0.82,-1.118,0.055,0.05,0.016,0.005));
+  box('trim',0,0.46,-1.08,0.11,0.08,0.28,0.012);rod('chrome',0,0.50,-1.20,0.032,0.06,'y',10);
+  const body=done();
+  // Guidon avec grand carénage noir et phare carré sur le dessus
+  const B=shaper();
+  // Colonne entièrement cachée sous le plastique vert, qui tourne avec le guidon
+  B.prism('paint',[[-0.09,-0.10],[0.15,-0.10],[0.13,0.09],[0.09,0.16],[-0.08,0.17]],-0.125,0.125,0.045);
+  // Carénage noir du guidon, phare encastré sur le devant
+  B.prism('plastic',[[-0.09,0.14],[0.05,0.10],[0.17,0.125],[0.17,0.245],[0.09,0.285],[-0.07,0.28]],-0.14,0.14,0.04);
+  [1,-1].forEach(s=>{
+    B.bar('plastic',[s*0.09,0.22,0.01],[s*0.25,0.25,-0.035],0.04,10);B.bar('rack',[s*0.22,0.25,-0.04],[s*0.40,0.24,-0.075],0.019);
+    B.rod('seam',s*0.37,0.242,-0.069,0.031,0.14,'x',10);B.box('trim',s*0.275,0.25,-0.05,0.05,0.07,0.075,0.012);
+    B.bar('trim',[s*0.28,0.25,0.01],[s*0.41,0.23,0.02],0.009);
+  });
+  B.box('chrome',0,0.186,0.172,0.215,0.095,0.012,0.008);B.box('lamp',0,0.186,0.181,0.19,0.074,0.01,0.006);
+  B.box('gauge',0,0.285,-0.015,0.10,0.012,0.06,0.003);
+  // Roues : gros pneus à crampons en chevrons, jantes d'acier percées, moyeu à 4 écrous
+  const W=shaper(),R=VTT_R,h=0.16,ri=0.205;
+  W.lathe('tire',[[-h*0.78,ri],[-h*0.97,ri+0.045],[-h,0.29],[-h*0.86,0.335],[h*0.86,0.335],[h,0.29],[h*0.97,ri+0.045],[h*0.78,ri]],28);
+  for(let i=0;i<14;i++){const a=i/14*Math.PI*2,b=a+Math.PI/14;
+    W.spoke('tire',a,0.027,0.325,R,-h*0.98,0.012,0.2);W.spoke('tire',b,0.027,0.325,R,-0.012,h*0.98,-0.2);
+    W.spoke('tire',a,0.024,0.285,0.352,-h*1.05,-h*0.86);W.spoke('tire',b+0.0,0.024,0.285,0.352,h*0.86,h*1.05);}
+  W.lathe('steelrim',[[0.075,ri*1.02],[0.135,ri*1.02],[0.142,ri*0.93],[0.105,ri*0.86],[0.088,ri*0.5],[0.12,ri*0.42],[0.12,0.001]],28);
+  W.lathe('dark',[[-0.11,0.001],[-0.11,ri],[0.075,ri*1.02]],20);
+  for(let i=0;i<10;i++){const a=i/10*Math.PI*2;W.rod('seam',0.098,ri*0.69*Math.cos(a),ri*0.69*Math.sin(a),0.017,0.014,'x',8);}
+  W.rod('steelrim',0.128,0,0,0.075,0.025,'x',18);W.rod('seam',0.15,0,0,0.032,0.04,'x',12);
+  for(let i=0;i<4;i++){const a=(i+0.5)/4*Math.PI*2;W.rod('chrome',0.148,0.054*Math.cos(a),0.054*Math.sin(a),0.012,0.024,'x',6);}
+  return {body,bars:B.done(),wheel:W.done()};
 })();
+// Matériaux des véhicules détaillés, par nom de pièce
+function vehMats(paint){
+  const ph=(c,s,sp)=>new T.MeshPhongMaterial({color:c,shininess:s,specular:sp,side:T.DoubleSide}),lit=c=>new T.MeshBasicMaterial({color:c});
+  return {paint:ph(paint,55,0x555555),trim:ph(0x25272a,18,0x222222),seam:ph(0x121212,4,0x000000),seat:ph(0x1d1d1f,14,0x1a1a1a),steel:ph(0x3a3e42,45,0x555555),
+    engine:ph(0x55595e,35,0x444444),chrome:ph(0xc4c8cc,90,0x999999),spring:ph(0xe0a91c,45,0x555533),gold:ph(0xc9a23a,70,0x776633),white:ph(0xeeeeea,45,0x444444),
+    tire:ph(0x1b1b1b,4,0x111111),rim:ph(0xaeb3b8,70,0x777777),dark:ph(0x303236,20,0x222222),
+    plastic:ph(0x222325,10,0x1a1a1a),rack:ph(0x17181a,50,0x555555),alu:ph(0xaeb1b3,45,0x666666),exhaust:ph(0x8d8a82,35,0x555555),steelrim:ph(0x9ea1a3,40,0x555555),lens:ph(0xdfe6ea,100,0xffffff),
+    lamp:lit(0xfff6c8),amber:lit(0xe8951c),tail:lit(0xc0261e),gauge:lit(0x7fb7c9)};
+}
+function addParts(g,geos,M){for(const k in geos)g.add(new T.Mesh(geos[k],M[k]));}
 // Pneu à crampons (arrondi) et jante; une géométrie par taille, partagée
 const WHEEL_GEO={};
 function wheelGeo(wr,ww){
@@ -58,27 +129,17 @@ function wheelGeo(wr,ww){
   return WHEEL_GEO[k]={tread,rim};
 }
 function makeVTT(){
-  const g=new T.Group(),G=VTT_GEO;
-  const body=new T.MeshPhongMaterial({color:0x3d6b35,flatShading:true,shininess:30,specular:0x333333});
-  const black=mat(0x1c1c1c),steel=new T.MeshPhongMaterial({color:0x2e3134,shininess:40,specular:0x444444}),chrome=new T.MeshPhongMaterial({color:0xb8bcc0,shininess:90,specular:0x888888});
-  const seatM=new T.MeshPhongMaterial({color:0x232323,shininess:20,specular:0x222222});
-  const add=(geo,m)=>{const me=new T.Mesh(geo,m);g.add(me);return me;};
-  add(G.frame,steel);add(G.feet,black);add(G.front,body);add(G.rear,body);add(G.tank,body);add(G.seat,seatM);
-  add(G.racks,steel);add(G.bump,steel);add(G.muffler,chrome);
-  add(G.lamps,new T.MeshBasicMaterial({color:0xfff3b0}));add(G.tail,new T.MeshBasicMaterial({color:0xc0261e}));
-  const bars=new T.Group();bars.position.set(0,0.98,0.38);bars.rotation.x=-0.25;g.add(bars);
-  bars.add(new T.Mesh(G.bars,steel),new T.Mesh(G.grips,black));
-  const {wheels,pivots}=addWheels(g,0.34,0.3,0.56,0.62,-0.62);
+  const g=new T.Group(),G=VTT_GEO,M=vehMats(0x2f5c33),R=VTT_R;
+  addParts(g,G.body,M);
+  const bars=new T.Group();bars.position.set(0,0.98,0.38);bars.rotation.x=-0.25;g.add(bars);addParts(bars,G.bars,M);
+  const wheels=[],pivots=[];
+  [[0.58,0.62],[-0.58,0.62],[0.58,-0.62],[-0.58,-0.62]].forEach(([x,z])=>{
+    const w=new T.Group(),face=new T.Group();if(x<0)face.rotation.y=Math.PI;w.add(face);addParts(face,G.wheel,M);
+    if(z>0){const pv=new T.Group();pv.position.set(x,R,z);pv.add(w);g.add(pv);pivots.push(pv);}else{w.position.set(x,R,z);g.add(w);}
+    wheels.push(w);
+  });
   shadows(g);addSilhouette(g);
   return {g,wheels,pivots,bars};
-}
-function addWheels(g,wr,ww,wx,zf,zr){
-  const W=wheelGeo(wr,ww),tire=mat(0x1b1b1b),hub=new T.MeshPhongMaterial({color:0x8a8e92,shininess:50,specular:0x555555});
-  const wheels=[],pivots=[];
-  const mk=()=>{const w=new T.Group();w.add(new T.Mesh(W.tread,tire));w.add(new T.Mesh(W.rim,hub));return w;};
-  [[wx,zf],[-wx,zf]].forEach(([x,z])=>{const pv=new T.Group();pv.position.set(x,wr,z);const w=mk();pv.add(w);g.add(pv);pivots.push(pv);wheels.push(w);});
-  [[wx,zr],[-wx,zr]].forEach(([x,z])=>{const w=mk();w.position.set(x,wr,z);g.add(w);wheels.push(w);});
-  return {wheels,pivots};
 }
 /* Pick-up : bas de caisse avec passages de roue, capot bombé, cabine ouverte aux montants inclinés, vitres,
    boîte nervurée, calandre, phares, rétroviseurs, marchepieds, pare-chocs et attache-remorque. L'avant est vers +z. */
@@ -94,7 +155,8 @@ function softNormals(g){
   for(let k=0;k<n;k++){const me=face[k/3|0].u;sum.set(0,0,0);at.get(keys[k]).forEach(o=>{if(o.u.dot(me)>0.766)sum.add(o.f);});sum.normalize().toArray(nor,k*3);}
   g.setAttribute('normal',new T.BufferAttribute(nor,3));return g;
 }
-const PICKUP_GEO=(()=>{
+// Outils de modelage : on ajoute des pièces par matériau, done() les fusionne
+function shaper(){
   const parts={},V=(z,y)=>new T.Vector2(z,y);
   const add=(m,g)=>{(parts[m]=parts[m]||[]).push(g.index?g.toNonIndexed():g);return g;};
   // Profil [[z,y]…] étiré de x0 à x1, arêtes biseautées vers l'intérieur; taper : le haut de la cabine rentre
@@ -116,6 +178,24 @@ const PICKUP_GEO=(()=>{
     add(m,g.translate(x,y,z));
   }
   const arc=(zc,yc,r,a0,a1,n)=>Array.from({length:(n||16)+1},(_,i)=>{const a=a0+(a1-a0)*i/(n||16);return [zc+r*Math.cos(a),yc+r*Math.sin(a)];});
+  const lathe=(m,pts,seg)=>add(m,new T.LatheGeometry(pts.map(([x,r])=>new T.Vector2(r,x)),seg||28).rotateZ(-Math.PI/2));
+  // Bloc en éventail autour de l'essieu : crampons et rayons (skew : décalage d'un bout à l'autre)
+  function spoke(m,ang,half,r0,r1,x0,x1,skew){
+    const g=new T.BoxGeometry(1,1,1),p=g.attributes.position;
+    for(let i=0;i<p.count;i++){const far=p.getX(i)>0,r=p.getY(i)>0?r1:r0,t=ang+(p.getZ(i)>0?half:-half)/r+(far?skew||0:0);p.setXYZ(i,far?x1:x0,r*Math.cos(t),r*Math.sin(t));}
+    add(m,g);
+  }
+  // Tube droit entre deux points [x,y,z]
+  function bar(m,p,q,r,seg){
+    const a=new T.Vector3(...p),d=new T.Vector3(...q).sub(a),g=new T.CylinderGeometry(r,r,d.length(),seg||8);
+    g.applyMatrix4(new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),d.clone().normalize())));
+    add(m,g.translate(a.x+d.x/2,a.y+d.y/2,a.z+d.z/2));
+  }
+  const done=()=>{const out={};for(const k in parts)out[k]=softNormals(mergeGeos(parts[k]));return out;};
+  return {add,prism,box,rod,bar,arc,lathe,spoke,done};
+}
+const PICKUP_GEO=(()=>{
+  const {add,prism,box,rod,arc,lathe,spoke,done}=shaper();
   const A=Math.asin((0.60-0.42)/0.54);
   /* ---- Avant : ailes, portes, capot ---- */
   prism('paint',[[-0.68,0.60],...arc(1.6,0.42,0.54,Math.PI-A,A),[2.50,0.60],[2.66,0.72],[2.68,1.20],[2.60,1.31],[2.30,1.36],[1.16,1.40],[-0.68,1.40]],-0.95,0.95,0.065);
@@ -207,13 +287,6 @@ const PICKUP_GEO=(()=>{
   rod('trim',-0.68,0.50,-2.30,0.055,0.9,'z');rod('chrome',-0.68,0.50,-2.76,0.065,0.12,'z');
   box('trim',0.975,1.18,-0.95,0.012,0.17,0.17,0.005);   // trappe à essence
   /* ---- Roue (axe x, face extérieure vers +x) ---- */
-  const lathe=(m,pts)=>add(m,new T.LatheGeometry(pts.map(([x,r])=>new T.Vector2(r,x)),28).rotateZ(-Math.PI/2));
-  // Bloc en éventail autour de l'essieu : crampons et rayons (skew : décalage d'un bout à l'autre)
-  function spoke(m,ang,half,r0,r1,x0,x1,skew){
-    const g=new T.BoxGeometry(1,1,1),p=g.attributes.position;
-    for(let i=0;i<p.count;i++){const far=p.getX(i)>0,r=p.getY(i)>0?r1:r0,t=ang+(p.getZ(i)>0?half:-half)/r+(far?skew||0:0);p.setXYZ(i,far?x1:x0,r*Math.cos(t),r*Math.sin(t));}
-    add(m,g);
-  }
   lathe('w_tire',[[-0.13,0.26],[-0.16,0.30],[-0.158,0.37],[-0.12,0.398],[0.12,0.398],[0.158,0.37],[0.16,0.30],[0.13,0.26]]);
   for(let i=0;i<22;i++){const a=i/22*Math.PI*2;spoke('w_tire',a,0.036,0.392,0.42,-0.135,-0.012,0.09);spoke('w_tire',a+Math.PI/22,0.036,0.392,0.42,0.012,0.135,-0.09);}
   lathe('w_rim',[[0.09,0.272],[0.148,0.272],[0.158,0.255],[0.135,0.235],[0.07,0.228]]);
@@ -222,8 +295,7 @@ const PICKUP_GEO=(()=>{
   for(let i=0;i<6;i++){const a=i/6*Math.PI*2;[-0.032,0.032].forEach(d=>spoke('w_rim',a+d,0.019,0.07,0.236,0.095,0.132));}
   rod('w_rim',0.115,0,0,0.09,0.06,'x',20);rod('w_dark',0.152,0,0,0.04,0.025,'x',16);
   for(let i=0;i<6;i++){const a=(i+0.5)/6*Math.PI*2;rod('w_rim',0.148,0.064*Math.cos(a),0.064*Math.sin(a),0.011,0.018,'x',8);}
-  const out={};for(const k in parts)out[k]=softNormals(mergeGeos(parts[k]));
-  return out;
+  return done();
 })();
 function makePickup(){
   const g=new T.Group(),G=PICKUP_GEO;
@@ -388,7 +460,7 @@ function makeSkidder(){
   return m;
 }
 const SPECS={
-  vtt:{name:'VTT',build:makeVTT,hitch:1.15,wb:1.25,wr:0.34,maxF:9,maxR:3.5,acc:6.5,mudLoss:0.6,steer:0.55,hl:0.8,hw:0.55,
+  vtt:{name:'VTT',build:makeVTT,arm:0.76,hitch:1.15,wb:1.25,wr:0.37,maxF:9,maxR:3.5,acc:6.5,mudLoss:0.6,steer:0.55,hl:0.8,hw:0.55,
        cols:[[0.55,0.68],[-0.55,0.68]],enterR:2.6,ride:true,seat:[0,0.15,-0.3],hide:false,eye:[0,1.8,-0.28],side:1.4,cam:[7.5,3.0],arrowY:2.7},
   pickup:{name:'Pick-up',build:makePickup,hitch:2.85,wb:3.2,wr:0.42,maxF:16,maxR:4,acc:5.5,mudLoss:0.75,steer:0.6,hl:1.6,hw:0.85,
        cols:[[1.8,1.0],[0.6,1.05],[-0.6,1.05],[-1.8,1.0]],enterR:3.2,seat:[0.45,0.3,0.2],pass:[-0.45,0.3,0.2],passEye:[-0.45,1.78,0.25],hide:true,eye:[0.45,1.78,0.25],side:1.9,cam:[11,4.2],arrowY:3.6,bedCap:8},

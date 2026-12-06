@@ -1,36 +1,81 @@
 /* Motocross : penche dans les virages comme une vraie, le pilote pose le pied à terre à l'arrêt
    et garde les pieds sur les marchepieds en roulant. Garée sans pilote, elle repose sur sa béquille. */
+const MOTO_GEO=(()=>{
+  const R=0.34,S=shaper(),{add,prism,box,rod,bar,arc,done}=S;
+  // Cadre
+  [1,-1].forEach(s=>{
+    bar('steel',[s*0.04,0.84,0.40],[s*0.07,0.36,0.22],0.024);bar('steel',[s*0.07,0.36,0.22],[s*0.09,0.30,-0.12],0.024);
+    bar('steel',[s*0.04,0.84,0.40],[s*0.08,0.80,-0.10],0.026);bar('steel',[s*0.09,0.30,-0.12],[s*0.08,0.80,-0.10],0.024);
+    bar('steel',[s*0.08,0.80,-0.10],[s*0.07,0.87,-0.72],0.017);bar('steel',[s*0.09,0.46,-0.16],[s*0.07,0.84,-0.56],0.016);
+    prism('chrome',[[-0.72,0.32],[-0.70,0.38],[-0.14,0.45],[-0.10,0.36]],s*0.085,s*0.12,0.01);       // bras oscillant
+    box('steel',s*0.19,0.31,-0.02,0.15,0.025,0.065,0.007);                                            // marchepieds
+    [0,1,2].forEach(k=>box('chrome',s*(0.14+k*0.05),0.327,-0.02,0.016,0.012,0.07,0.003));
+  });
+  // Moteur : carters, cylindre à ailettes, plaque de protection
+  box('engine',0,0.42,0.04,0.20,0.20,0.32,0.06);rod('engine',0,0.40,0.00,0.105,0.27,'x',20);rod('chrome',0,0.40,0.00,0.05,0.29,'x',14);
+  bar('engine',[0,0.48,0.10],[0,0.66,0.17],0.065,12);
+  for(let k=0;k<5;k++){const y=0.52+k*0.032;add('chrome',new T.BoxGeometry(0.17,0.008,0.16).rotateX(0.36).translate(0,y,0.115+k*0.012));}
+  prism('trim',[[-0.10,0.28],[0.22,0.30],[0.30,0.42],[0.26,0.43],[0.19,0.33],[-0.10,0.31]],-0.10,0.10,0.008);
+  // Amortisseur arrière, chaîne et pignons
+  bar('chrome',[0,0.76,-0.16],[0,0.43,-0.30],0.017);
+  for(let k=0;k<6;k++){const t=0.15+k*0.13;add('spring',new T.TorusGeometry(0.038,0.009,5,12).rotateX(Math.PI/2-0.4).translate(0,0.76-0.33*t,-0.16-0.14*t));}
+  rod('steel',-0.125,0.37,-0.08,0.05,0.016,'x',14);rod('steel',-0.095,0.34,-0.70,0.095,0.012,'x',20);
+  bar('seam',[-0.115,0.42,-0.08],[-0.10,0.435,-0.70],0.009,5);bar('seam',[-0.115,0.32,-0.08],[-0.10,0.248,-0.70],0.009,5);
+  // Échappement et silencieux
+  const pipe=new T.CatmullRomCurve3([[0.07,0.60,0.20],[0.13,0.52,0.30],[0.16,0.40,0.20],[0.17,0.52,-0.08],[0.16,0.70,-0.28],[0.16,0.76,-0.46]].map(p=>new T.Vector3(...p)));
+  add('chrome',new T.TubeGeometry(pipe,28,0.03,8,false));
+  bar('engine',[0.165,0.76,-0.46],[0.17,0.83,-0.86],0.058,14);bar('trim',[0.17,0.828,-0.85],[0.171,0.836,-0.89],0.062,14);
+  // Réservoir, ouïes pointues, selle longue
+  prism('paint',[[0.02,0.78],[0.36,0.76],[0.42,0.88],[0.30,0.98],[0.14,0.975],[0.02,0.92]],-0.12,0.12,0.055);
+  rod('trim',0,0.99,0.24,0.032,0.03,'y',12);
+  [1,-1].forEach(s=>{
+    prism('paint',[[0.00,0.72],[0.30,0.58],[0.50,0.76],[0.46,0.93],[0.24,0.94],[0.02,0.87]],s*0.115,s*0.175,0.02);
+    prism('white',[[0.13,0.73],[0.29,0.65],[0.42,0.78],[0.39,0.86],[0.22,0.85]],s*0.17,s*0.184,0.004);
+    prism('white',[[-0.64,0.74],[-0.30,0.66],[-0.16,0.74],[-0.20,0.87],[-0.62,0.89]],s*0.095,s*0.128,0.01);   // plaques latérales
+  });
+  prism('seat',[[-0.68,0.89],[0.06,0.89],[0.16,0.975],[0.10,0.99],[-0.10,0.955],[-0.50,0.955],[-0.70,0.945]],-0.095,0.095,0.04);
+  // Garde-boue arrière relevé, feu
+  prism('paint',[[-0.52,0.86],[-0.70,0.885],[-0.98,0.945],[-1.16,0.945],[-1.15,0.92],[-0.96,0.90],[-0.68,0.82],[-0.52,0.80]],-0.115,0.115,0.012);
+  box('trim',0,0.885,-1.10,0.12,0.05,0.07,0.012);box('tail',0,0.885,-1.14,0.09,0.035,0.016,0.005);
+  const body=done();
+  // Direction (bâtie dans le repère de la moto, puis ramenée dans celui du guidon)
+  const B=shaper();
+  [1,-1].forEach(s=>{
+    const top=[s*0.09,0.98,0.34],mid=[s*0.09,0.66,0.55],low=[s*0.09,R,0.74];
+    B.bar('gold',top,mid,0.036,12);B.bar('chrome',mid,low,0.025,10);B.box('trim',s*0.096,0.50,0.668,0.05,0.30,0.035,0.012);
+    B.rod('steel',s*0.085,R,0.74,0.032,0.05,'x',10);
+    B.bar('steel',[s*0.03,1.00,0.31],[s*0.05,1.045,0.28],0.017);B.bar('steel',[s*0.05,1.045,0.28],[s*0.37,1.04,0.25],0.015);
+    B.rod('seam',s*0.32,1.04,0.254,0.025,0.12,'x',10);B.bar('chrome',[s*0.22,1.045,0.30],[s*0.35,1.035,0.31],0.007);
+    B.box('paint',s*0.33,1.04,0.335,0.15,0.075,0.03,0.012);
+  });
+  B.box('trim',0,0.955,0.355,0.24,0.04,0.09,0.012);B.box('trim',0,0.82,0.45,0.24,0.04,0.09,0.012);
+  B.bar('steel',[-0.12,1.075,0.265],[0.12,1.075,0.265],0.012);B.rod('paint',0,1.075,0.265,0.028,0.13,'x',10);
+  B.prism('white',[[0.44,0.83],[0.49,0.82],[0.43,1.02],[0.38,1.01]],-0.12,0.12,0.018);
+  B.rod('lamp',0,0.925,0.465,0.05,0.025,'z',16);
+  B.prism('paint',[...B.arc(0.74,R,0.45,0.62,2.05,12),...B.arc(0.74,R,0.425,2.05,0.62,12)],-0.085,0.085,0.008);   // garde-boue avant
+  B.prism('paint',[[1.09,0.60],[1.20,0.57],[1.19,0.595],[1.09,0.64]],-0.07,0.07,0.006);
+  const bars=B.done();for(const k in bars)bars[k].translate(0,-0.6,-0.5).rotateX(0.42);
+  // Roues : étroites, à rayons fins, disque de frein
+  const W=shaper(),h=0.06;
+  W.lathe('tire',[[-h*0.6,0.255],[-h,0.28],[-h*0.85,0.305],[-h*0.5,0.318],[h*0.5,0.318],[h*0.85,0.305],[h,0.28],[h*0.6,0.255]],28);
+  for(let i=0;i<24;i++){const a=i/24*Math.PI*2;W.spoke('tire',a,0.017,0.310,R,-0.034,0.034);W.spoke('tire',a+Math.PI/24,0.012,0.295,0.330,-0.062,-0.036);W.spoke('tire',a+Math.PI/24,0.012,0.295,0.330,0.036,0.062);}
+  W.lathe('rim',[[-0.03,0.262],[-0.036,0.246],[-0.022,0.232],[0.022,0.232],[0.036,0.246],[0.03,0.262]],28);
+  for(let i=0;i<18;i++){const a=i/18*Math.PI*2,s=i%2?1:-1,b=a+s*0.55;W.bar('chrome',[s*0.045,0.045*Math.cos(b),0.045*Math.sin(b)],[s*0.008,0.236*Math.cos(a),0.236*Math.sin(a)],0.0045,4);}
+  W.rod('engine',0,0,0,0.052,0.11,'x',14);W.rod('chrome',0,0,0,0.018,0.17,'x',8);
+  W.lathe('steel',[[0.05,0.06],[0.05,0.125],[0.058,0.125],[0.058,0.06]],20);
+  return {body,bars,wheel:W.done()};
+})();
 function makeMoto(){
-  const g=new T.Group(),red=new T.MeshPhongMaterial({color:0xc8322b,shininess:60,specular:0x553333}),white=new T.MeshPhongMaterial({color:0xf1f1ee,shininess:50,specular:0x444444}),
-        black=mat(0x1c1c1c),steel=new T.MeshPhongMaterial({color:0x2e3134,shininess:40,specular:0x444444}),chrome=new T.MeshPhongMaterial({color:0xb8bcc0,shininess:90,specular:0x888888}),
-        gold=new T.MeshPhongMaterial({color:0xc9a23a,shininess:70,specular:0x776633}),tire=mat(0x1b1b1b),hub=new T.MeshPhongMaterial({color:0x8a8e92,shininess:50});
-  const R=0.34,ZF=0.74,ZR=-0.7;
-  // Cadre, moteur, bras oscillant, échappement, marchepieds
-  g.add(new T.Mesh(mergeGeos([new T.BoxGeometry(0.06,0.06,0.9).rotateX(0.5).translate(0,0.72,0.2),new T.BoxGeometry(0.06,0.06,0.75).rotateX(-0.25).translate(0,0.55,-0.12),
-    new T.BoxGeometry(0.05,0.05,0.62).rotateX(-0.12).translate(0.1,0.4,-0.42),new T.BoxGeometry(0.05,0.05,0.62).rotateX(-0.12).translate(-0.1,0.4,-0.42),
-    new T.BoxGeometry(0.34,0.04,0.06).translate(0,0.32,-0.02)]),steel));
-  g.add(new T.Mesh(mergeGeos([new T.BoxGeometry(0.22,0.26,0.32).translate(0,0.42,0.06),new T.CylinderGeometry(0.07,0.07,0.24,10).rotateX(0.5).translate(0,0.6,0.15)]),mat(0x3c3f43)));
-  g.add(new T.Mesh(mergeGeos([new T.BoxGeometry(0.2,0.025,0.05).translate(0.2,0.32,-0.02),new T.BoxGeometry(0.2,0.025,0.05).translate(-0.2,0.32,-0.02)]),chrome));   // marchepieds
-  g.add(new T.Mesh(mergeGeos([new T.CylinderGeometry(0.035,0.035,0.55,8).rotateX(Math.PI/2-0.35).translate(0.15,0.66,-0.32),new T.CylinderGeometry(0.05,0.045,0.3,10).rotateX(Math.PI/2-0.2).translate(0.16,0.8,-0.68)]),chrome));
-  // Réservoir, ouïes, selle longue, garde-boue relevés, plaque numéro
-  g.add(new T.Mesh(mergeGeos([new T.BoxGeometry(0.3,0.2,0.42).translate(0,0.86,0.22),new T.BoxGeometry(0.04,0.2,0.36).rotateY(0.12).translate(0.17,0.78,0.3),new T.BoxGeometry(0.04,0.2,0.36).rotateY(-0.12).translate(-0.17,0.78,0.3)]),red));
-  g.add(new T.Mesh(new T.BoxGeometry(0.24,0.08,0.86).translate(0,0.92,-0.25),black));
-  g.add(new T.Mesh(mergeGeos([new T.BoxGeometry(0.26,0.12,0.5).rotateX(-0.12).translate(0,0.84,-0.58),new T.BoxGeometry(0.2,0.03,0.5).rotateX(-0.25).translate(0,0.86,-0.98)]),white));
-  g.add(new T.Mesh(new T.BoxGeometry(0.14,0.06,0.06).translate(0,0.8,-1.18),new T.MeshBasicMaterial({color:0xc0261e})));
+  const g=new T.Group(),G=MOTO_GEO,M=vehMats(0xc8322b),R=0.34,ZF=0.74,ZR=-0.7;
+  addParts(g,G.body,M);
   // Direction : fourche, garde-boue avant, plaque, guidon
-  const bars=new T.Group();bars.position.set(0,0.6,0.5);bars.rotation.x=-0.42;g.add(bars);
-  bars.add(new T.Mesh(mergeGeos([new T.CylinderGeometry(0.035,0.035,0.75,8).translate(0.09,0,0),new T.CylinderGeometry(0.035,0.035,0.75,8).translate(-0.09,0,0)]),gold));
-  bars.add(new T.Mesh(mergeGeos([new T.BoxGeometry(0.2,0.04,0.12).translate(0,0.4,0),new T.CylinderGeometry(0.02,0.02,0.72,8).rotateZ(Math.PI/2).translate(0,0.5,-0.04)]),steel));
-  bars.add(new T.Mesh(mergeGeos([new T.CylinderGeometry(0.025,0.025,0.12,8).rotateZ(Math.PI/2).translate(0.32,0.5,-0.04),new T.CylinderGeometry(0.025,0.025,0.12,8).rotateZ(Math.PI/2).translate(-0.32,0.5,-0.04)]),black));
-  bars.add(new T.Mesh(mergeGeos([new T.BoxGeometry(0.26,0.22,0.03).translate(0,0.26,0.1),new T.BoxGeometry(0.14,0.025,0.5).rotateX(0.15).translate(0,0.1,0.22)]),white));
-  bars.add(new T.Mesh(new T.CircleGeometry(0.06,12).translate(0,0.27,0.118),new T.MeshBasicMaterial({color:0xfff3b0})));
-  // Roues à crampons (étroites), l'avant tourne avec la direction
-  const W=wheelGeo(R,0.12),wheels=[],pivots=[];
-  const mk=()=>{const w=new T.Group();w.add(new T.Mesh(W.tread,tire),new T.Mesh(W.rim,hub));return w;};
+  const bars=new T.Group();bars.position.set(0,0.6,0.5);bars.rotation.x=-0.42;g.add(bars);addParts(bars,G.bars,M);
+  // Roues à crampons, l'avant tourne avec la direction
+  const wheels=[],pivots=[],mk=()=>{const w=new T.Group();addParts(w,G.wheel,M);return w;};
   const pf=new T.Group();pf.position.set(0,R,ZF);const wf=mk();pf.add(wf);g.add(pf);pivots.push(pf);wheels.push(wf);
   const wr=mk();wr.position.set(0,R,ZR);g.add(wr);wheels.push(wr);
   // Béquille latérale (à gauche) : sortie quand la moto est garée
-  const stand=new T.Group();stand.position.set(0.12,0.34,-0.08);stand.add(new T.Mesh(new T.BoxGeometry(0.03,0.36,0.03).translate(0,-0.18,0),steel));g.add(stand);
+  const stand=new T.Group();stand.position.set(0.12,0.34,-0.08);stand.add(new T.Mesh(new T.BoxGeometry(0.03,0.36,0.03).translate(0,-0.18,0),M.steel));g.add(stand);
   shadows(g);addSilhouette(g);
   return {g,wheels,pivots,bars,stand};
 }

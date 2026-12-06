@@ -248,7 +248,7 @@ function updateAvatars(dt){
     if(a.sitOn){scene.add(f.g);a.sitOn=null;legPose(f,'stand');f.armL.rotation.set(0,0,0);f.armR.rotation.set(0,0,0);}
     if(v){
       if(a.inVeh!==v||a.inPass!==!!pv){v.mesh.g.add(f.g);f.g.position.set(...(pv?v.spec.pass:v.spec.seat));f.g.rotation.set(0,0,0);a.inVeh=v;a.inPass=!!pv;
-        legPose(f,v.spec.ride?'ride':v.spec.boat?'sit':'drive');f.armL.rotation.x=f.armR.rotation.x=-1.05;}
+        legPose(f,v.spec.ride?'ride':v.spec.boat?'sit':'drive');f.armL.rotation.x=f.armR.rotation.x=-(v.spec.arm||1.05);}
       f.g.visible=!v.spec.hide;a.l.position.set(v.x,H(v.x,v.z)+3,v.z);a.x=v.x;a.z=v.z;
       continue;
     }

@@ -24,7 +24,7 @@ function doEnter(){
     S.mode='vtt';P.target=null;marker.visible=false;
     V.mesh.g.add(player.g);player.g.position.set(...V.spec.seat);player.g.rotation.set(0,0,0);
     player.g.visible=!V.spec.hide&&camMode!=='fp';
-    legPose(player,V.spec.ride?'ride':V.spec.boat?'sit':'drive');player.armL.rotation.x=player.armR.rotation.x=-1.05;P.swing=0;updateToolVisual();
+    legPose(player,V.spec.ride?'ride':V.spec.boat?'sit':'drive');player.armL.rotation.x=player.armR.rotation.x=-(V.spec.arm||1.05);P.swing=0;updateToolVisual();
   }else{
     const sx=Math.cos(V.th),sz=-Math.sin(V.th);
     let spot=null;
