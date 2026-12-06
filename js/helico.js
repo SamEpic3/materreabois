@@ -27,11 +27,15 @@ const HELI_GEO=(()=>{
   box('seat',0,0.78,-0.7,1.4,0.1,0.5,0.03);box('seat',0,1.12,-0.98,1.4,0.7,0.1,0.03);
   bar('steel',[0.34,0.5,0.95],[0.34,1.1,0.85],0.025);rod('trim',0.34,1.12,0.85,0.045,0.12,'x',8);
   box('trim',0,1.35,1.5,1.3,0.06,0.35,0.01);
-  // Vitres
-  const gl=[];
-  gl.push(planeQuad([-0.5,0.95,1.75],[0.5,0.95,1.75],[0.8,1.5,1.2],[-0.8,1.5,1.2]).toNonIndexed());
-  [1,-1].forEach(s=>{gl.push(planeQuad([s*0.86,0.98,1.4],[s*0.88,0.98,-0.7],[s*0.8,1.88,-0.6],[s*0.8,1.85,1.2]).toNonIndexed());gl.push(planeQuad([s*0.55,1.5,1.95],[s*0.85,1.95,1.0],[s*0.8,1.86,1.2],[s*0.52,1.4,1.7]).toNonIndexed());});
-  gl.push(planeQuad([-0.8,1.5,1.2],[0.8,1.5,1.2],[0.8,1.95,0.95],[-0.8,1.95,0.95]).toNonIndexed());
+  // Vitres : même forme que la cabine, montants de la couleur de la caisse
+  const CAB=[[1.95,0.18,0.55,1.15],[1.7,0.52,0.42,1.55],[1.0,0.82,0.36,1.95],[0.0,0.88,0.34,2.05],[-1.0,0.8,0.4,2.0],[-1.9,0.55,0.55,1.75],[-2.5,0.26,0.95,1.5]];
+  const gl=[planeGlass(CAB,12,6,(x,y,z,yc,hh)=>{
+    if(z>1.85||z<-1.3||y<yc+0.12*hh)return false;
+    if(z>0.95&&y>yc+hh*0.78&&Math.abs(x)<0.25)return z>1.2;           // toit : seulement le dessus du nez est vitré
+    if(z<0.95&&y>yc+hh*0.8&&Math.abs(x)<0.45)return false;           // toit plein
+    if(Math.abs(x)>0.3&&(Math.abs(z-0.62)<0.09||Math.abs(z+0.32)<0.09))return false;   // montants
+    if(z<-0.32&&Math.abs(x)<0.3)return false;
+    return true;},1.016)];
   // Rotor principal : moyeu et deux pales
   const R=shaper();R.rod('steel',0,0,0,0.16,0.18,'y',10);
   R.prism('prop',[[-0.14,-0.02],[0.14,-0.02],[0.1,0.02],[-0.1,0.02]],0.1,4.7,0.004);
@@ -39,11 +43,11 @@ const HELI_GEO=(()=>{
   const rotor=R.done();
   // Rotor de queue
   const Q=shaper();Q.rod('steel',0,0,0,0.07,0.1,'x',8);Q.prism('prop',[[-0.05,0.0],[0.05,0.0],[0.05,0.75],[-0.05,0.75]],-0.015,0.015,0.003);Q.prism('prop',[[-0.05,-0.75],[0.05,-0.75],[0.05,0.0],[-0.05,0.0]],-0.015,0.015,0.003);
-  return {body:S.done(),glass:mergeGeos(gl),rotor,tail:Q.done()};
+  return {body:S.done(),glass:gl[0],rotor,tail:Q.done()};
 })();
 function makeHelico(){
   const g=new T.Group(),G=HELI_GEO,M=vehMats(0xc4301f);
-  M.glass=new T.MeshPhongMaterial({color:0x9ec9de,transparent:true,opacity:0.36,shininess:100,specular:0xffffff,side:T.DoubleSide,depthWrite:false});
+  M.glass=new T.MeshPhongMaterial({color:0x2f566e,transparent:true,opacity:0.62,shininess:120,specular:0xffffff,side:T.DoubleSide,depthWrite:false});
   M.prop=new T.MeshPhongMaterial({color:0x26221e,shininess:25,side:T.DoubleSide});
   M.white=new T.MeshPhongMaterial({color:0xf0eee6,shininess:45,specular:0x444444,side:T.DoubleSide});
   addParts(g,G.body,M);

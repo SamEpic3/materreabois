@@ -15,6 +15,19 @@ function planeLoft(secs,n){
   cap(R[0],true);cap(R[R.length-1],false);
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.computeVertexNormals();return g;
 }
+// Vitrage qui épouse le fuselage : mêmes sections, re-découpées finement, légèrement gonflées; keep(x,y,z,yc,hh) choisit les carreaux
+function planeGlass(secs,n,sub,keep,grow){
+  const R=[];for(let k=0;k<secs.length-1;k++)for(let j=0;j<sub;j++){const t=j/sub,a=secs[k],b=secs[k+1];R.push(a.map((v,i)=>v+(b[i]-v)*t));}
+  R.push(secs[secs.length-1]);
+  const ring=([z,hw,yb,yt])=>{const yc=(yb+yt)/2,hh=(yt-yb)/2,a=[];
+    for(let i=0;i<n;i++){const t=i/n*Math.PI*2,c=Math.cos(t),s=Math.sin(t);a.push([hw*Math.sign(c)*Math.pow(Math.abs(c),0.75)*grow,yc+hh*Math.sign(s)*Math.pow(Math.abs(s),0.75)*grow,z,yc,hh]);}return a;};
+  const Q=R.map(ring),pos=[];
+  for(let k=0;k<Q.length-1;k++)for(let i=0;i<n;i++){const j=(i+1)%n,a=Q[k][i],b=Q[k][j],c=Q[k+1][j],d=Q[k+1][i];
+    const cx=(a[0]+b[0]+c[0]+d[0])/4,cy=(a[1]+b[1]+c[1]+d[1])/4,cz=(a[2]+b[2]+c[2]+d[2])/4;
+    if(!keep(cx,cy,cz,(a[3]+c[3])/2,(a[4]+c[4])/2))continue;
+    pos.push(a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2],a[0],a[1],a[2],c[0],c[1],c[2],d[0],d[1],d[2]);}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.computeVertexNormals();return g;
+}
 function planeQuad(a,b,c,d){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([...a,...b,...c,...a,...c,...d],3));g.computeVertexNormals();return g;}
 
 const AVION_GEO=(()=>{
@@ -30,11 +43,13 @@ const AVION_GEO=(()=>{
     box('paint',s*0.45,2.29,-0.2,0.05,0.05,1.55,0.01);
   });
   prism('paint',[[0.6,2.26],[-1.05,2.24],[-1.12,2.31],[0.6,2.34]],-0.46,0.46,0.02);
-  const glass=[];
-  glass.push(planeQuad([-0.43,1.66,0.95],[0.43,1.66,0.95],[0.41,2.3,0.55],[-0.41,2.3,0.55]));
-  [1,-1].forEach(s=>{glass.push(planeQuad([s*0.5,1.67,0.9],[s*0.5,1.67,-1.0],[s*0.42,2.27,-0.95],[s*0.43,2.29,0.55]));});
-  glass.push(planeQuad([-0.4,1.64,-1.05],[0.4,1.64,-1.05],[0.38,2.25,-0.95],[-0.38,2.25,-0.95]));
-  const gl=mergeGeos(glass.map(g=>g.toNonIndexed()));
+  // Verrière : sections qui suivent les montants, re-découpées finement; on garde le dessus de la ligne de ceinture
+  const CAN=[[1.0,0.46,1.4,2.0],[0.55,0.45,1.4,2.34],[-0.2,0.49,1.4,2.34],[-1.0,0.43,1.4,2.3],[-1.1,0.4,1.4,2.2]];
+  const gl=planeGlass(CAN,12,5,(x,y,z)=>{
+    if(y<1.74)return false;
+    if(Math.abs(x)>0.3&&Math.abs(z+0.2)<0.05)return false;   // montant central
+    if(y>2.28&&Math.abs(x)<0.3)return false;                  // toit plein
+    return true;},1.012);
   // Siège et manche
   box('seat',0,0.78,-0.05,0.55,0.12,0.55,0.03);box('seat',0,1.15,-0.34,0.5,0.7,0.1,0.03);
   bar('steel',[0,0.62,0.55],[0,1.15,0.5],0.025);rod('trim',0,1.17,0.5,0.045,0.12,'x',8);
@@ -80,7 +95,7 @@ const AVION_GEO=(()=>{
 })();
 function makeAvion(){
   const g=new T.Group(),G=AVION_GEO,M=vehMats(0xe5b422);
-  M.glass=new T.MeshPhongMaterial({color:0x9ec9de,transparent:true,opacity:0.38,shininess:100,specular:0xffffff,side:T.DoubleSide,depthWrite:false});
+  M.glass=new T.MeshPhongMaterial({color:0x2f566e,transparent:true,opacity:0.62,shininess:120,specular:0xffffff,side:T.DoubleSide,depthWrite:false});
   M.prop=new T.MeshPhongMaterial({color:0x2c2118,shininess:25,side:T.DoubleSide});
   M.white=new T.MeshPhongMaterial({color:0xf0eee6,shininess:45,specular:0x444444,side:T.DoubleSide});
   M.tire=new T.MeshPhongMaterial({color:0x1b1b1b,shininess:4,specular:0x111111});
