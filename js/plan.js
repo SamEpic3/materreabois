@@ -3,7 +3,9 @@
    Pour ajouter une terre ou un lieu plus tard, on ajoute une entrée ici; le reste du jeu s'en sert. */
 
 // Tout le territoire
-const WB={x0:-200,x1:200,z0:-265,z1:265};
+const WB={x0:-200,x1:420,z0:-265,z1:265};
+// Le territoire d'origine (la forêt de départ, les roches et les sauvegardes en dépendent : on n'y touche pas)
+const WB0={x0:-200,x1:200,z0:-265,z1:265};
 
 // Ta terre au centre, le camp au fond du rang
 const MAIN_LAND={x0:-80,x1:80,z0:-115,z1:125};
@@ -46,9 +48,21 @@ const PATHS=[
   {id:'lac',kind:'sentier',w:3,pts:[[10,-132],[26,-148],[38,-164],[DOCK_X,-178]]},
   {id:'tourlac',kind:'sentier',w:3,pts:(()=>{const a=[];for(let k=0;k<=24;k++){const an=(-12+k*12)*Math.PI/180;a.push([LAKE.x+Math.cos(an)*LAKE.rx*1.45,LAKE.z+Math.sin(an)*LAKE.rz*1.45]);}return a;})()},
   {id:'quai',kind:'sentier',w:3,pts:[[DOCK_X,-182],[60,-182]]},
+  {id:'aero',kind:'route',w:7,flat:true,pts:[[200,ROUTE_Z-2],[214,ROUTE_Z-2],[227,ROUTE_Z-6],[238,ROUTE_Z-12],[246,236]]},   // vers l'aéroport (plat : voir monde.js)
   {id:'montagne',kind:'sentier',w:3,pts:[[10,-132],[-14,-146],[-40,-157]],climb:true}   // monde.js prolonge ce sentier jusqu'au sommet (lacets à pente douce)
 ];
 
+// L'aéroport, à l'est, au bout de la route asphaltée. Tout y est plat (niveau de la route à x=200).
+const AERO={
+  pad:{x0:226,x1:398,z0:192,z1:244,skirt:22},          // terrain aplani
+  runway:{x0:228,x1:392,z0:198.5,z1:211.5},            // la piste (est-ouest), 164 m
+  apron:{x0:230,x1:292,z0:211.5,z1:240},               // l'aire de stationnement
+  hangar:{x:274,z:233,w:15,d:11},                      // ouvert vers le nord (la piste)
+  kiosk:{x:262,z:238},                                 // la guérite : acheter un avion
+  sock:{x:240,z:195},                                  // manche à air
+  spots:[[248,220,Math.PI/2],[248,229,Math.PI/2],[262,219,Math.PI/2]],   // places de stationnement [x,z,cap]
+  clear:{x0:200,x1:420,z0:186,z1:224}                  // pas d'arbres dans le couloir de la piste
+};
 function inRect(x,z,r){return x>=r.x0&&x<=r.x1&&z>=r.z0&&z<=r.z1;}
 // À qui est ce point : 'main' (ta terre), une clé de LANDS, un lot réservé, 'village' ou 'pub' (public)
 function landAt(x,z){

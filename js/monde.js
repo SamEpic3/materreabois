@@ -87,6 +87,7 @@ function H(x,z){
     if(d<D.skirt)h=lerp(h,VIL_H,smoothstep(D.skirt,0,d));}   // aire de livraison aplanie
   h-=0.18*mudAt(x,z);
   if(ROAD_T)h=roadLevel(x,z,h);
+  if(AIR_H!==null){const D=AERO.pad,d=Math.hypot(Math.max(D.x0-x,0,x-D.x1),Math.max(D.z0-z,0,z-D.z1));if(d<D.skirt)h=lerp(h,AIR_H,smoothstep(D.skirt,0,d));}   // l'aéroport est plat
   if(nearLake(x,z)){const e=lakeE(x,z);if(e<2.0){h=lerp(h,LAKE_Y+0.35,smoothstep(2.0,1.1,e));h-=3.2*smoothstep(1.0,0.5,e);}}
   if(nearRiver(x,z)){const ri=riverInfo(x,z);if(ri.d<11){const ys=riverY(ri.s),le=lakeE(x,z),out=smoothstep(0.95,1.3,le);
     const hr=lerp(h,ys+0.45,smoothstep(11,3.4,ri.d)*out)-1.5*smoothstep(2.9,0.9,ri.d);
@@ -94,7 +95,7 @@ function H(x,z){
   return h;
 }
 /* Routes : un profil en long adouci (pente max, pas de bosses) et plat d'un bord à l'autre */
-let ROAD_T=null;
+let ROAD_T=null,AIR_H=null;
 function roadLevel(x,z,h){
   for(const R of ROAD_T){if(x<R.bb.x0||x>R.bb.x1||z<R.bb.z0||z>R.bb.z1)continue;
     let best=1e9,hy=0;for(const s of R.segs){const dx=s[2]-s[0],dz=s[3]-s[1],l2=dx*dx+dz*dz;let u=((x-s[0])*dx+(z-s[1])*dz)/l2;u=u<0?0:u>1?1:u;
@@ -103,7 +104,7 @@ function roadLevel(x,z,h){
   return h;
 }
 ROAD_T=(()=>{const out=[];
-  PATHS.filter(P=>P.kind!=='sentier'&&P.id!=='rue').forEach(P=>{
+  PATHS.filter(P=>P.kind!=='sentier'&&P.id!=='rue'&&!P.flat).forEach(P=>{
     const pts=[];for(let i=0;i<P.pts.length-1;i++){const [ax,az]=P.pts[i],[bx,bz]=P.pts[i+1],n=Math.ceil(Math.hypot(bx-ax,bz-az)/2);for(let k=0;k<n;k++)pts.push([lerp(ax,bx,k/n),lerp(az,bz,k/n)]);}
     pts.push(P.pts[P.pts.length-1]);
     const route=P.kind==='route',W=route?14:6,MG=(route?0.05:0.09)*2;   // fenêtre de lissage (échantillons de 2 m) et pente max par échantillon
@@ -121,6 +122,7 @@ ROAD_T=(()=>{const out=[];
     const xs=pts.map(p=>p[0]),zs=pts.map(p=>p[1]),m=P.w/2+12;
     out.push({segs,hw:P.w/2,sh:route?9:5,bb:{x0:Math.min(...xs)-m,x1:Math.max(...xs)+m,z0:Math.min(...zs)-m,z1:Math.max(...zs)+m}});
   });return out;})();
+AIR_H=H(200,ROUTE_Z-2);   // niveau de l'aéroport : celui de la route à l'endroit où elle quitte l'ancien territoire
 // Profondeur d'eau (négatif : pas d'eau)
 function waterDepth(x,z){if(nearLake(x,z)&&lakeE(x,z)<1.15)return LAKE_Y-H(x,z);if(nearRiver(x,z)){const ri=riverInfo(x,z);if(ri.d<3)return riverY(ri.s)-H(x,z);}return -1;}
 // Le quai : on y marche au-dessus de l'eau
@@ -785,8 +787,8 @@ const FOREST=[
   {id:'coupe',r:LANDS.coupe,n:600,seed:603,gap:2.6,s:[1.0,1.55],types:[['epinette',0.48],['sapin',0.32],['bouleau',0.12],['erable',0.08]]},
   {id:'sudouest',r:RESERVED[1],n:160,seed:604,gap:2.6,s:[0.7,1.1],types:[['erable',0.45],['bouleau',0.25],['sapin',0.15],['epinette',0.15]]},
   {id:'sudest',r:RESERVED[2],n:160,seed:605,gap:2.6,s:[0.7,1.1],types:[['epinette',0.4],['sapin',0.3],['bouleau',0.2],['erable',0.1]]},
-  {id:'nord',r:{x0:WB.x0,x1:WB.x1,z0:WB.z0,z1:MAIN_LAND.z0},n:650,seed:606,gap:2.5,s:[0.8,1.3],mix:'nord'},
-  {id:'sud',r:{x0:WB.x0,x1:WB.x1,z0:190,z1:WB.z1},n:90,seed:607,gap:2.6,s:[0.8,1.2],types:[['erable',0.35],['bouleau',0.25],['epinette',0.2],['sapin',0.2]]}
+  {id:'nord',r:{x0:WB0.x0,x1:WB0.x1,z0:WB0.z0,z1:MAIN_LAND.z0},n:650,seed:606,gap:2.5,s:[0.8,1.3],mix:'nord'},
+  {id:'sud',r:{x0:WB0.x0,x1:WB0.x1,z0:190,z1:WB0.z1},n:90,seed:607,gap:2.6,s:[0.8,1.2],types:[['erable',0.35],['bouleau',0.25],['epinette',0.2],['sapin',0.2]]}
 ];
 // bosquets et petites clairières : la densité varie doucement
 const groveN=(x,z)=>0.5+0.3*Math.sin(x*0.045+1.3)*Math.cos(z*0.05+0.4)+0.2*Math.sin(x*0.11+z*0.07);
@@ -797,8 +799,9 @@ function forestTypes(Z,x,z){
     return [['epinette',0.3+0.3*up],['sapin',0.22+0.15*up],['erable',0.28-0.25*up],['bouleau',0.2-0.2*up]];}
   return Z.types;
 }
+let FB=WB0;   // limites de la forêt de départ (les nouvelles zones, à l'est, changent FB le temps de leur génération)
 function forestOk(x,z){
-  if(outW(x,z,2))return false;
+  if(x<FB.x0+2||x>FB.x1-2||z<FB.z0+2||z>FB.z1-2)return false;
   if(trailDist(x,z)<3.4)return false;
   if(Math.hypot(x-CAMP.x,z-CAMP.z)<CAMP_FLAT-1)return false;
   if(vilOut(x,z)<4)return false;
@@ -825,6 +828,22 @@ for(const Z of FOREST){
   }
 }
 const ORIG_TREE_N=treeList.length;
+// La forêt de l'est (nouveau territoire, autour de l'aéroport) : ajoutée après la forêt de départ, qui reste identique
+{
+  FB=WB;const rr=mulberry32(801),R={x0:202,x1:WB.x1,z0:WB.z0,z1:WB.z1},A=AERO.clear;let n=0;
+  const types=[['epinette',0.34],['sapin',0.26],['erable',0.2],['bouleau',0.2]];
+  for(let k=0;k<12000&&n<1300;k++){
+    const x=R.x0+rr()*(R.x1-R.x0),z=R.z0+rr()*(R.z1-R.z0);
+    if(rr()>0.25+0.75*groveN(x,z))continue;
+    if(x>=A.x0&&x<=A.x1&&z>=A.z0&&z<=A.z1)continue;
+    if(x>AERO.pad.x0-8&&x<AERO.pad.x1+8&&z>AERO.pad.z0-8&&z<AERO.pad.z1+8)continue;
+    if(!forestOk(x,z)||eachNear(x,z,c=>Math.hypot(x-c.x,z-c.z)<2.6))continue;
+    let r=rr(),type='erable';for(const [tp,p] of types){if(r<p){type=tp;break;}r-=p;}
+    const s=0.8+rr()*0.5,tr={x,z,y:H(x,z),type,s,rot:rr()*6.28,alive:true,work:0,base:Math.round(5+s*5),region:'est',rr};
+    tr.col=addCol(x,z,0.32*s);tr.col.tree=tr;treeList.push(tr);n++;
+  }
+  FB=WB0;
+}
 const rng2=mulberry32(4242);
 
 /* Arbres : géométries détaillées, partagées et dessinées en lots (une seule commande par sorte de pièce).
@@ -908,7 +927,7 @@ const ZERO_M=new T.Matrix4().makeScale(0,0,0);
   const rocks=[];
   const rkR=mulberry32(707);
   for(let k=0;k<3000&&rocks.length<150;k++){
-    const x=WB.x0+rkR()*(WB.x1-WB.x0),z=WB.z0+rkR()*(WB.z1-WB.z0);
+    const x=WB0.x0+rkR()*(WB0.x1-WB0.x0),z=WB0.z0+rkR()*(WB0.z1-WB0.z0);
     if(hillH(x,z)<4&&rkR()<0.5)continue;                       // un peu plus de roches dans la montagne
     if(!forestOk(x,z)||Math.hypot(x-CAMP.x,z-CAMP.z)<CAMP_FLAT+2)continue;
     if(PILE_DEF.some(pp=>Math.hypot(x-pp.x,z-pp.z)<6))continue;

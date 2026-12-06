@@ -61,13 +61,14 @@ const PLACES=()=>{const L=[];const v=vpos(0,4);
   if(DEALER_DOOR)L.push({x:DEALER_DOOR.x,z:DEALER_DOOR.z,t:'Équipement',k:'small',dot:'#ffd76a'});
   L.push({x:YARD.x,z:YARD.z,t:'Scierie',k:'small',dot:'#ffd76a'},{x:SALE.x,z:SALE.z,t:'Vente',k:'small',dot:'#ffd76a'});
   const ch=vpos(17,6);L.push({x:ch.x,z:ch.z,t:'Église',k:'small'});
+  L.push({x:AERO.hangar.x,z:AERO.runway.z0-6,t:'Aéroport',k:'big'});
   return L;};
 let _places=null;
 function mapText(t,x,y,size,col,stroke,weight){mctx.font=`${weight||700} ${size}px system-ui,sans-serif`;mctx.textAlign='center';mctx.textBaseline='middle';mctx.lineJoin='round';mctx.lineWidth=Math.max(2,size/4);mctx.strokeStyle=stroke||'rgba(20,24,18,0.85)';mctx.strokeText(t,x,y);mctx.fillStyle=col||'#fff';mctx.fillText(t,x,y);}
 function landRect(r,col,dash,fill){const [a,b]=w2s(r.x0,r.z0),[c,d]=w2s(r.x1,r.z1);if(fill){mctx.fillStyle=fill;mctx.fillRect(a,b,c-a,d-b);}mctx.setLineDash(dash||[]);mctx.strokeStyle=col;mctx.lineWidth=2.5;mctx.strokeRect(a+1,b+1,c-a-2,d-b-2);mctx.setLineDash([]);}
 function mapArrow(x,y,ang,col,sz){mctx.save();mctx.translate(x,y);mctx.rotate(ang);mctx.beginPath();mctx.moveTo(sz,0);mctx.lineTo(-sz*0.7,sz*0.68);mctx.lineTo(-sz*0.35,0);mctx.lineTo(-sz*0.7,-sz*0.68);mctx.closePath();
   mctx.fillStyle=col;mctx.strokeStyle='#fff';mctx.lineWidth=2.2;mctx.fill();mctx.stroke();mctx.restore();}
-const V_ICON={pickup:'🛻',vtt:'🏍️',skid:'🚜',abat:'🚜'};
+const V_ICON={pickup:'🛻',vtt:'🏍️',skid:'🚜',abat:'🚜',avion:'✈️'};
 function drawMap(){
   const {w,h,d}=mapSize();mctx.setTransform(d,0,0,d,0,0);mctx.fillStyle='#3d5230';mctx.fillRect(0,0,w,h);
   if(CARTE.img){const [a,b]=w2s(WB.x0,WB.z0);mctx.imageSmoothingEnabled=true;mctx.drawImage(CARTE.img,a,b,MAP_W*CARTE.s,MAP_H*CARTE.s);}
@@ -85,7 +86,7 @@ function drawMap(){
     const [a,b]=w2s((L.x0+L.x1)/2,(L.z0+L.z1)/2);mapText(L.name,a,b-9*zf,12*zf,'#fff');mapText(own?'Ta terre':`À vendre · ${L.price.toLocaleString('fr-CA')} $`,a,b+8*zf,10*zf,own?'#ffe08a':'#e8e8e8',null,600);
     if(!own&&fences[k]){const [sx,sy]=w2s(fences[k].sign.x,fences[k].sign.z);mctx.beginPath();mctx.arc(sx,sy,4,0,7);mctx.fillStyle='#c0392b';mctx.fill();mctx.strokeStyle='#fff';mctx.lineWidth=1.5;mctx.stroke();mapText('Panneau à vendre',sx,sy-11,10,'#fff',null,700);}}
   {const [a,b]=w2s(MAIN_LAND.x0+6,MAIN_LAND.z0+5);mctx.textAlign='left';mctx.font=`700 ${11*zf}px system-ui,sans-serif`;mctx.lineWidth=3;mctx.strokeStyle='rgba(20,24,18,0.85)';mctx.strokeText('Ta terre',a,b+6*zf);mctx.fillStyle='#ffe08a';mctx.fillText('Ta terre',a,b+6*zf);}
-  {const [a,b]=w2s((WB.x0+WB.x1)/2,MAIN_LAND.z0-70);mapText('Territoire public',a,b,12*zf,'#e8e8e8',null,700);mapText('chasse et pêche · pas de coupe',a,b+15*zf,10*zf,'#d8d8d8',null,600);}
+  {const [a,b]=w2s(0,MAIN_LAND.z0-70);mapText('Territoire public',a,b,12*zf,'#e8e8e8',null,700);mapText('chasse et pêche · pas de coupe',a,b+15*zf,10*zf,'#d8d8d8',null,600);}
   // Lots réservés pour plus tard
   RESERVED.forEach(r=>{landRect(r,'rgba(170,210,255,0.75)',[4,5],'rgba(120,170,230,0.12)');const [a,b]=w2s((r.x0+r.x1)/2,(r.z0+r.z1)/2);mapText(r.name,a,b-6*zf,10*zf,'#dcebff',null,700);mapText('réservé · '+r.note,a,b+8*zf,9*zf,'#c8dcf2',null,600);});
   // Noms des lieux
