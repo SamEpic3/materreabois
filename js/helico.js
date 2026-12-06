@@ -3,10 +3,21 @@
    Il ne se pose que doucement, s'arrête avant les arbres et ne peut pas s'écraser. */
 const HELI_PRICE=45000;
 
+const CAB=[[1.95,0.18,0.55,1.15],[1.7,0.52,0.42,1.55],[1.0,0.82,0.36,1.95],[0.0,0.88,0.34,2.05],[-1.0,0.8,0.4,2.0],[-1.9,0.55,0.55,1.75],[-2.5,0.26,0.95,1.5]];
+// Zones vitrées (le corps est découpé là, pour voir l'intérieur)
+function HELI_WIN(x,y,z,yc,hh){
+  if(z>1.85||z<-1.3||y<yc+0.12*hh)return false;
+  if(z>0.95&&y>yc+hh*0.78&&Math.abs(x)<0.25)return z>1.2;
+  if(z<0.95&&y>yc+hh*0.8&&Math.abs(x)<0.45)return false;
+  if(Math.abs(x)>0.3&&(Math.abs(z-0.62)<0.09||Math.abs(z+0.32)<0.09))return false;
+  if(z<-0.32&&Math.abs(x)<0.3)return false;
+  return true;
+}
 const HELI_GEO=(()=>{
   const S=shaper(),{add,prism,box,rod,bar}=S;
   // Cabine : bulle arrondie devant, cabine fermée derrière, poutre de queue
-  add('paint',planeLoft([[1.95,0.18,0.55,1.15],[1.7,0.52,0.42,1.55],[1.0,0.82,0.36,1.95],[0.0,0.88,0.34,2.05],[-1.0,0.8,0.4,2.0],[-1.9,0.55,0.55,1.75],[-2.5,0.26,0.95,1.5]],12));
+  add('paint',planeGlass(CAB,12,6,(x,y,z,yc,hh)=>!HELI_WIN(x,y,z,yc,hh),1));
+  add('paint',planeLoft([[1.95,0.18,0.55,1.15],[1.945,0.18,0.55,1.15]],12));add('paint',planeLoft([[-2.495,0.26,0.95,1.5],[-2.5,0.26,0.95,1.5]],12));
   add('paint',planeLoft([[-2.4,0.2,1.0,1.46],[-3.5,0.14,1.1,1.42],[-4.8,0.1,1.2,1.4],[-5.5,0.07,1.22,1.38]],8));
   // Queue : dérive verticale + stabilisateur
   prism('paint',[[-4.6,1.4],[-5.0,2.4],[-5.55,2.5],[-5.6,1.38]],-0.05,0.05,0.015);
@@ -28,14 +39,7 @@ const HELI_GEO=(()=>{
   bar('steel',[0.34,0.5,0.95],[0.34,1.1,0.85],0.025);rod('trim',0.34,1.12,0.85,0.045,0.12,'x',8);
   box('trim',0,1.35,1.5,1.3,0.06,0.35,0.01);
   // Vitres : même forme que la cabine, montants de la couleur de la caisse
-  const CAB=[[1.95,0.18,0.55,1.15],[1.7,0.52,0.42,1.55],[1.0,0.82,0.36,1.95],[0.0,0.88,0.34,2.05],[-1.0,0.8,0.4,2.0],[-1.9,0.55,0.55,1.75],[-2.5,0.26,0.95,1.5]];
-  const gl=[planeGlass(CAB,12,6,(x,y,z,yc,hh)=>{
-    if(z>1.85||z<-1.3||y<yc+0.12*hh)return false;
-    if(z>0.95&&y>yc+hh*0.78&&Math.abs(x)<0.25)return z>1.2;           // toit : seulement le dessus du nez est vitré
-    if(z<0.95&&y>yc+hh*0.8&&Math.abs(x)<0.45)return false;           // toit plein
-    if(Math.abs(x)>0.3&&(Math.abs(z-0.62)<0.09||Math.abs(z+0.32)<0.09))return false;   // montants
-    if(z<-0.32&&Math.abs(x)<0.3)return false;
-    return true;},1.016)];
+  const gl=[planeGlass(CAB,12,6,HELI_WIN,1.016)];
   // Rotor principal : moyeu et deux pales
   const R=shaper();R.rod('steel',0,0,0,0.16,0.18,'y',10);
   R.prism('prop',[[-0.14,-0.02],[0.14,-0.02],[0.1,0.02],[-0.1,0.02]],0.1,4.7,0.004);
@@ -59,7 +63,7 @@ function makeHelico(){
   return {g,wheels:[],pivots:[],prop,tail,disc,bars:null};
 }
 SPECS.helico={name:'Hélicoptère',build:makeHelico,plane:true,heli:true,hitch:null,wb:3,wr:0.4,maxF:28,maxR:3,acc:5,mudLoss:0,steer:0.5,steerRate:4,hl:1.8,hw:0.95,
-  cols:[[1.5,0.8],[0.2,0.95],[-1.2,0.7],[-3.0,0.35],[-4.8,0.25]],enterR:3.6,seat:[0.34,0.0,0.4],arm:0.62,hide:false,eye:[0.34,1.65,0.55],side:2.4,cam:[13,5],arrowY:4};
+  cols:[[1.5,0.8],[0.2,0.95],[-1.2,0.7],[-3.0,0.35],[-4.8,0.25]],enterR:3.6,seat:[0.34,-0.45,0.4],arm:0.62,hide:false,eye:[0.34,1.65,0.55],side:2.4,cam:[13,5],arrowY:4};
 MASS_V.helico=600;ENG_BASE.helico=[48,1.2];
 
 /* ----- Plateformes, guérite ----- */

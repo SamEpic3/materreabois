@@ -39,14 +39,14 @@ const AVION_GEO=(()=>{
   add('white',planeLoft([[1.45,0.465,0.86,1.74],[1.30,0.468,0.85,1.745],[1.30,0.468,0.85,1.745],[1.20,0.468,0.85,1.745]]));
   // Cabine : montants, toit, vitres (transparentes)
   [1,-1].forEach(s=>{
-    bar('paint',[s*0.44,1.66,0.95],[s*0.42,2.3,0.55],0.04);bar('paint',[s*0.50,1.66,-0.2],[s*0.47,2.28,-0.15],0.035);bar('paint',[s*0.45,1.64,-1.05],[s*0.40,2.26,-0.95],0.04);
+    bar('paint',[s*0.47,1.5,0.97],[s*0.42,2.3,0.55],0.04);bar('paint',[s*0.52,1.46,-0.2],[s*0.47,2.28,-0.15],0.035);bar('paint',[s*0.47,1.48,-1.05],[s*0.40,2.26,-0.95],0.04);
     box('paint',s*0.45,2.29,-0.2,0.05,0.05,1.55,0.01);
   });
   prism('paint',[[0.6,2.26],[-1.05,2.24],[-1.12,2.31],[0.6,2.34]],-0.46,0.46,0.02);
   // Verrière : sections qui suivent les montants, re-découpées finement; on garde le dessus de la ligne de ceinture
-  const CAN=[[1.0,0.46,1.4,2.0],[0.55,0.45,1.4,2.34],[-0.2,0.49,1.4,2.34],[-1.0,0.43,1.4,2.3],[-1.1,0.4,1.4,2.2]];
+  const CAN=[[0.95,0.44,1.4,1.72],[0.55,0.45,1.4,2.34],[-0.2,0.49,1.4,2.34],[-1.0,0.43,1.4,2.3],[-1.1,0.4,1.4,2.2]];
   const gl=planeGlass(CAN,12,5,(x,y,z)=>{
-    if(y<1.74)return false;
+    if(y<1.56)return false;
     if(Math.abs(x)>0.3&&Math.abs(z+0.2)<0.05)return false;   // montant central
     if(y>2.28&&Math.abs(x)<0.3)return false;                  // toit plein
     return true;},1.012);
