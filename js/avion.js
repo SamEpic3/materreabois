@@ -33,7 +33,7 @@ function planeQuad(a,b,c,d){const g=new T.BufferGeometry();g.setAttribute('posit
 const AVION_GEO=(()=>{
   const S=shaper(),{add,prism,box,rod,bar,done}=S;
   // Fuselage jaune, du capot à la queue
-  add('paint',planeLoft([[2.50,0.26,1.12,1.66],[2.25,0.38,0.98,1.72],[1.55,0.46,0.86,1.74],[1.0,0.52,0.60,1.72],[0.2,0.56,0.55,1.70],[-1.0,0.52,0.60,1.66],[-2.0,0.38,0.92,1.54],[-3.2,0.20,1.14,1.46],[-3.75,0.09,1.22,1.42]]));
+  add('paint',planeLoft([[2.50,0.26,1.12,1.66],[2.25,0.38,0.98,1.72],[1.55,0.46,0.62,1.74],[1.0,0.6,0.2,1.72],[0.2,0.64,0.18,1.70],[-1.0,0.58,0.4,1.66],[-2.0,0.38,0.92,1.54],[-3.2,0.20,1.14,1.46],[-3.75,0.09,1.22,1.42]]));
   // Capot moteur : tore d'entrée d'air, bande blanche
   add('trim',new T.TorusGeometry(0.27,0.05,6,14).translate(0,1.39,2.5));
   add('white',planeLoft([[1.45,0.465,0.86,1.74],[1.30,0.468,0.85,1.745],[1.30,0.468,0.85,1.745],[1.20,0.468,0.85,1.745]]));
@@ -43,15 +43,14 @@ const AVION_GEO=(()=>{
     box('paint',s*0.45,2.29,-0.2,0.05,0.05,1.55,0.01);
   });
   prism('paint',[[0.6,2.26],[-1.05,2.24],[-1.12,2.31],[0.6,2.34]],-0.46,0.46,0.02);
-  // Verrière : sections qui suivent les montants, re-découpées finement; on garde le dessus de la ligne de ceinture
-  const CAN=[[0.95,0.44,1.4,1.72],[0.55,0.45,1.4,2.34],[-0.2,0.49,1.4,2.34],[-1.0,0.43,1.4,2.3],[-1.1,0.4,1.4,2.2]];
-  const gl=planeGlass(CAN,12,5,(x,y,z)=>{
-    if(y<1.56)return false;
-    if(Math.abs(x)>0.3&&Math.abs(z+0.2)<0.05)return false;   // montant central
-    if(y>2.28&&Math.abs(x)<0.3)return false;                  // toit plein
-    return true;},1.012);
+  // Vitres plates entre les montants : pare-brise, deux carreaux de chaque côté, lunette arrière
+  const gq=[planeQuad([-0.47,1.5,0.97],[0.47,1.5,0.97],[0.42,2.3,0.55],[-0.42,2.3,0.55]),
+    planeQuad([0.47,1.48,-1.05],[-0.47,1.48,-1.05],[-0.40,2.26,-0.95],[0.40,2.26,-0.95])];
+  [1,-1].forEach(s=>{gq.push(planeQuad([s*0.47,1.5,0.97],[s*0.52,1.46,-0.2],[s*0.47,2.28,-0.15],[s*0.42,2.3,0.55]),
+    planeQuad([s*0.52,1.46,-0.2],[s*0.47,1.48,-1.05],[s*0.40,2.26,-0.95],[s*0.47,2.28,-0.15]));});
+  const gl=mergeGeos(gq);
   // Siège et manche
-  box('seat',0,0.78,-0.05,0.55,0.12,0.55,0.03);box('seat',0,1.15,-0.34,0.5,0.7,0.1,0.03);
+  box('seat',0,0.62,-0.25,0.55,0.12,0.55,0.03);box('seat',0,1.02,-0.55,0.5,0.7,0.1,0.03);
   bar('steel',[0,0.62,0.55],[0,1.15,0.5],0.025);rod('trim',0,1.17,0.5,0.045,0.12,'x',8);
   box('trim',0,1.62,1.05,0.8,0.05,0.4,0.01);   // tableau de bord
   // Aile haute (effilée vers les bouts), becs blancs, ailerons
@@ -110,7 +109,7 @@ function makeAvion(){
   return {g,wheels,pivots:[],prop,disc,bars:null};
 }
 SPECS.avion={name:'Avion de brousse',build:makeAvion,plane:true,hitch:null,wb:3,wr:0.4,maxF:31,maxR:3,acc:5,mudLoss:0,steer:0.5,steerRate:4,hl:1.8,hw:0.95,
-  cols:[[2.0,0.55],[1.0,0.7],[-0.2,0.7],[-1.4,0.55],[-2.6,0.4],[-3.4,0.25]],enterR:3.4,seat:[0,0.0,0.12],arm:0.62,hide:false,eye:[0,1.95,0.3],side:2.6,cam:[12,4.6],arrowY:4};
+  cols:[[2.0,0.55],[1.0,0.7],[-0.2,0.7],[-1.4,0.55],[-2.6,0.4],[-3.4,0.25]],enterR:3.4,seat:[0,0.13,-0.1],arm:0.62,hide:false,eye:[0,1.95,0.3],side:2.6,cam:[12,4.6],arrowY:4};
 MASS_V.avion=700;ENG_BASE.avion=[34,1.3];
 
 /* ----- Stationnement et aide ----- */

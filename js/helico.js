@@ -3,7 +3,7 @@
    Il ne se pose que doucement, s'arrête avant les arbres et ne peut pas s'écraser. */
 const HELI_PRICE=45000;
 
-const CAB=[[1.95,0.18,0.55,1.15],[1.7,0.52,0.42,1.55],[1.0,0.82,0.36,1.95],[0.0,0.88,0.34,2.05],[-1.0,0.8,0.4,2.0],[-1.9,0.55,0.55,1.75],[-2.5,0.26,0.95,1.5]];
+const CAB=[[1.95,0.18,0.5,1.15],[1.7,0.52,0.32,1.6],[1.0,0.82,0.22,2.05],[0.0,0.88,0.2,2.15],[-1.0,0.8,0.26,2.1],[-1.9,0.55,0.45,1.82],[-2.5,0.26,0.95,1.5]];
 // Zones vitrées (le corps est découpé là, pour voir l'intérieur)
 function HELI_WIN(x,y,z,yc,hh){
   if(z>1.85||z<-1.3||y<yc+0.12*hh)return false;
@@ -13,31 +13,31 @@ function HELI_WIN(x,y,z,yc,hh){
   if(z<-0.32&&Math.abs(x)<0.3)return false;
   return true;
 }
+const HELI_K=1.3;
 const HELI_GEO=(()=>{
   const S=shaper(),{add,prism,box,rod,bar}=S;
   // Cabine : bulle arrondie devant, cabine fermée derrière, poutre de queue
   add('paint',planeGlass(CAB,12,6,(x,y,z,yc,hh)=>!HELI_WIN(x,y,z,yc,hh),1));
-  add('paint',planeLoft([[1.95,0.18,0.55,1.15],[1.945,0.18,0.55,1.15]],12));add('paint',planeLoft([[-2.495,0.26,0.95,1.5],[-2.5,0.26,0.95,1.5]],12));
+  add('paint',planeLoft([[1.95,0.18,0.5,1.15],[1.945,0.18,0.5,1.15]],12));add('paint',planeLoft([[-2.495,0.26,0.95,1.5],[-2.5,0.26,0.95,1.5]],12));
   add('paint',planeLoft([[-2.4,0.2,1.0,1.46],[-3.5,0.14,1.1,1.42],[-4.8,0.1,1.2,1.4],[-5.5,0.07,1.22,1.38]],8));
   // Queue : dérive verticale + stabilisateur
   prism('paint',[[-4.6,1.4],[-5.0,2.4],[-5.55,2.5],[-5.6,1.38]],-0.05,0.05,0.015);
   prism('paint',[[-4.7,1.3],[-5.3,1.3],[-5.3,1.36],[-4.7,1.36]],-0.9,0.9,0.02);
   // Mât, boîte de transmission, moteur
-  rod('steel',0,2.1,-0.15,0.1,0.9,'y',10);box('paint',0,2.12,-0.55,0.8,0.5,1.2,0.12);
-  rod('exhaust',0.25,2.05,-1.25,0.09,0.4,'z',8);
+  rod('steel',0,2.2,-0.15,0.1,0.9,'y',10);box('paint',0,2.22,-0.55,0.8,0.5,1.2,0.12);
+  rod('exhaust',0.25,2.15,-1.25,0.09,0.4,'z',8);
   // Patins : deux skis reliés par des arcs
   [1,-1].forEach(s=>{
     bar('steel',[s*0.95,0.12,1.7],[s*0.95,0.12,-1.4],0.055);
     bar('steel',[s*0.95,0.12,1.7],[s*0.95,0.22,1.95],0.05);
-    bar('steel',[s*0.8,0.5,0.9],[s*0.95,0.14,0.9],0.05);bar('steel',[s*0.8,0.5,-0.7],[s*0.95,0.14,-0.7],0.05);
+    bar('steel',[s*0.76,0.3,0.9],[s*0.95,0.14,0.9],0.05);bar('steel',[s*0.74,0.32,-0.7],[s*0.95,0.14,-0.7],0.05);
   });
-  box('trim',0,0.46,0.9,1.6,0.05,0.1,0.01);box('trim',0,0.46,-0.7,1.6,0.05,0.1,0.01);
+  box('trim',0,0.27,0.9,1.5,0.05,0.1,0.01);box('trim',0,0.29,-0.7,1.45,0.05,0.1,0.01);
   // Intérieur : sièges, manche, tableau de bord
-  box('seat',-0.34,0.75,0.35,0.5,0.1,0.5,0.03);box('seat',0.34,0.75,0.35,0.5,0.1,0.5,0.03);
-  box('seat',-0.34,1.12,0.1,0.48,0.7,0.1,0.03);box('seat',0.34,1.12,0.1,0.48,0.7,0.1,0.03);
-  box('seat',0,0.78,-0.7,1.4,0.1,0.5,0.03);box('seat',0,1.12,-0.98,1.4,0.7,0.1,0.03);
-  bar('steel',[0.34,0.5,0.95],[0.34,1.1,0.85],0.025);rod('trim',0.34,1.12,0.85,0.045,0.12,'x',8);
-  box('trim',0,1.35,1.5,1.3,0.06,0.35,0.01);
+  box('seat',-0.34,0.6,0.35,0.5,0.1,0.5,0.03);box('seat',0.34,0.6,0.35,0.5,0.1,0.5,0.03);
+  box('seat',-0.34,0.97,0.1,0.48,0.7,0.1,0.03);box('seat',0.34,0.97,0.1,0.48,0.7,0.1,0.03);
+  box('seat',0,0.6,-0.7,1.4,0.1,0.5,0.03);box('seat',0,0.97,-0.98,1.4,0.7,0.1,0.03);
+  bar('steel',[0.34,0.3,0.95],[0.34,0.95,0.85],0.025);rod('trim',0.34,0.97,0.85,0.045,0.12,'x',8);
   // Vitres : même forme que la cabine, montants de la couleur de la caisse
   const gl=[planeGlass(CAB,12,6,HELI_WIN,1.016)];
   // Rotor principal : moyeu et deux pales
@@ -54,16 +54,17 @@ function makeHelico(){
   M.glass=new T.MeshPhongMaterial({color:0x2f566e,transparent:true,opacity:0.62,shininess:120,specular:0xffffff,side:T.DoubleSide,depthWrite:false});
   M.prop=new T.MeshPhongMaterial({color:0x26221e,shininess:25,side:T.DoubleSide});
   M.white=new T.MeshPhongMaterial({color:0xf0eee6,shininess:45,specular:0x444444,side:T.DoubleSide});
-  addParts(g,G.body,M);
-  const glass=new T.Mesh(G.glass,M.glass);glass.renderOrder=3;g.add(glass);g.userData.glass=[glass];
-  const prop=new T.Group();prop.position.set(0,2.62,-0.15);g.add(prop);addParts(prop,G.rotor,M);
+  const b=new T.Group();b.scale.setScalar(HELI_K);g.add(b);   // modèle dessiné petit, agrandi pour que le pilote y entre
+  addParts(b,G.body,M);
+  const glass=new T.Mesh(G.glass,M.glass);glass.renderOrder=3;b.add(glass);g.userData.glass=[glass];
+  const prop=new T.Group();prop.position.set(0,2.72,-0.15);b.add(prop);addParts(prop,G.rotor,M);
   const disc=new T.Mesh(new T.CircleGeometry(4.7,28).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0x222222,transparent:true,opacity:0.14,side:T.DoubleSide,depthWrite:false}));disc.visible=false;prop.add(disc);
-  const tail=new T.Group();tail.position.set(0.14,1.5,-5.45);g.add(tail);addParts(tail,G.tail,M);
+  const tail=new T.Group();tail.position.set(0.14,1.5,-5.45);b.add(tail);addParts(tail,G.tail,M);
   shadows(g);addSilhouette(g);
   return {g,wheels:[],pivots:[],prop,tail,disc,bars:null};
 }
-SPECS.helico={name:'Hélicoptère',build:makeHelico,plane:true,heli:true,hitch:null,wb:3,wr:0.4,maxF:28,maxR:3,acc:5,mudLoss:0,steer:0.5,steerRate:4,hl:1.8,hw:0.95,
-  cols:[[1.5,0.8],[0.2,0.95],[-1.2,0.7],[-3.0,0.35],[-4.8,0.25]],enterR:3.6,seat:[0.34,-0.45,0.4],arm:0.62,hide:false,eye:[0.34,1.65,0.55],side:2.4,cam:[13,5],arrowY:4};
+SPECS.helico={name:'Hélicoptère',build:makeHelico,plane:true,heli:true,hitch:null,wb:3,wr:0.4,maxF:28,maxR:3,acc:5,mudLoss:0,steer:0.5,steerRate:4,hl:2.3,hw:1.2,
+  cols:[[1.95,1.0],[0.26,1.2],[-1.56,0.9],[-3.9,0.45],[-6.2,0.3]],enterR:4.2,seat:[0.44,0.3,0.5],arm:0.62,hide:false,eye:[0.44,2.3,0.65],side:3.0,cam:[16,6],arrowY:5};
 MASS_V.helico=600;ENG_BASE.helico=[48,1.2];
 
 /* ----- Plateformes, guérite ----- */
